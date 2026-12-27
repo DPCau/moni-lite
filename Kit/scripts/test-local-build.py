@@ -7,7 +7,7 @@ ditto and unzip. xcodebuild is a PATH stub and the Makefile is only exercised wi
 """
 from __future__ import annotations
 
-import hashlib, json, os, plistlib, shutil, subprocess, sys, tempfile, unittest
+import hashlib, json, os, plistlib, shlex, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -397,6 +397,73 @@ class MakefileTests(unittest.TestCase):
                 for forbidden in ("xcodebuild", "next-version", "notarytool", "osascript", "stapler", "open "):
                     self.assertNotIn(forbidden, proc.stdout.replace("make local", ""))
 
+    def test_inherited_pwd_and_make_c_use_repo_curdir(self):
+        with tempfile.TemporaryDirectory(prefix="monilite-make-root.") as temp:
+            wrong_pwd = (Path(temp) / "wrong-pwd").resolve()
+            wrong_pwd.mkdir()
+            env = self.clean_env(PWD=str(wrong_pwd))
+            cases = (
+                ("wrong-pwd", [self.MAKE, "--no-print-directory", "-n"], REPO),
+                ("make-c", [self.MAKE, "--no-print-directory", "-n", "-C", REPO], wrong_pwd),
+            )
+            for name, prefix, cwd in cases:
+                with self.subTest(name=name, target="local"):
+                    local = run([*prefix, "local"], cwd=cwd, env=env)
+                    self.assertEqual(local.returncode, 0, local.stderr)
+                    self.assertIn(f'--repo-root "{REPO}" --output-dir "{REPO}/build/local"', local.stdout)
+                    self.assertNotIn(str(wrong_pwd), local.stdout)
+                with self.subTest(name=name, target="clean"):
+                    clean = run([*prefix, "clean"], cwd=cwd, env=env)
+                    self.assertEqual(clean.returncode, 0, clean.stderr)
+                    self.assertEqual(clean.stdout.count(f'rm -rf "{REPO}/build"'), 1)
+                    self.assertNotIn(str(wrong_pwd), clean.stdout)
+
+    def test_spaced_checkout_quotes_curdir_paths(self):
+        with tempfile.TemporaryDirectory(prefix="monilite make spaces.") as temp:
+            tmp = Path(temp)
+            repo = (tmp / "Moni Lite Checkout").resolve()
+            wrong_pwd = (tmp / "wrong PWD").resolve()
+            repo.mkdir()
+            wrong_pwd.mkdir()
+            shutil.copy2(REPO / "Makefile", repo / "Makefile")
+            env = self.clean_env(PWD=str(wrong_pwd))
+
+            local = run([self.MAKE, "--no-print-directory", "-n", "-C", repo, "local"],
+                        cwd=wrong_pwd, env=env)
+            self.assertEqual(local.returncode, 0, local.stderr)
+            self.assertIn(f'--repo-root "{repo}" --output-dir "{repo}/build/local"', local.stdout)
+
+            clean = run([self.MAKE, "--no-print-directory", "-n", "-C", repo, "clean"],
+                        cwd=wrong_pwd, env=env)
+            self.assertEqual(clean.returncode, 0, clean.stderr)
+            clean_lines = [line for line in clean.stdout.splitlines() if line.startswith("rm -rf ")]
+            self.assertEqual(len(clean_lines), 1, clean.stdout)
+            self.assertEqual(shlex.split(clean_lines[0]), ["rm", "-rf", str(repo / "build")])
+
+            pipeline_proc = run(
+                [self.MAKE, "--no-print-directory", "-j8", "-n", "-C", repo, "release-pipeline",
+                 "DEVELOPMENT_TEAM=ABCDE12345"], cwd=wrong_pwd, env=env,
+            )
+            self.assertEqual(pipeline_proc.returncode, 0, pipeline_proc.stderr)
+            pipeline = pipeline_proc.stdout
+            for wanted in (
+                f'cp "{repo}/exportOptions.plist" "{repo}/build/exportOptions.plist"',
+                f'-archivePath "{repo}/build/MoniLite.xcarchive"',
+                f'-exportPath "{repo}/build"',
+                f'--app "{repo}/build/MoniLite.app"',
+                f'--wait "{repo}/build/MoniLite.zip"',
+                f'stapler staple "{repo}/build/MoniLite.app"',
+                f'codesign --verify --strict "{repo}/build/MoniLite.app/Contents/PlugIns/WidgetsExtension.appex"',
+                f'if [ ! -f "{repo}/build/MoniLite.app/$f" ]',
+                f'"{repo}/create-dmg/create-dmg"',
+                f'cd "{repo}/build/MoniLite.xcarchive/dSYMs" && zip -r "{repo}/dSYMs.zip" .',
+                f'open "{repo}"',
+            ):
+                self.assertIn(wanted, pipeline)
+
+            for output in (local.stdout, clean.stdout, pipeline):
+                self.assertNotIn(str(wrong_pwd), output)
+
     def test_release_refuses_missing_or_invalid_team_before_version_bump(self):
         real_version = plist(VERSION_PLIST).get("CFBundleVersion")
         blocked_targets = ("release-pipeline test-smc clean next-version archive notarize sign verify "
@@ -435,8 +502,9 @@ class MakefileTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         pipeline = proc.stdout
         self.assertEqual(pipeline.count("run-smc-tests.py"), 1)
-        self.assertEqual(pipeline.count(f"rm -rf {REPO}/build"), 1)
-        markers = ("run-smc-tests.py", f"rm -rf {REPO}/build", "Set :CFBundleVersion", "xcodebuild",
+        clean_command = f'rm -rf "{REPO}/build"'
+        self.assertEqual(pipeline.count(clean_command), 1)
+        markers = ("run-smc-tests.py", clean_command, "Set :CFBundleVersion", "xcodebuild",
                    "notarytool submit", "stapler staple", "codesign --verify --strict",
                    "create-dmg", "Zipping dSYMs...", "open ")
         positions = [pipeline.index(marker) for marker in markers]

@@ -11,11 +11,11 @@ NOTARY_ID ?=
 DEVELOPMENT_TEAM ?=
 
 PYTHON ?= python3
-BUILD_PATH = $(PWD)/build
+BUILD_PATH = $(CURDIR)/build
 LOCAL_BUILD_PATH = $(CURDIR)/build/local
-APP_PATH = "$(BUILD_PATH)/$(APP).app"
-ZIP_PATH = "$(BUILD_PATH)/$(APP).zip"
-WIDGET_PATH = "$(BUILD_PATH)/$(APP).app/Contents/PlugIns/WidgetsExtension.appex"
+APP_PATH = $(BUILD_PATH)/$(APP).app
+ZIP_PATH = $(BUILD_PATH)/$(APP).zip
+WIDGET_PATH = $(BUILD_PATH)/$(APP).app/Contents/PlugIns/WidgetsExtension.appex
 
 .SILENT: archive notarize sign verify require-team prepare-dmg prepare-dSYM clean next-version check history disk smc leveldb
 .PHONY: local build release release-pipeline test-local test-smc archive notarize sign verify require-team prepare-dmg prepare-dSYM clean next-version check history open smc leveldb
@@ -71,23 +71,23 @@ archive: require-team test-smc clean
 		-scheme $(SCHEME) \
 		-destination 'platform=OS X,arch=x86_64' \
 		-configuration Release archive \
-		-archivePath $(BUILD_PATH)/$(APP).xcarchive \
+		-archivePath "$(BUILD_PATH)/$(APP).xcarchive" \
 		DEVELOPMENT_TEAM="$(DEVELOPMENT_TEAM)" \
 		"DEVELOPMENT_TEAM[sdk=macosx*]=$(DEVELOPMENT_TEAM)"
 
 	echo "Application built, starting the export archive..."
 
-	cp "$(PWD)/exportOptions.plist" "$(BUILD_PATH)/exportOptions.plist"
+	cp "$(CURDIR)/exportOptions.plist" "$(BUILD_PATH)/exportOptions.plist"
 	/usr/libexec/PlistBuddy -c "Add :teamID string $(DEVELOPMENT_TEAM)" "$(BUILD_PATH)/exportOptions.plist"
 
 	xcodebuild -exportArchive \
 		-exportOptionsPlist "$(BUILD_PATH)/exportOptions.plist" \
-		-archivePath $(BUILD_PATH)/$(APP).xcarchive \
-		-exportPath $(BUILD_PATH)
+		-archivePath "$(BUILD_PATH)/$(APP).xcarchive" \
+		-exportPath "$(BUILD_PATH)"
 
-	python3 -B "$(PWD)/Kit/scripts/verify-team-binding.py" --app $(APP_PATH) --expected-team "$(DEVELOPMENT_TEAM)" || { echo "ERROR: app/helper team binding is invalid"; exit 1; }
+	python3 -B "$(CURDIR)/Kit/scripts/verify-team-binding.py" --app "$(APP_PATH)" --expected-team "$(DEVELOPMENT_TEAM)" || { echo "ERROR: app/helper team binding is invalid"; exit 1; }
 
-	ditto -c -k --keepParent $(APP_PATH) $(ZIP_PATH)
+	ditto -c -k --keepParent "$(APP_PATH)" "$(ZIP_PATH)"
 
 	echo "Project archived successfully"
 
@@ -95,7 +95,7 @@ notarize:
 	osascript -e 'display notification "Submitting app for notarization..." with title "Build $(DISPLAY_NAME)"'
 	echo "Submitting app for notarization..."
 
-	xcrun notarytool submit --keychain-profile "$(NOTARY_PROFILE)" --wait $(ZIP_PATH)
+	xcrun notarytool submit --keychain-profile "$(NOTARY_PROFILE)" --wait "$(ZIP_PATH)"
 
 	echo "$(DISPLAY_NAME) successfully notarized"
 
@@ -103,8 +103,8 @@ sign:
 	osascript -e 'display notification "Stapling the $(DISPLAY_NAME)..." with title "Build $(DISPLAY_NAME)"'
 	echo "Going to staple an application..."
 
-	xcrun stapler staple $(APP_PATH)
-	spctl -a -t exec -vvv $(APP_PATH)
+	xcrun stapler staple "$(APP_PATH)"
+	spctl -a -t exec -vvv "$(APP_PATH)"
 
 	osascript -e 'display notification "$(DISPLAY_NAME) successfully stapled" with title "Build $(DISPLAY_NAME)"'
 	echo "$(DISPLAY_NAME) successfully stapled"
@@ -112,16 +112,16 @@ sign:
 verify:
 	echo "Verifying widget extension..."
 
-	if [ ! -d $(WIDGET_PATH) ]; then \
+	if [ ! -d "$(WIDGET_PATH)" ]; then \
 		echo "ERROR: widget extension is missing at $(WIDGET_PATH)"; \
 		exit 1; \
 	fi
 
-	marketingVersion=$$(/usr/libexec/PlistBuddy -c "print :objects:9A141107229E721200D29793:buildSettings:MARKETING_VERSION" "$(PWD)/Stats.xcodeproj/project.pbxproj") ;\
-	appShort=$$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$(BUILD_PATH)/$(APP).app/Contents/Info.plist") ;\
-	appBuild=$$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$(BUILD_PATH)/$(APP).app/Contents/Info.plist") ;\
-	widgetShort=$$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$(BUILD_PATH)/$(APP).app/Contents/PlugIns/WidgetsExtension.appex/Contents/Info.plist") ;\
-	widgetBuild=$$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$(BUILD_PATH)/$(APP).app/Contents/PlugIns/WidgetsExtension.appex/Contents/Info.plist") ;\
+	marketingVersion=$$(/usr/libexec/PlistBuddy -c "print :objects:9A141107229E721200D29793:buildSettings:MARKETING_VERSION" "$(CURDIR)/Stats.xcodeproj/project.pbxproj") ;\
+	appShort=$$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$(APP_PATH)/Contents/Info.plist") ;\
+	appBuild=$$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$(APP_PATH)/Contents/Info.plist") ;\
+	widgetShort=$$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "$(WIDGET_PATH)/Contents/Info.plist") ;\
+	widgetBuild=$$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$(WIDGET_PATH)/Contents/Info.plist") ;\
 	echo "Declared: $$marketingVersion" ;\
 	echo "App:    $$appShort ($$appBuild)" ;\
 	echo "Widget: $$widgetShort ($$widgetBuild)" ;\
@@ -135,14 +135,14 @@ verify:
 		exit 1; \
 	fi
 
-	codesign --verify --strict $(WIDGET_PATH) || { echo "ERROR: widget extension code signature is invalid"; exit 1; }
+	codesign --verify --strict "$(WIDGET_PATH)" || { echo "ERROR: widget extension code signature is invalid"; exit 1; }
 
 	echo "Widget extension verified successfully"
 
-	python3 -B "$(PWD)/Kit/scripts/verify-team-binding.py" --app $(APP_PATH) --expected-team "$(DEVELOPMENT_TEAM)" || { echo "ERROR: app/helper team binding is invalid"; exit 1; }
+	python3 -B "$(CURDIR)/Kit/scripts/verify-team-binding.py" --app "$(APP_PATH)" --expected-team "$(DEVELOPMENT_TEAM)" || { echo "ERROR: app/helper team binding is invalid"; exit 1; }
 
 	for f in "Contents/Resources/Licenses/LICENSE" "Contents/Resources/Licenses/LICENSE.txt" "Contents/Resources/Licenses/Snappy-LICENSE.txt"; do \
-		if [ ! -f "$(BUILD_PATH)/$(APP).app/$$f" ]; then \
+		if [ ! -f "$(APP_PATH)/$$f" ]; then \
 			echo "ERROR: bundled license is missing: $$f"; \
 			exit 1; \
 		fi; \
@@ -151,11 +151,11 @@ verify:
 	echo "Bundled licenses verified successfully"
 
 prepare-dmg:
-	if [ ! -d $(PWD)/create-dmg ]; then \
-	    git clone https://github.com/create-dmg/create-dmg; \
+	if [ ! -d "$(CURDIR)/create-dmg" ]; then \
+	    git clone https://github.com/create-dmg/create-dmg "$(CURDIR)/create-dmg"; \
 	fi
 
-	./create-dmg/create-dmg \
+	"$(CURDIR)/create-dmg/create-dmg" \
 	    --volname "$(DISPLAY_NAME)" \
 	    --background "./Stats/Supporting Files/background.png" \
 	    --window-pos 200 120 \
@@ -165,32 +165,32 @@ prepare-dmg:
 	    --hide-extension "$(APP).app" \
 	    --app-drop-link 375 175 \
 	    --no-internet-enable \
-	    $(PWD)/$(APP).dmg \
-	    $(APP_PATH)
+	    "$(CURDIR)/$(APP).dmg" \
+	    "$(APP_PATH)"
 
-	rm -rf ./create-dmg
+	rm -rf "$(CURDIR)/create-dmg"
 
 prepare-dSYM:
 	echo "Zipping dSYMs..."
-	cd $(BUILD_PATH)/$(APP).xcarchive/dSYMs && zip -r $(PWD)/dSYMs.zip .
+	cd "$(BUILD_PATH)/$(APP).xcarchive/dSYMs" && zip -r "$(CURDIR)/dSYMs.zip" .
 	echo "Created zip with dSYMs"
 
 # --- HELPERS --- #
 
 test-smc:
-	python3 Kit/scripts/run-smc-tests.py
+	python3 -B "$(CURDIR)/Kit/scripts/run-smc-tests.py"
 
 clean:
-	rm -rf $(BUILD_PATH)
-	if [ -a $(PWD)/dSYMs.zip ]; then rm $(PWD)/dSYMs.zip; fi;
-	if [ -a $(PWD)/$(APP).dmg ]; then rm $(PWD)/$(APP).dmg; fi;
+	rm -rf "$(BUILD_PATH)"
+	if [ -a "$(CURDIR)/dSYMs.zip" ]; then rm "$(CURDIR)/dSYMs.zip"; fi;
+	if [ -a "$(CURDIR)/$(APP).dmg" ]; then rm "$(CURDIR)/$(APP).dmg"; fi;
 
 next-version:
-	versionNumber=$$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$(PWD)/Stats/Supporting Files/Info.plist") ;\
+	versionNumber=$$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$(CURDIR)/Stats/Supporting Files/Info.plist") ;\
 	echo "Actual version is: $$versionNumber" ;\
 	versionNumber=$$((versionNumber + 1)) ;\
 	echo "Next version is: $$versionNumber" ;\
-	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $$versionNumber" "$(PWD)/Stats/Supporting Files/Info.plist" ;\
+	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $$versionNumber" "$(CURDIR)/Stats/Supporting Files/Info.plist" ;\
 
 check:
 	@if [ -z "$(NOTARY_ID)" ]; then \
@@ -205,17 +205,17 @@ history:
 open:
 	osascript -e 'display notification "$(DISPLAY_NAME) signed and ready for distribution" with title "Build $(DISPLAY_NAME)"'
 	echo "Opening working folder..."
-	open $(PWD)
+	open "$(CURDIR)"
 
 smc:
-	$(MAKE) --directory=./smc
-	open $(PWD)/smc
+	$(MAKE) --directory="$(CURDIR)/smc"
+	open "$(CURDIR)/smc"
 
 leveldb:
-	if [ ! -d $(PWD)/leveldb-source ]; then \
-		git clone --recurse-submodules https://github.com/google/leveldb.git leveldb-source; \
+	if [ ! -d "$(CURDIR)/leveldb-source" ]; then \
+		git clone --recurse-submodules https://github.com/google/leveldb.git "$(CURDIR)/leveldb-source"; \
 	fi
-	mkdir -p $(PWD)/leveldb-source/build
-	cd $(PWD)/leveldb-source/build && cmake -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_BUILD_TYPE=Release .. && cmake --build .
-	cp $(PWD)/leveldb-source/build/libleveldb.a $(PWD)/Kit/lldb/libleveldb.a
-	rm -rf $(PWD)/leveldb-source
+	mkdir -p "$(CURDIR)/leveldb-source/build"
+	cd "$(CURDIR)/leveldb-source/build" && cmake -DCMAKE_OSX_ARCHITECTURES="x86_64;arm64" -DCMAKE_BUILD_TYPE=Release .. && cmake --build .
+	cp "$(CURDIR)/leveldb-source/build/libleveldb.a" "$(CURDIR)/Kit/lldb/libleveldb.a"
+	rm -rf "$(CURDIR)/leveldb-source"
