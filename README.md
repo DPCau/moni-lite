@@ -37,7 +37,9 @@
 
 **系统安全提示：** 本预览包使用 ad-hoc 签名，未经 Apple 公证。首次打开可能提示“无法验证开发者”或类似警告；这只是 Gatekeeper 对未公证应用的提示，不代表应用已被判定为恶意软件。仅在确认来源为本仓库发布页且哈希一致时，按系统实际提示前往 **系统设置 → 隐私与安全性** 允许本次打开。不要全局关闭 Gatekeeper，不要用 `xattr` 移除隔离属性，也不要使用 `sudo` 强制安装。若系统提示应用“已损坏”或“包含恶意软件”，或系统不提供允许打开选项，请停止并删除该文件。
 
-当前仍无应用级自动更新：Moni Lite v0.1.0 不包含应用更新器，不会自动检查、下载或安装新版本；新版本需回到[发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0)手动确认并校验下载。
+v0.1.0 发布包不包含应用更新器。从计划中的 v0.2.0（当前开发分支已实现，尚未发布）起，设置窗口的版本信息区提供用户主动触发的“检查更新”、状态显示和直接下载按钮：应用通过公开 GitHub Releases API 检查版本，下载 `MoniLite.zip` 到缓存并完成校验。校验通过后只显示“已验证，可安装”和“在 Finder 中显示”，仍需用户手动把应用移到“应用程序”，不会静默替换当前应用。
+
+当前预览构建仍为 ad-hoc 签名且未经 Apple 公证；应用内校验不会把 ad-hoc 签名视为可安全自动安装的信任，也不会绕过 Gatekeeper、删除 quarantine 或关闭系统安全机制。
 
 ## 当前范围与限制
 
@@ -73,9 +75,15 @@ v0.1.0 预览包没有特权 SMC Helper，风扇数据只读，不能调整转�
 
 关闭不需要的模块即可减少周期读取；传感器和蓝牙通常比基础 CPU/内存模块更重。项目不提供未经实测的统一能耗或性能承诺。
 
-### 为什么没有自动更新？
+### 应用内更新如何工作？
 
-当前仍无应用级自动更新：v0.1.0 已移除上游更新器，不会自动检查、下载或安装新版本。请手动查看 [v0.1.0 发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) 并校验 `SHA256SUMS`。未来若实现应用级自动更新，建议分阶段推进：先完成签名/公证与可验证发布链路，再考虑只检查并提示更新，最后才评估由用户明确确认后的下载与安装；这些能力在 v0.1.0 均未实现。
+v0.1.0 发布包不含应用更新器。从计划中的 v0.2.0（当前开发分支已实现，尚未发布）起，设置窗口可使用以下用户主动触发的阶段一流程：
+
+- 通过 HTTPS 访问公开 GitHub Releases API，按 SemVer 过滤和排序 release，并支持当前 prerelease 渠道。
+- 只接受允许域名上的 HTTPS URL，并校验网络重定向后的最终 URL。
+- 用户点击后才下载 `MoniLite.zip` 到缓存，校验声明大小及同一 release 的 `SHA256SUMS`；若 release 未提供哈希，会明确提示“未提供哈希”并停止。
+- 检查 ZIP 路径安全、解压后的 Bundle ID（`com.dpcau.monilite`）、版本、`LSMinimumSystemVersion`、当前架构与代码签名。
+- 只有全部验证通过才显示“已验证，可安装”和“在 Finder 中显示”。当前仍是 ad-hoc 签名且未经 Apple 公证，ad-hoc 签名只允许手动安装，不会被当作可安全自动安装；应用不会静默替换、不使用 `sudo` 或特权 helper、不删除 quarantine，也不关闭 Gatekeeper。
 
 ### 如何反馈？
 
@@ -103,13 +111,14 @@ make local
 
 ## 网络与隐私
 
-Moni Lite 自身不包含遥测、分析或自动更新请求，也不会访问上游更新服务。源码中保留的外部连接及用途如下：
+Moni Lite 自身不包含遥测、分析、后台更新轮询或上游更新服务调用。源码中保留的外部连接及用途如下：
 
+- **应用内更新**（仅用户点击“检查更新”后）：通过 HTTPS 访问公开 GitHub Releases API 与同一 release 的 `MoniLite.zip`、`SHA256SUMS` 下载地址，并校验允许域名与重定向后的最终 URL；不会后台轮询。
 - **网络模块**：`https://ip.mac-stats.com` 用于查询公网 IPv4/IPv6，属于旧有外部服务；`https://captive.apple.com` 是默认联网检测地址。
 - **Remote 模块**（默认关闭）：只有用户显式登录并授权后才可能连接 `https://api.system-stats.com`、`https://oauth.system-stats.com`、`wss://broker.system-stats.com:8084/mqtt` 和 `https://app.system-stats.com`。授权后它会向 System Stats 上传系统指标；若再显式开启远程控制，还可接收睡眠、重启、按键等指令。服务端标识仍沿用 `stats/<device-uuid>/...` 主题与 `stats` OAuth client ID。
 - **Remote 授权不是安装入口**：手动下载、解压并拖入“应用程序”即可使用本地监控，不需要登录 System Stats，也不需要运行任何 Remote 授权脚本。手动安装不会自动启用 Remote。
 
-如果不需要公网 IP、联网检测或 Remote，可使用网络过滤工具阻止对应主机。Moni Lite 不会要求你为本地监控提供 System Stats 账号。
+如果不需要应用内更新、公网 IP、联网检测或 Remote，可使用网络过滤工具阻止对应主机。Moni Lite 不会要求你为本地监控提供 System Stats 账号。
 
 ## 卸载
 

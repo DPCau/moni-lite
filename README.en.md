@@ -37,7 +37,9 @@ This screenshot shows the English Setup welcome screen from the v0.1.0 local pre
 
 **Security note:** This preview is ad-hoc signed and not notarized by Apple. Gatekeeper may show an unidentified-developer warning on first launch. That warning is not a malware verdict. Only if you trust this repository's release page and the SHA-256 matches should you allow the app from **System Settings → Privacy & Security** using the option your macOS version provides. Do not disable Gatekeeper globally, strip quarantine with `xattr`, or force installation with `sudo`. If macOS reports that the app is damaged or contains malware, or offers no way to allow it, stop and remove it.
 
-There is currently no app-level auto-update: Moni Lite v0.1.0 has no application updater and does not check for, download, or install new versions automatically. Return to the [release page](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) to confirm and verify downloads manually.
+The v0.1.0 release package does not include an application updater. Starting with the planned v0.2.0 (implemented on the current development branch, not yet released), the version area of the Settings window provides a user-initiated **Check for Updates** button, status display, and direct download button: the app checks versions through the public GitHub Releases API, downloads `MoniLite.zip` to the cache, and verifies it. After verification, it only shows **Verified, ready to install** and **Show in Finder**; the user still moves the app to Applications manually, and Moni Lite does not replace the running app silently.
+
+Current preview builds remain ad-hoc signed and not notarized by Apple. In-app verification does not treat an ad-hoc signature as trusted for silent installation, and it does not bypass Gatekeeper, remove quarantine, or disable system security.
 
 ## Scope and limitations
 
@@ -73,9 +75,15 @@ Reading the Wi-Fi name requires Location Services access. Allow Moni Lite under 
 
 Disable modules you do not need. Sensors and Bluetooth generally cost more than basic CPU or memory monitoring. The project does not make unmeasured energy or performance claims.
 
-### Why is there no automatic update?
+### How does the in-app update work?
 
-There is currently no app-level auto-update: v0.1.0 has removed the upstream updater and does not check for, download, or install new versions. Check the [v0.1.0 release page](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) and verify `SHA256SUMS` manually. If app-level auto-update is added in the future, it should be phased in: first complete signing/notarization and a verifiable release pipeline, then consider check-only update notifications, and only then evaluate user-confirmed download and installation; none of these capabilities are implemented in v0.1.0.
+The v0.1.0 release package has no application updater. Starting with the planned v0.2.0 (implemented on the current development branch, not yet released), Settings provides this user-initiated phase-one flow:
+
+- Access the public GitHub Releases API over HTTPS, filter and sort releases by SemVer, and support the current prerelease channel.
+- Accept only HTTPS URLs on allowed domains and validate the final URL after network redirects.
+- Download `MoniLite.zip` to the cache only after the user clicks; check the declared size and the same release's `SHA256SUMS`. If the release provides no hash, stop with an explicit “No SHA-256 hash was provided” message.
+- Verify ZIP path safety, the extracted bundle ID (`com.dpcau.monilite`), version, `LSMinimumSystemVersion`, current architecture, and code signature.
+- Show **Verified, ready to install** and **Show in Finder** only after every check passes. Current builds are ad-hoc signed and not notarized by Apple; ad-hoc signatures allow manual installation only and are not treated as safe for automatic installation. The app never replaces itself silently, never uses `sudo` or a privileged helper, never removes quarantine, and never disables Gatekeeper.
 
 ### How should I report a problem?
 
@@ -103,13 +111,14 @@ The internal Xcode project, scheme, and target remain named `Stats`; public prod
 
 ## Network access and privacy
 
-Moni Lite itself has no telemetry, analytics, auto-update requests, or upstream update-service calls. The remaining external endpoints and their purposes are:
+Moni Lite itself has no telemetry, analytics, background update polling, or upstream update-service calls. The remaining external endpoints and their purposes are:
 
+- **In-app updates** (only after the user clicks **Check for Updates**): access the public GitHub Releases API and the same release's `MoniLite.zip` and `SHA256SUMS` download URLs over HTTPS, validating allowed domains and the final URL after redirects; there is no background polling.
 - **Network module**: `https://ip.mac-stats.com` looks up the public IPv4/IPv6 address through a legacy external service; `https://captive.apple.com` is the default connectivity probe.
 - **Remote module** (off by default): only after an explicit user login and authorization may it connect to `https://api.system-stats.com`, `https://oauth.system-stats.com`, `wss://broker.system-stats.com:8084/mqtt`, and `https://app.system-stats.com`. If authorized, it can upload system metrics to System Stats; if remote control is also enabled explicitly, it can receive commands such as sleep, restart, and key presses. Server-side identifiers still use the `stats/<device-uuid>/...` topic prefix and the `stats` OAuth client ID.
 - **Remote authorization is not an installation entry**: manual download, unzip, and drag-to-Applications provides local monitoring without a System Stats account or any Remote authorization script. Manual installation does not enable Remote.
 
-You can block these hosts with a network filter if you do not want public-IP lookup, connectivity checks, or Remote.
+You can block these hosts with a network filter if you do not want in-app updates, public-IP lookup, connectivity checks, or Remote.
 
 ## Uninstall
 

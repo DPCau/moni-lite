@@ -275,10 +275,12 @@ class ApplicationSettings: NSStackView {
     
     private func informationView() -> NSView {
         let view = NSStackView()
-        view.heightAnchor.constraint(equalToConstant: 220).isActive = true
+        view.translatesAutoresizingMaskIntoConstraints = false
+        view.heightAnchor.constraint(greaterThanOrEqualToConstant: 220).isActive = true
+        view.widthAnchor.constraint(equalToConstant: Constants.Settings.width - (Constants.Settings.margin * 2)).isActive = true
         view.orientation = .vertical
         view.distribution = .fill
-        view.alignment = .centerY
+        view.alignment = .centerX
         view.spacing = 0
         
         let container: NSGridView = NSGridView()
@@ -314,6 +316,7 @@ class ApplicationSettings: NSStackView {
         container.row(at: 2).height = 20
         
         view.addArrangedSubview(container)
+        view.addArrangedSubview(AppUpdaterView(updater: AppUpdater()))
         
         return view
     }
