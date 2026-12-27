@@ -2,6 +2,7 @@ name: i18n check
 
 on:
   push:
+    branches: [master]
     paths:
       - '.github/workflows/i18n.yaml'
       - 'Kit/scripts/i18n.py'
@@ -13,6 +14,13 @@ on:
       - 'Kit/scripts/i18n.py'
       - '**/*.strings'
       - '**/*.swift'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: i18n-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:

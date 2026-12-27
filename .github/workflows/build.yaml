@@ -32,7 +32,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
+    env:
+      # The runner defaults to Xcode 16; Icon Composer and Swift syntax require Xcode 26.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     timeout-minutes: 60
     permissions:
       contents: read

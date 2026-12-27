@@ -2,6 +2,7 @@ name: Linter
 
 on:
   push:
+    branches: [master]
     paths:
       - '.github/workflows/linter.yaml'
       - '.swiftlint.yml'
@@ -16,9 +17,19 @@ on:
       - 'Kit/scripts/run-smc-tests.py'
       - '**/*.swift'
 
+permissions:
+  contents: read
+
+concurrency:
+  group: linter-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   SwiftLint:
-    runs-on: macos-latest
+    runs-on: macos-15
+    env:
+      # The runner defaults to Xcode 16; Icon Composer and Swift syntax require Xcode 26.
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
 
     steps:
       - uses: actions/checkout@v7
