@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by @moriczr on 22/01/2021, updated by András Oravecz (info@oandras.hu) on 06/01/2023
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "Grafika";
 "Close" = "Bezár";
 "Download" = "Letöltés";
-"Install" = "Telepítés";
 "Cancel" = "Mégsem";
 "Unavailable" = "Nem elérhető";
 "Yes" = "Igen";
@@ -107,15 +106,15 @@
 "No results" = "Nincs találat"; // gpt-6
 
 // Setup
-"Stats Setup" = "A Stats beállítása";
+"Moni Lite Setup" = "A Moni Lite beállítása";
 "Previous" = "Előző";
 "Previous page" = "Előző oldal";
 "Next" = "Következő";
 "Next page" = "Következő oldal";
 "Finish" = "Befejezés";
 "Finish setup" = "Beállítás befejezése";
-"Welcome to Stats" = "Üdvözlünk a Stats programban";
-"welcome_message" = "Köszönjük, hogy a Stats programot használod, ami egy ingyenes, nyílt forráskódú, macOS rendszer monitorozó alkalmazás a menüsorodba.";
+"Welcome to Moni Lite" = "Üdvözlünk a Moni Lite programban";
+"welcome_message" = "Köszönjük, hogy a Moni Lite programot használod, ami egy ingyenes, nyílt forráskódú, macOS rendszer monitorozó alkalmazás a menüsorodba.";
 "Select preset" = "Válasszon előbeállítást"; // gemma4:31b
 "select_preset_message" = "Válasszon egy kezdő modulkészletet. Mindent később testreszabhat a Beállításokban."; // gemma4:31b
 "Default" = "Alapértelmezett"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "Bővített"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "Az alkalmazás indítása a rendszer indulásakor";
 "Do not start the application automatically when starting your Mac" = "Ne indítsa az alkalmazást a rendszer indulásakor";
-"Do everything silently in the background (recommended)" = "Végezzen mindent csendben a háttérben (ajánlott)";
-"Check for a new version on startup" = "Új verzió keresése indításkor";
-"Check for a new version every day (once a day)" = "Új verzió keresése minden nap (napi egyszer)";
-"Check for a new version every week (once a week)" = "Új verzió keresése minden héten (heti egyszer)";
-"Check for a new version every month (once a month)" = "Új verzió keresése minden hónapban (havi egyszer)";
-"Never check for updates (not recommended)" = "Ne keressen frissítéseket (nem ajánlott)";
 "The configuration is completed" = "A konfiguráció befejezve";
-"finish_setup_message" = "Minden beállítva!\nA Stats egy nyílt forráskódú eszköz, ami ingyenes és az is marad.\nHa hasznosnak találod, támogathatod a fejlesztését, mindig nagyra értékeljük!";
 
 // Alerts
-"New version available" = "Új verzió érhető el";
-"Click to install the new version of Stats" = "Kattintson a Stats új verziójának telepítéséhez";
-"Successfully updated" = "Sikeres frissítés";
-"Stats was updated to v" = "A Stats sikeresen frissítve lett a(z) v%0 verzióra";
 "Reset settings text" = "Minden alkalmazásbeállítás alaphelyzetbe fog állni, és az alkalmazás újra fog indulni. Biztosan ezt szeretné?";
 "Deregister text" = "A gépet törlik a System Stats regisztrációjából, és kijelentkeztetik. Biztosan szeretné ezt megtenni?"; // gemma4:31b-it-qat
-"Support text" = "Köszönjük, hogy használja a Stats-t!\n\n A nyílt forráskódú projekt fenntartása és fejlesztése időt és erőforrásokat igényel. Az Ön támogatása segít nekünk abban, hogy továbbra is ingyenes és megbízható alkalmazást nyújtsunk mindenkinek.\n\nHa hasznosnak találja a Stats-t, kérjük, fontolja meg, hogy hozzájáruljon. Minden kis aprócska összeg segít!";
 
 // Settings
 "Open Activity Monitor" = "Tevékenységfigyelő megnyitása";
 "Report a bug" = "Probléma jelentése";
-"Support the application" = "Támogasd az alkalmazás fejlesztését";
 "Close application" = "Alkalmazás bezárása";
 "Open application settings" = "Beállítások megnyitása";
 "Open dashboard" = "Irányítópult megnyitása";
@@ -157,21 +143,19 @@
 "Close module settings" = "Modulbeállítások bezárása"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "Frissítések keresése";
 "At start" = "Induláskor";
 "Once per day" = "Naponta";
 "Once per week" = "Hetente";
 "Once per month" = "Havonta";
 "Never" = "Soha";
-"Check for update" = "Frissítés keresése";
 "Show icon in dock" = "Ikon megjelenítése a Dockban";
 "Start at login" = "Alkalmazás indítása bejelentkezéskor";
 "Build number" = "Build száma";
 "Import settings" = "Beállítások importálása"; // gemma4:31b
 "Export settings" = "Beállítások exportálása"; // gemma4:31b
 "Reset settings" = "Beállítások alaphelyzetbe állítása";
-"Pause the Stats" = "Stats felfüggesztése";
-"Resume the Stats" = "Stats folytatása";
+"Pause Moni Lite" = "Moni Lite felfüggesztése";
+"Resume Moni Lite" = "Moni Lite folytatása";
 "Combined modules" = "Egyesített modulok";
 "App icon" = "Alkalmazásikon";
 "Mini bars" = "Mini oszlopok";
@@ -201,14 +185,9 @@
 "Display" = "Kijelző"; // gemma4:31b
 
 // Update
-"The latest version of Stats installed" = "A Stats legújabb verziója van telepítve";
-"Downloading..." = "Letöltés...";
-"Installing..." = "Telepítés..."; // qwen3.8:27b
 "Updating..." = "Frissítés..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats automatikusan újraindul"; // qwen3.8:27b
 "Current version: " = "Jelenlegi verzió:  ";
 "Latest version: " = "Legújabb verzió:    ";
-"Changelog" = "Változások"; // qwen3.8:27b
 
 // Widgets
 "Color" = "Szín";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "Ventilátor segítő törlése";
 "Approve in System Settings ▸ Login Items" = "Hagyja jóvá a Rendszerbeállítások ▸ Bejelentkezési elemek"; // gemma4:31b
 "Fan helper needs your approval" = "A ventilátor-segédprogramnak szükség van az Ön jóváhagyására"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "A ventilátorok vezérléséhez engedélyezze a Stats-t a Rendszerbeállítások ▸ Bejelentkezési elemekben."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "A ventilátorok vezérléséhez engedélyezze a Moni Lite-t a Rendszerbeállítások ▸ Bejelentkezési elemekben."; // gemma4:31b
 "Open Login Items" = "Nyisd meg a bejelentkezési elemeket"; // gemma4:31b
 "Could not enable the fan helper" = "Nem sikerült aktiválni a ventilátor segédprogramot"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "Nyissa meg a Rendszerbeállítások ▸ Bejelentkezési elemek menüt, győződjön meg róla, hogy a Stats engedélyezve van a háttérben, majd próbálja újra."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "Nyissa meg a Rendszerbeállítások ▸ Bejelentkezési elemek menüt, győződjön meg róla, hogy a Moni Lite engedélyezve van a háttérben, majd próbálja újra."; // gemma4:31b
 "Fan value" = "Ventilátor érték";
 "Turn off fan" = "Ventilátor kikapcsolása";
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "A ventilátor ki lesz kapcsolva. Ez a művelet károsíthatja a macjét, ezért nem ajánlott. Biztosan ki akarja kapcsolni a ventilátort?";
@@ -572,7 +551,6 @@
 "Monitoring" = "Figyelés"; // qwen3.8:27b
 "Modules" = "Modulok";
 "Control" = "Vezérlés"; // qwen3.8:27b
-"Update" = "Frissítés"; // qwen3.8:27b
 "Sign in" = "Bejelentkezés"; // qwen3.8:27b
 "Sign out" = "Kijelentkezés"; // qwen3.8:27b
 "Deregister" = "Regisztráció törlése"; // qwen3.8:27b

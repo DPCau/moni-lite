@@ -44,7 +44,7 @@ public class SystemStats {
             if newValue {
                 self.start()
                 self.registerDevice(omitCooldown: true)
-            } else if !self.control && !self.update {
+            } else if !self.control {
                 self.stop()
             }
         }
@@ -56,25 +56,13 @@ public class SystemStats {
             if newValue {
                 self.start()
                 self.registerDevice(omitCooldown: true)
-            } else if !self.monitoring && !self.update {
-                self.stop()
-            }
-        }
-    }
-    public var update: Bool {
-        get { Store.shared.bool(key: "remote_update", defaultValue: false) }
-        set {
-            Store.shared.set(key: "remote_update", value: newValue)
-            if newValue {
-                self.start()
-                self.registerDevice(omitCooldown: true)
-            } else if !self.monitoring && !self.control {
+            } else if !self.monitoring {
                 self.stop()
             }
         }
     }
     fileprivate var remoteEnabled: Bool {
-        self.monitoring || self.control || self.update
+        self.monitoring || self.control
     }
     public let id: UUID
     public var isAuthorized: Bool = false
@@ -174,7 +162,7 @@ public class SystemStats {
         }
         
         if self.auth.hasCredentials() {
-            info("Found auth credentials for Stats Remote", log: self.log)
+            info("Found auth credentials for System Stats Remote", log: self.log)
             self.start()
         }
         
@@ -192,7 +180,7 @@ public class SystemStats {
                 error("Empty url when try to login", log: self.log)
                 return
             }
-            debug("Open \(url) to login to Stats Remote", log: self.log)
+            debug("Open \(url) to login to System Stats Remote", log: self.log)
             NSWorkspace.shared.open(url)
         }
     }
@@ -212,7 +200,7 @@ public class SystemStats {
         self.mqtt.disconnect()
         self.plan = nil
         self.isAuthorized = false
-        debug("Logout successfully from Stats Remote", log: self.log)
+        debug("Logout successfully from System Stats Remote", log: self.log)
         NotificationCenter.default.post(name: .remoteState, object: nil, userInfo: ["auth": self.isAuthorized])
     }
     
@@ -264,7 +252,7 @@ public class SystemStats {
         self.isAuthorized = true
         NotificationCenter.default.post(name: .remoteState, object: nil, userInfo: ["auth": self.isAuthorized])
         self.start()
-        debug("Login successfully on Stats Remote", log: self.log)
+        debug("Login successfully on System Stats Remote", log: self.log)
     }
     
     public func start() {
@@ -441,7 +429,7 @@ public class SystemStats {
                 client: Client(
                     version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown",
                     control: SystemStats.shared.control,
-                    update: SystemStats.shared.update,
+                    update: false
                 ),
                 system: SystemStats.System(
                     platform: "macOS",
@@ -496,10 +484,6 @@ public class SystemStats {
     
     private func command(cmd: String, payload: Data?) {
         if cmd == "update" {
-            guard self.update else { return }
-            debug("received update command", log: self.log)
-            self.triggerUpdate()
-            self.mqtt.controlAck(cmd)
             return
         }
         
@@ -577,11 +561,6 @@ public class SystemStats {
 extension SystemStats {
     func disableControl() {
         self.control = false
-    }
-    
-    func triggerUpdate() {
-        debug("received remote update command, checking for a new version...", log: self.log)
-        NotificationCenter.default.post(name: .remoteUpdate, object: nil)
     }
     
     func sleep() {
@@ -1185,7 +1164,7 @@ class MQTTManager: NSObject {
     private let log: NextLog
     private var packetIdentifier: UInt16 = 1
     
-    private let stateQueue = DispatchQueue(label: "eu.exelban.Stats.Remote.MQTT")
+    private let stateQueue = DispatchQueue(label: "com.dpcau.monilite.Remote.MQTT")
     private static let stateQueueKey = DispatchSpecificKey<Void>()
     
     private lazy var metrics = RemoteMetricBatch(
@@ -1679,7 +1658,7 @@ private protocol LoginKeychainAccess {
 }
 
 enum RemoteKeychain {
-    private static let service = (Bundle.main.bundleIdentifier ?? "eu.exelban.Stats") + ".remote"
+    private static let service = (Bundle.main.bundleIdentifier ?? "com.dpcau.monilite") + ".remote"
     private static let account = "credentials"
     
     private static let access: LoginKeychainAccess.Type = RemoteKeychain.self

@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by Serhiy Mytrovtsiy on 27/08/2020.
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "Grafik";
 "Close" = "Kapat";
 "Download" = "İndir";
-"Install" = "Yükle";
 "Cancel" = "İptal";
 "Unavailable" = "Kullanılamıyor";
 "Yes" = "Evet";
@@ -107,15 +106,15 @@
 "No results" = "Sonuç yok"; // gpt-6
 
 // Setup
-"Stats Setup" = "Stats kurulumu";
+"Moni Lite Setup" = "Moni Lite kurulumu";
 "Previous" = "Önceki";
 "Previous page" = "Önceki sayfa";
 "Next" = "Sonraki";
 "Next page" = "Sonraki sayfa";
 "Finish" = "Tamamla";
 "Finish setup" = "Kurulumu tamamla";
-"Welcome to Stats" = "Stats'a hoş geldiniz";
-"welcome_message" = "Stats'ı kullandığınız için teşekkürler. Stats, menü çubuğunda çalışan ücretsiz ve açık kaynaklı bir macOS sistem monitörüdür.";
+"Welcome to Moni Lite" = "Moni Lite'a hoş geldiniz";
+"welcome_message" = "Moni Lite'ı kullandığınız için teşekkürler. Moni Lite, menü çubuğunda çalışan ücretsiz ve açık kaynaklı bir macOS sistem monitörüdür.";
 "Select preset" = "Ön ayar seç"; // gemma4:31b
 "select_preset_message" = "Başlangıç modülü grubunu seçin. Daha sonra Ayarlar'dan her şeyi özelleştirebilirsiniz."; // gemma4:31b
 "Default" = "Varsayılan"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "Genişletilmiş"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "Mac'iniz açıldığında uygulamayı otomatik başlat";
 "Do not start the application automatically when starting your Mac" = "Mac'iniz açıldığında uygulamayı otomatik başlatma";
-"Do everything silently in the background (recommended)" = "Her şeyi arka planda sessizce yap (önerilir)";
-"Check for a new version on startup" = "Başlangıçta yeni sürüm olup olmadığını denetle";
-"Check for a new version every day (once a day)" = "Her gün yeni sürüm olup olmadığını denetle (günde bir kez)";
-"Check for a new version every week (once a week)" = "Her hafta yeni sürüm olup olmadığını denetle (haftada bir kez)";
-"Check for a new version every month (once a month)" = "Her ay yeni sürüm olup olmadığını denetle (ayda bir kez)";
-"Never check for updates (not recommended)" = "Güncellemeleri hiçbir zaman denetleme (önerilmez)";
 "The configuration is completed" = "Yapılandırma tamamlandı";
-"finish_setup_message" = "Her şey hazır! \n Stats açık kaynaklı ve ücretsiz bir araçtır; her zaman da öyle kalacaktır. \n Stats'ı beğendiyseniz projeyi destekleyebilirsiniz; desteğiniz için teşekkürler!";
 
 // Alerts
-"New version available" = "Yeni sürüm mevcut";
-"Click to install the new version of Stats" = "Stats'ın yeni sürümünü yüklemek için tıklayın";
-"Successfully updated" = "Başarıyla güncellendi";
-"Stats was updated to v" = "Stats, v%0 sürümüne güncellendi";
 "Reset settings text" = "Tüm uygulama ayarları sıfırlanacak ve uygulama yeniden başlatılacak. Bunu yapmak istediğinizden emin misiniz?";
 "Deregister text" = "Bu bilgisayarın System Stats kaydı silinecek ve oturumunuz kapatılacak. Bunu yapmak istediğinizden emin misiniz?"; // gemma4:31b-it-qat
-"Support text" = "Stats'ı kullandığınız için teşekkür ederiz.\n\nBu açık kaynaklı projeyi sürdürmek ve geliştirmek zaman ve kaynak gerektirir. Desteğiniz, herkes için ücretsiz ve güvenilir bir uygulama sunmaya devam etmemize yardımcı olur.\n\nStats'ı yararlı buluyorsanız katkıda bulunmayı düşünün. Her katkı değerlidir!";
 
 // Settings
 "Open Activity Monitor" = "Etkinlik Monitörü'nü aç";
 "Report a bug" = "Hata bildir";
-"Support the application" = "Uygulamayı destekle";
 "Close application" = "Uygulamayı kapat";
 "Open application settings" = "Uygulama ayarlarını aç";
 "Open dashboard" = "Gösterge panelini aç";
@@ -157,21 +143,19 @@
 "Close module settings" = "Modül ayarlarını kapat"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "Güncellemeleri denetle";
 "At start" = "Başlangıçta";
 "Once per day" = "Günde bir kez";
 "Once per week" = "Haftada bir kez";
 "Once per month" = "Ayda bir kez";
 "Never" = "Asla";
-"Check for update" = "Güncellemeleri denetle";
 "Show icon in dock" = "Dock'ta simgeyi göster";
 "Start at login" = "Girişte başlat";
 "Build number" = "Derleme numarası";
 "Import settings" = "Ayarları içe aktar";
 "Export settings" = "Ayarları dışa aktar";
 "Reset settings" = "Ayarları sıfırla";
-"Pause the Stats" = "Stats'ı duraklat";
-"Resume the Stats" = "Stats'ı devam ettir";
+"Pause Moni Lite" = "Moni Lite'ı duraklat";
+"Resume Moni Lite" = "Moni Lite'ı devam ettir";
 "Combined modules" = "Birleşik modüller";
 "App icon" = "Uygulama simgesi";
 "Mini bars" = "Mini çubuklar";
@@ -201,14 +185,9 @@
 "Display" = "Ekran";
 
 // Update
-"The latest version of Stats installed" = "Stats'ın en son sürümü yüklü";
-"Downloading..." = "İndiriliyor...";
-"Installing..." = "Yükleniyor..."; // qwen3.8:27b
 "Updating..." = "Güncelleniyor..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats otomatik olarak yeniden başlayacak"; // qwen3.8:27b
 "Current version: " = "Mevcut sürüm: ";
 "Latest version: " = "En son sürüm: ";
-"Changelog" = "Değişiklik geçmişi"; // qwen3.8:27b
 
 // Widgets
 "Color" = "Renk";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "Fan yardımcısını kaldır";
 "Approve in System Settings ▸ Login Items" = "Sistem Ayarları ▸ Giriş Öğeleri'nde onayla"; // gemma4:31b
 "Fan helper needs your approval" = "Fan yardımcısı için onayınız gerekiyor"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "Fanları denetlemek için Sistem Ayarları ▸ Giriş Öğeleri'nde Stats'ın arka planda çalışmasına izin verin."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "Fanları denetlemek için Sistem Ayarları ▸ Giriş Öğeleri'nde Moni Lite'ın arka planda çalışmasına izin verin."; // gemma4:31b
 "Open Login Items" = "Giriş Öğeleri'ni aç"; // gemma4:31b
 "Could not enable the fan helper" = "Fan yardımcısı etkinleştirilemedi"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "Sistem Ayarları ▸ Giriş Öğeleri'ni açın, Stats'ın arka planda çalışmasına izin verildiğinden emin olun ve tekrar deneyin."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "Sistem Ayarları ▸ Giriş Öğeleri'ni açın, Moni Lite'ın arka planda çalışmasına izin verildiğinden emin olun ve tekrar deneyin."; // gemma4:31b
 "Fan value" = "Fan değeri";
 "Turn off fan" = "Fanı kapat";
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "Fanı kapatmak üzeresiniz. Bu işlem önerilmez ve Mac'inize zarar verebilir. Bunu yapmak istediğinizden emin misiniz?";
@@ -572,7 +551,6 @@
 "Monitoring" = "İzleme"; // qwen3.8:27b
 "Modules" = "Modüller";
 "Control" = "Kontrol"; // qwen3.8:27b
-"Update" = "Güncelle"; // qwen3.8:27b
 "Sign in" = "Oturum aç"; // qwen3.8:27b
 "Sign out" = "Oturumu kapat"; // qwen3.8:27b
 "Deregister" = "Kaydı Sil"; // qwen3.8:27b

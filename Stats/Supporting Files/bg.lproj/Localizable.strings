@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by Rostislav Raykov on 31/01/2021.
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "Графика";
 "Close" = "Затваряне";
 "Download" = "Изтегляне";
-"Install" = "Инсталиране";
 "Cancel" = "Отказ";
 "Unavailable" = "Недостъпно";
 "Yes" = "Да";
@@ -107,15 +106,15 @@
 "No results" = "Няма резултати"; // gpt-6
 
 // Setup
-"Stats Setup" = "Настройки на Stats";
+"Moni Lite Setup" = "Настройки на Moni Lite";
 "Previous" = "Предишно";
 "Previous page" = "Предишна страница";
 "Next" = "Следващо";
 "Next page" = "Следваща страница";
 "Finish" = "Приключване";
 "Finish setup" = "Приключване на настройването";
-"Welcome to Stats" = "Добре дошли в Stats";
-"welcome_message" = "Благодарим Ви, че ползвате Stats, безплатен системен монитор за macOS с отворен код.";
+"Welcome to Moni Lite" = "Добре дошли в Moni Lite";
+"welcome_message" = "Благодарим Ви, че ползвате Moni Lite, безплатен системен монитор за macOS с отворен код.";
 "Select preset" = "Изберете пресет"; // gemma4:31b
 "select_preset_message" = "Изберете начален комплект от модули. Можете да персонализирате всичко по-късно в Настройките."; // gemma4:31b
 "Default" = "По подразбиране"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "Разширен"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "Стартирай приложението автоматично при стартиране на вашия Mac";
 "Do not start the application automatically when starting your Mac" = "Не стартирай приложението автоматично при стартиране на вашия Mac";
-"Do everything silently in the background (recommended)" = "Прави всичко тихо във фонов режим (препоръчително)";
-"Check for a new version on startup" = "Проверяване за нова версия при стартиране";
-"Check for a new version every day (once a day)" = "Проверяване за нова версия всеки ден (веднъж на ден)";
-"Check for a new version every week (once a week)" = "Проверяване за нова версия всяка седмица (веднъж на седмица)";
-"Check for a new version every month (once a month)" = "Проверяване за нова версия всеки месец (веднъж на месец)";
-"Never check for updates (not recommended)" = "Без проверяване за нови версии (не се препоръчва)";
 "The configuration is completed" = "Конфигурацията е завършена";
-"finish_setup_message" = "Всичко е настроено! \n Stats е приложение с отворен код, безплатно е и винаги ще бъде. \n Ако ви допада, може да подкрепите проекта, ще сме много благодарни!";
 
 // Alerts
-"New version available" = "Налична е нова версия";
-"Click to install the new version of Stats" = "Натиснете, за да инсталирате новата версия на Stats";
-"Successfully updated" = "Успешно обновяване";
-"Stats was updated to v" = "Stats е обновена до версия v%0";
 "Reset settings text" = "Всички настройки на приложението ще бъдат занулени и приложението ще се рестартира. Сигурни ли сте, че искате това?";
 "Deregister text" = "Компютърът ще бъде дерегистриран от System Stats и вие ще бъдете излогвани. Сигурни ли сте, че искате да направите това?"; // gemma4:31b-it-qat
-"Support text" = "Благодарим ви, че използвате Stats!\n\nПоддържането и подобряването на този проект с отворен код изисква време и ресурси. Вашата подкрепа ни помага да продължим да предоставяме безплатно и надеждно приложение за всички.\n\nАко намирате Stats за полезно, моля, помислете дали да не дадете своя принос. Всяка малка част помага!";
 
 // Settings
 "Open Activity Monitor" = "Отваряне на монитора на активностите";
 "Report a bug" = "Докладване на проблем";
-"Support the application" = "Подкрепа";
 "Close application" = "Затваряне на приложението";
 "Open application settings" = "Отваряне на настройките на приложението";
 "Open dashboard" = "Отваряне на таблото";
@@ -157,21 +143,19 @@
 "Close module settings" = "Затваряне на настройките на модула"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "Проверка за обновления";
 "At start" = "При стартиране";
 "Once per day" = "Веднъж на ден";
 "Once per week" = "Веднъж на седмица";
 "Once per month" = "Веднъж на месец";
 "Never" = "Никога";
-"Check for update" = "Проверка за обновления";
 "Show icon in dock" = "Показване на икона в Dock";
 "Start at login" = "Автоматично стартиране";
 "Build number" = "Номер на компилацията"; // gemma4:31b
 "Import settings" = "Импортирай настройките"; // gemma4:31b
 "Export settings" = "Експортирай настройките"; // gemma4:31b
 "Reset settings" = "Зануляване на настройките";
-"Pause the Stats" = "Паузиране на Stats";
-"Resume the Stats" = "Продължаване на Stats";
+"Pause Moni Lite" = "Паузиране на Moni Lite";
+"Resume Moni Lite" = "Продължаване на Moni Lite";
 "Combined modules" = "Комбинирани модули"; // translategemma:4b
 "App icon" = "Икона на приложението";
 "Mini bars" = "Мини ленти";
@@ -201,14 +185,9 @@
 "Display" = "Дисплей"; // translategemma:4b
 
 // Update
-"The latest version of Stats installed" = "Имате най-новата версия на Stats";
-"Downloading..." = "Изтегляне...";
-"Installing..." = "Инсталиране..."; // qwen3.8:27b
 "Updating..." = "Обновяване..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats ще се рестартира автоматично"; // qwen3.8:27b
 "Current version: " = "Текуща версия:  ";
 "Latest version: " = "Последна версия:    ";
-"Changelog" = "Бележки за промените"; // qwen3.8:27b
 
 // Widgets
 "Color" = "Цвят";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "Деинсталирай помощника за вентилатора"; // gemma4:31b
 "Approve in System Settings ▸ Login Items" = "Одобрете в Системни настройки ▸ Обекти за вход"; // gemma4:31b
 "Fan helper needs your approval" = "Помощникът за вентилатора се нуждае от вашето одобрение"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "За да контролирате вентилаторите, активирайте Stats в Системни настройки ▸ Обекти за вход."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "За да контролирате вентилаторите, активирайте Moni Lite в Системни настройки ▸ Обекти за вход."; // gemma4:31b
 "Open Login Items" = "Отвори обекти при вход"; // gemma4:31b
 "Could not enable the fan helper" = "Не успя да се активира помощникът за вентилатора"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "Отворете Системни настройки ▸ Обекти за вход, уверете се, че Stats е разрешен във фонов режим, след това опитайте отново."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "Отворете Системни настройки ▸ Обекти за вход, уверете се, че Moni Lite е разрешен във фонов режим, след това опитайте отново."; // gemma4:31b
 "Fan value" = "Стойност на вентилатора"; // gemma4:31b
 "Turn off fan" = "Изключи вентилатора"; // gemma4:31b
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "Вие ще изключите вентилатора. Това не е препоръчително действие, което може да повреди вашия Mac, сигурни ли сте, че искате да направите това?"; // gemma4:31b
@@ -572,7 +551,6 @@
 "Monitoring" = "Следене"; // qwen3.8:27b
 "Modules" = "Модули";
 "Control" = "Контрол"; // qwen3.8:27b
-"Update" = "Обновяване"; // qwen3.8:27b
 "Sign in" = "Вход"; // qwen3.8:27b
 "Sign out" = "Изход"; // qwen3.8:27b
 "Deregister" = "Отписване"; // qwen3.8:27b

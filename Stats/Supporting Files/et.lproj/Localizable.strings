@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by postylem on 2023/07/26.
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "Graafika";
 "Close" = "Sulge";
 "Download" = "Lae alla";
-"Install" = "Paigalda";
 "Cancel" = "Tühista";
 "Unavailable" = "Pole saadaval";
 "Yes" = "Jah";
@@ -107,15 +106,15 @@
 "No results" = "Tulemusi pole"; // gpt-6
 
 // Setup
-"Stats Setup" = "Stats seadistamine";
+"Moni Lite Setup" = "Moni Lite seadistamine";
 "Previous" = "Eelmine";
 "Previous page" = "Eelmine leht";
 "Next" = "Järgmine";
 "Next page" = "Järgmine leht";
 "Finish" = "Lõpeta";
 "Finish setup" = "Lõpeta seadistamine";
-"Welcome to Stats" = "Tere tulemast Statsi";
-"welcome_message" = "Täname, et kasutate Statsi, tasuta avatud lähtekoodiga macOS-i süsteemimonitor menüüriba jaoks.";
+"Welcome to Moni Lite" = "Tere tulemast Moni Litei";
+"welcome_message" = "Täname, et kasutate Moni Litei, tasuta avatud lähtekoodiga macOS-i süsteemimonitor menüüriba jaoks.";
 "Select preset" = "Vali etteseadistus"; // gemma4:31b
 "select_preset_message" = "Vali moodulite algne komplekt. Sa saad kõike hiljem seadetes kohandada."; // gemma4:31b
 "Default" = "Vaikimisi"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "Laiendatud"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "Käivita rakendus automaatselt Maci käivitamisel";
 "Do not start the application automatically when starting your Mac" = "Ära käivita rakendust automaatselt Maci käivitamisel";
-"Do everything silently in the background (recommended)" = "Tee kõike vaikselt taustal (soovitatav)";
-"Check for a new version on startup" = "Kontrollige käivitamisel uut versiooni";
-"Check for a new version every day (once a day)" = "Kontrolli uut versiooni iga päev (üks kord päevas)";
-"Check for a new version every week (once a week)" = "Kontrolli uut versiooni iga nädal (üks kord nädalas)";
-"Check for a new version every month (once a month)" = "Kontrolli uut versiooni iga kuu (üks kord kuus)";
-"Never check for updates (not recommended)" = "Ära kunagi kontrolli värskendusi (pole soovitatav)";
 "The configuration is completed" = "Seadistamine on lõpetatud";
-"finish_setup_message" = "Kõik on paika pandud! \n Stats on avatud lähtekoodiga tööriist, see on tasuta ja jääb alati tasuta. \n Kui teile meeldib, saate projekti toetada, see on alati teretulnud!";
 
 // Alerts
-"New version available" = "Uus versioon on saadaval";
-"Click to install the new version of Stats" = "Klõpsa Statsi uue versiooni installimiseks";
-"Successfully updated" = "Edukalt värskendatud";
-"Stats was updated to v" = "Stats värskendati versioonile %0";
 "Reset settings text" = "Kõik rakenduse seaded lähtestatakse ja rakendus taaskäivitatakse. Kas olete kindel, et soovite seda teha?";
 "Deregister text" = "Arvuti deregistreeritakse System Statsist ja teid logitakse välja. Kas olete kindel, et soovite seda teha?"; // gemma4:31b-it-qat
-"Support text" = "Täname teid Statsi kasutamise eest!\n\n Selle avatud lähtekoodiga projekti hooldamine ja täiustamine nõuab aega ja ressursse. Teie toetus aitab meil jätkuvalt pakkuda kõigile tasuta ja usaldusväärset rakendust.\n\nJa kui Stats on teie arvates kasulik, siis palun kaaluge panuse andmist. Iga väike summa aitab!";
 
 // Settings
 "Open Activity Monitor" = "Ava aktiivsusmonitor";
 "Report a bug" = "Teata veast";
-"Support the application" = "Toetage rakendust";
 "Close application" = "Sule rakendus";
 "Open application settings" = "Ava rakenduse seaded";
 "Open dashboard" = "Ava töölaud";
@@ -157,21 +143,19 @@
 "Close module settings" = "Sulge mooduli seaded"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "Otsi värskendusi";
 "At start" = "Käivitamisel";
 "Once per day" = "Üks kord päevas";
 "Once per week" = "Kord nädalas";
 "Once per month" = "Kord kuus";
 "Never" = "Mitte kunagi";
-"Check for update" = "Otsi värskendusi";
 "Show icon in dock" = "Kuva ikoon dokis";
 "Start at login" = "Käivita sisselogimisest";
 "Build number" = "Järgunumber";
 "Import settings" = "Impordi seaded";
 "Export settings" = "Ekspordi seaded";
 "Reset settings" = "Lähtesta seaded";
-"Pause the Stats" = "Peata Stats";
-"Resume the Stats" = "Jätka Stats";
+"Pause Moni Lite" = "Peata Moni Lite";
+"Resume Moni Lite" = "Jätka Moni Lite";
 "Combined modules" = "Kombineeritud moodulid";
 "App icon" = "Rakenduse ikoon";
 "Mini bars" = "Miniribad";
@@ -201,14 +185,9 @@
 "Display" = "Ekraan";
 
 // Update
-"The latest version of Stats installed" = "Uusim versioon on installitud";
-"Downloading..." = "Allalaadimine...";
-"Installing..." = "Paigaldamine..."; // qwen3.8:27b
 "Updating..." = "Uuendamine..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats taaskäivitub automaatselt"; // qwen3.8:27b
 "Current version: " = "Praegune versioon: ";
 "Latest version: " = "Uusim version: ";
-"Changelog" = "Muudatuste logi"; // qwen3.8:27b
 
 // Widgets
 "Color" = "Värv";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "Desinstalli ventilaatoriabiline";
 "Approve in System Settings ▸ Login Items" = "Kinnita Süsteemi seadetes ▸ Sisselogimise üksused"; // gemma4:31b
 "Fan helper needs your approval" = "Ventilaatori abiutill vajab teie heaks kiitmist"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "Ventilaatorite juhtimiseks aktiveeri Stats Süsteemi seadetes ▸ Sisselogimise üksused."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "Ventilaatorite juhtimiseks aktiveeri Moni Lite Süsteemi seadetes ▸ Sisselogimise üksused."; // gemma4:31b
 "Open Login Items" = "Ava sisselogimise üksused"; // gemma4:31b
 "Could not enable the fan helper" = "Ei õnnestunud ventilaatori abiutliiti aktiveerida"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "Ava Süsteemi seaded ▸ Logimise üksused, veendu, et Stats on lubatud taustal, seejärel proovi uuesti."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "Ava Süsteemi seaded ▸ Logimise üksused, veendu, et Moni Lite on lubatud taustal, seejärel proovi uuesti."; // gemma4:31b
 "Fan value" = "Ventilaatori väärtus";
 "Turn off fan" = "Lülita ventilaator välja";
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "Te kavatstate lülitada ventilator välja. See ei ole soovitatav tegevus, mis võib kahjustada teie Mac-i. Kas olete kindel, et soovite seda teha?";
@@ -572,7 +551,6 @@
 "Monitoring" = "Jälgimine"; // qwen3.8:27b
 "Modules" = "Moodulid";
 "Control" = "Kontroll"; // qwen3.8:27b
-"Update" = "Uuenda"; // qwen3.8:27b
 "Sign in" = "Logi sisse"; // qwen3.8:27b
 "Sign out" = "Logi välja"; // qwen3.8:27b
 "Deregister" = "Deregistreeri"; // qwen3.8:27b

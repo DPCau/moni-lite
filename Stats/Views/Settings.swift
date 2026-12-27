@@ -19,7 +19,7 @@ public extension NSToolbarItem.Identifier {
 
 class SettingsWindow: NSWindow, NSWindowDelegate, NSToolbarDelegate {
     private static let size: CGSize = CGSize(width: 720, height: 480)
-    private static let frameAutosaveName = "eu.exelban.Stats.Settings.WindowFrame"
+    private static let frameAutosaveName = "com.dpcau.monilite.Settings.WindowFrame"
     
     internal var onClose: (() -> Void)?
     
@@ -65,7 +65,7 @@ class SettingsWindow: NSWindow, NSWindowDelegate, NSToolbarDelegate {
         
         contentItem.minimumThickness = 540
         
-        let newToolbar = NSToolbar(identifier: "eu.exelban.Stats.Settings.Toolbar")
+        let newToolbar = NSToolbar(identifier: "com.dpcau.monilite.Settings.Toolbar")
         newToolbar.allowsUserCustomization = false
         newToolbar.autosavesConfiguration = true
         newToolbar.displayMode = .default
@@ -329,7 +329,6 @@ private class MainView: NSView {
 private class SidebarView: NSStackView {
     private let scrollView: ScrollableStackView
     
-    private let supportPopover = NSPopover()
     private var pauseButton: NSButton? = nil
     
     private var pauseState: Bool {
@@ -340,7 +339,6 @@ private class SidebarView: NSStackView {
     private var dashboardIcon: NSImage { NSImage(systemSymbolName: "circle.grid.3x3.fill", accessibilityDescription: nil)! }
     private var settingsIcon: NSImage { iconFromSymbol(name: "gear", scale: .large) }
     private var bugIcon: NSImage { iconFromSymbol(name: "ladybug", scale: .large) }
-    private var supportIcon: NSImage { iconFromSymbol(name: "heart.fill", scale: .large) }
     private var pauseIcon: NSImage { iconFromSymbol(name: "pause.fill", scale: .large) }
     private var resumeIcon: NSImage { iconFromSymbol(name: "play.fill", scale: .large) }
     private var closeIcon: NSImage { iconFromSymbol(name: "power", scale: .large) }
@@ -361,9 +359,6 @@ private class SidebarView: NSStackView {
         self.scrollView.stackView.addArrangedSubview(MenuItem(icon: self.dashboardIcon, title: "Dashboard"))
         self.scrollView.stackView.addArrangedSubview(spacer)
         
-        self.supportPopover.behavior = .transient
-        self.supportPopover.contentViewController = self.supportView()
-        
         let additionalButtons: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: frame.width, height: 45))
         additionalButtons.heightAnchor.constraint(equalToConstant: 45).isActive = true
         additionalButtons.orientation = .horizontal
@@ -371,11 +366,10 @@ private class SidebarView: NSStackView {
         additionalButtons.alignment = .centerY
         additionalButtons.spacing = 0
         
-        let pauseButton = self.makeButton(title: localizedString("Pause the Stats"), image: self.pauseState ? self.resumeIcon : self.pauseIcon, action: #selector(self.togglePause))
+        let pauseButton = self.makeButton(title: localizedString("Pause Moni Lite"), image: self.pauseState ? self.resumeIcon : self.pauseIcon, action: #selector(self.togglePause))
         self.pauseButton = pauseButton
         
         additionalButtons.addArrangedSubview(self.makeButton(title: localizedString("Settings"), image: self.settingsIcon, action: #selector(self.openSettings)))
-        additionalButtons.addArrangedSubview(self.makeButton(title: localizedString("Support the application"), image: self.supportIcon, action: #selector(self.donate)))
         additionalButtons.addArrangedSubview(self.makeButton(title: localizedString("Report a bug"), image: self.bugIcon, action: #selector(self.reportBug)))
         additionalButtons.addArrangedSubview(pauseButton)
         additionalButtons.addArrangedSubview(self.makeButton(title: localizedString("Close application"), image: self.closeIcon, action: #selector(self.closeApp)))
@@ -441,49 +435,12 @@ private class SidebarView: NSStackView {
         return button
     }
     
-    private func supportView() -> NSViewController {
-        let vc: NSViewController = NSViewController(nibName: nil, bundle: nil)
-        let view: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: 220, height: 54))
-        view.spacing = 10
-        view.edgeInsets = NSEdgeInsets(top: 0, left: 15, bottom: 0, right: 0)
-        view.orientation = .horizontal
-        
-        let systemStats = SupportButtonView(name: "System Stats", image: "Stats", action: {
-            NSWorkspace.shared.open(URL(string: "https://www.system-stats.com")!)
-        })
-        let github = SupportButtonView(name: "GitHub Sponsors", image: "github", action: {
-            NSWorkspace.shared.open(URL(string: "https://github.com/sponsors/exelban")!)
-        })
-        let paypal = SupportButtonView(name: "PayPal", image: "paypal", action: {
-            NSWorkspace.shared.open(URL(string: "https://www.paypal.com/donate?hosted_button_id=3DS5JHDBATMTC")!)
-        })
-        let koFi = SupportButtonView(name: "Ko-fi", image: "ko-fi", action: {
-            NSWorkspace.shared.open(URL(string: "https://ko-fi.com/exelban")!)
-        })
-        let patreon = SupportButtonView(name: "Patreon", image: "patreon", action: {
-            NSWorkspace.shared.open(URL(string: "https://patreon.com/exelban")!)
-        })
-        
-        view.addArrangedSubview(systemStats)
-        view.addArrangedSubview(github)
-        view.addArrangedSubview(paypal)
-        view.addArrangedSubview(koFi)
-        view.addArrangedSubview(patreon)
-        
-        vc.view = view
-        return vc
-    }
-    
     @objc private func openSettings() {
         NotificationCenter.default.post(name: .openModuleSettings, object: nil, userInfo: ["module": "Settings"])
     }
     
     @objc private func reportBug() {
-        NSWorkspace.shared.open(URL(string: "https://github.com/exelban/stats/issues/new?template=bug_report.yml")!)
-    }
-    
-    @objc private func donate(_ sender: NSButton) {
-        self.supportPopover.show(relativeTo: sender.bounds, of: sender, preferredEdge: NSRectEdge.minY)
+        NSWorkspace.shared.open(URL(string: "https://github.com/DPCau/moni-lite/issues/new?template=bug_report.yml")!)
     }
     
     @objc private func closeApp(_ sender: NSButton) {
@@ -492,13 +449,13 @@ private class SidebarView: NSStackView {
     
     @objc private func togglePause() {
         self.pauseState = !self.pauseState
-        self.pauseButton?.toolTip = localizedString(self.pauseState ? "Resume the Stats" : "Pause the Stats")
+        self.pauseButton?.toolTip = localizedString(self.pauseState ? "Resume Moni Lite" : "Pause Moni Lite")
         self.pauseButton?.image = self.pauseState ? self.resumeIcon : self.pauseIcon
         NotificationCenter.default.post(name: .pause, object: nil, userInfo: ["state": self.pauseState])
     }
     
     @objc func listenForPause() {
-        self.pauseButton?.toolTip = localizedString(self.pauseState ? "Resume the Stats" : "Pause the Stats")
+        self.pauseButton?.toolTip = localizedString(self.pauseState ? "Resume Moni Lite" : "Pause Moni Lite")
         self.pauseButton?.image = self.pauseState ? self.resumeIcon : self.pauseIcon
     }
 }

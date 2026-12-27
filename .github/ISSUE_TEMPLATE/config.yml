@@ -1,9 +1,9 @@
 blank_issues_enabled: false
 
 contact_links:
-  - name: Search existing issues
-    url: https://github.com/exelban/stats/issues?q=is%3Aissue
-    about: Search open and closed issues before reporting a bug or requesting a feature.
-  - name: Frequently asked questions
-    url: https://github.com/exelban/stats#faqs
-    about: Check known issues, solutions, and unsupported features before opening an issue.
+  - name: Search existing issues / 搜索已有 Issue
+    url: https://github.com/DPCau/moni-lite/issues?q=is%3Aissue
+    about: Search open and closed issues before posting. / 提交前请先搜索已开启和已关闭的 Issue。
+  - name: Frequently asked questions / 常见问题
+    url: https://github.com/DPCau/moni-lite#faqs
+    about: Check known issues and unsupported features first. / 提交前请先查看已知问题和暂不支持的功能。

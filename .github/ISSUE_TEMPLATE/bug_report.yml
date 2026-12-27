@@ -1,13 +1,17 @@
 name: Bug report
-description: Report a new problem with Stats after checking the FAQ and existing issues.
+description: Report a Moni Lite bug. / 提交 Moni Lite 问题报告。
 
 body:
   - type: markdown
     attributes:
       value: |
+        Feedback in English or Chinese is welcome. 欢迎使用中文或英文提交反馈。
+
         Report one problem per issue. **Do not open a new issue for a topic already covered, including closed issues.** React or add new diagnostic information to the existing issue when comments are open. Respect the maintainer's decision on closed or locked issues.
 
-        macOS beta versions are not supported. Fan control is in legacy mode and does not receive support or fixes; see the [fan control FAQ](https://github.com/exelban/stats#fan-control).
+        macOS beta versions are not supported. Fan control is in legacy mode and does not receive support or fixes; see the [fan control FAQ](https://github.com/DPCau/moni-lite#fan-control).
+
+        Use an official [Moni Lite release](https://github.com/DPCau/moni-lite/releases) or a local build from the [current source](https://github.com/DPCau/moni-lite). Moni Lite has no auto-updater.
 
         Duplicate or incomplete reports may be closed without a response.
 
@@ -16,9 +20,9 @@ body:
     attributes:
       label: Before submitting
       options:
-        - label: I read the [FAQ](https://github.com/exelban/stats#faqs) and searched [open and closed issues](https://github.com/exelban/stats/issues?q=is%3Aissue) and found no existing report or answer covering this problem.
+        - label: I read the [FAQ](https://github.com/DPCau/moni-lite#faqs) and searched [open and closed issues](https://github.com/DPCau/moni-lite/issues?q=is%3Aissue) and found no existing report or answer covering this problem.
           required: true
-        - label: I reproduced the problem with the [latest Stats release](https://github.com/exelban/stats/releases/latest) on a [supported, stable macOS release](https://github.com/exelban/stats#requirements).
+        - label: I reproduced the problem with an [official Moni Lite release](https://github.com/DPCau/moni-lite/releases) or a local build from the [current source](https://github.com/DPCau/moni-lite) on a [supported, stable macOS release](https://github.com/DPCau/moni-lite#building-from-source).
           required: true
 
   - type: textarea
@@ -35,7 +39,7 @@ body:
       label: Steps to reproduce
       description: Give the steps needed to reproduce the problem. If the trigger is unknown, describe what you were doing when it happened.
       placeholder: |
-        1. Open Stats...
+        1. Open Moni Lite...
         2. Enable or configure...
         3. Perform...
         4. Observe...
@@ -46,9 +50,9 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Enter the exact Stats and macOS versions (not just "latest"), plus your Mac model and chip or processor.
+      description: Enter the exact Moni Lite and macOS versions (not just "latest"), plus your Mac model and chip or processor.
       placeholder: |
-        Stats version:
+        Moni Lite version (or git commit):
         macOS version:
         Mac model and chip:
     validations:
@@ -61,4 +65,6 @@ body:
       description: |
         Add screenshots, recordings, relevant settings, or troubleshooting results if useful.
 
-        If Stats crashed, attach the complete report as a `.txt` or `.zip` file, or paste it in a fenced code block. Find it in [Console > Crash Reports](https://support.apple.com/guide/console/reports-cnsl664be99a/mac).
+        **Before attaching logs, screenshots, crash reports, or other diagnostics, redact personal or sensitive information** such as usernames, email addresses, computer or host names, serial numbers, Wi-Fi names, IP addresses, tokens, and keys. Keep enough diagnostic detail for the problem to be understood. / **附上日志、截图、崩溃报告或其他诊断信息前，请先脱敏**，移除用户名、邮箱、电脑或主机名、序列号、Wi-Fi 名称、IP 地址、令牌和密钥等个人或敏感信息，同时保留排查问题所需的关键内容。
+
+        If Moni Lite crashed, attach the complete report as a `.txt` or `.zip` file, or paste it in a fenced code block. Find it in [Console > Crash Reports](https://support.apple.com/guide/console/reports-cnsl664be99a/mac).

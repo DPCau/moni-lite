@@ -3,104 +3,99 @@ name: release
 on:
   push:
     tags:
-      - 'v*'
-  workflow_dispatch:
-    inputs:
-      dry_run:
-        description: "Build and sign only: skip notarization and release publishing"
-        type: boolean
-        default: true
+      - 'v*.*.*'
 
+permissions:
+  contents: read
+
+# Never cancel an in-progress tag release. The called build workflow uses a
+# separate `build-...` concurrency group so the two cannot cancel each other.
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  release:
-    runs-on: macos-latest
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Validate release tag
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          [ "$REF_TYPE" = "tag" ] || {
+            echo "ERROR: release workflow must run from a tag ref (got: $REF_TYPE)" >&2
+            exit 1
+          }
+          grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$TAG" || {
+            echo "ERROR: release tags must match vX.Y.Z (got: $TAG)" >&2
+            exit 1
+          }
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: validate
+    uses: ./.github/workflows/build.yaml
+    with:
+      expected_version: ${{ needs.validate.outputs.version }}
+      artifact_name: monilite-release
+
+  publish:
+    needs: build
+    if: github.repository == 'DPCau/moni-lite'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          fetch-depth: 0
+          name: monilite-release
+          path: dist
 
-      - name: Generate changelog
+      - name: Verify release artifacts
+        working-directory: dist
         run: |
-          python3 Kit/scripts/changelog.py > CHANGELOG.md
-          cat CHANGELOG.md
+          set -euo pipefail
+          test -f MoniLite.zip
+          test -s MoniLite.zip
+          test -f SHA256SUMS
+          # Only accept the one expected asset, never paths supplied by the artifact.
+          sha256sum MoniLite.zip | cmp - SHA256SUMS
 
-      - name: Import signing certificate
-        uses: Apple-Actions/import-codesign-certs@v7
-        with:
-          p12-file-base64: ${{ secrets.DISTRIBUTION_CERTIFICATE }}
-          p12-password: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
-
-      - name: Archive
-        run: xcodebuild -scheme Stats -destination 'platform=macOS' -configuration Release archive -archivePath build/Stats.xcarchive
-
-      - name: Export
-        run: |
-          xcodebuild -exportArchive -exportOptionsPlist exportOptions.plist -archivePath build/Stats.xcarchive -exportPath build
-          ditto -c -k --keepParent build/Stats.app build/Stats.zip
-
-      - name: Notarize
-        if: inputs.dry_run != true
-        run: |
-          xcrun notarytool submit build/Stats.zip \
-            --apple-id "${{ secrets.APPLE_ID }}" \
-            --team-id "${{ secrets.APPLE_TEAM_ID }}" \
-            --password "${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}" \
-            --wait
-
-      - name: Staple
-        if: inputs.dry_run != true
-        run: xcrun stapler staple build/Stats.app
-
-      - name: Verify signatures
-        run: |
-          codesign --verify --strict "build/Stats.app/Contents/PlugIns/WidgetsExtension.appex"
-          app=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" build/Stats.app/Contents/Info.plist)
-          widget=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "build/Stats.app/Contents/PlugIns/WidgetsExtension.appex/Contents/Info.plist")
-          echo "app: $app, widget: $widget"
-          [ "$app" = "$widget" ] || { echo "ERROR: widget version does not match app version"; exit 1; }
-
-      - name: Verify gatekeeper
-        if: inputs.dry_run != true
-        run: spctl -a -t exec -vvv build/Stats.app
-
-      - name: DMG
-        run: |
-          git clone --depth 1 https://github.com/create-dmg/create-dmg
-          ./create-dmg/create-dmg \
-            --volname Stats \
-            --background "./Stats/Supporting Files/background.png" \
-            --window-pos 200 120 \
-            --window-size 500 320 \
-            --icon-size 80 \
-            --icon "Stats.app" 125 175 \
-            --hide-extension "Stats.app" \
-            --app-drop-link 375 175 \
-            --no-internet-enable \
-            build/Stats.dmg build/Stats.app
-          rm -rf ./create-dmg
-
-      - name: Upload DMG
-        if: inputs.dry_run == true
-        uses: actions/upload-artifact@v4
-        with:
-          name: Stats.dmg
-          path: build/Stats.dmg
-
-      - name: Publish
-        if: inputs.dry_run != true
+      - name: Create unpublished draft prerelease
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: DPCau/moni-lite
+          TAG: ${{ github.ref_name }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            echo "Release $GITHUB_REF_NAME already exists; skipping publishing"
-          else
-            gh release create "$GITHUB_REF_NAME" build/Stats.dmg \
-              --verify-tag \
-              --title "$GITHUB_REF_NAME" \
-              --notes-file CHANGELOG.md
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists in $GH_REPO; leaving it unchanged."
+            exit 0
           fi
+
+          gh release create "$TAG" \
+            dist/MoniLite.zip \
+            dist/SHA256SUMS \
+            --verify-tag \
+            --draft \
+            --prerelease \
+            --title "$TAG" \
+            --notes ""
+
+          state="$(gh release view "$TAG" --json isDraft,isPrerelease --jq '[(.isDraft|tostring),(.isPrerelease|tostring)] | join(" ")')"
+          if [ "$state" != "true true" ]; then
+            echo "ERROR: release $TAG was not created as an unpublished draft prerelease (state: $state)" >&2
+            exit 1
+          fi
+          echo "Created draft prerelease $TAG in $GH_REPO. Review and publish it separately."

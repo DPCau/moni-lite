@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by Serhiy Mytrovtsiy on 27/08/2020.
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "Grafičke kartice";
 "Close" = "Zatvori";
 "Download" = "Preuzmi";
-"Install" = "Instaliraj";
 "Cancel" = "Odustani";
 "Unavailable" = "Nedostupno";
 "Yes" = "Da";
@@ -107,15 +106,15 @@
 "No results" = "Nema rezultata"; // gpt-6
 
 // Setup
-"Stats Setup" = "Postavljanje programa Stats";
+"Moni Lite Setup" = "Postavljanje programa Moni Lite";
 "Previous" = "Prethodna";
 "Previous page" = "Prethodna stranica";
 "Next" = "Sljedeća";
 "Next page" = "Sljedeća stranica";
 "Finish" = "Završi";
 "Finish setup" = "Završi postavljanje";
-"Welcome to Stats" = "Dobrodošli u Stats";
-"welcome_message" = "Hvala što koristiš Stats, besplatni program otvorenog koda za praćenje macOS sustava u traci izbornika.";
+"Welcome to Moni Lite" = "Dobrodošli u Moni Lite";
+"welcome_message" = "Hvala što koristiš Moni Lite, besplatni program otvorenog koda za praćenje macOS sustava u traci izbornika.";
 "Select preset" = "Odaberi predestavku"; // gemma4:31b
 "select_preset_message" = "Odaberite početni skup modula. Sve možete kasnije prilagoditi u Postavkama."; // gemma4:31b
 "Default" = "Zadano"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "Prošireno"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "Pokreni program automatski pri pokretanju računala";
 "Do not start the application automatically when starting your Mac" = "Nemoj pokrenuti program automatski pri pokretanju računala";
-"Do everything silently in the background (recommended)" = "Obavi sve tiho u pozadini (preporučuje se)";
-"Check for a new version on startup" = "Traži nove verzije pri pokretanju programa";
-"Check for a new version every day (once a day)" = "Traži nove verzije svaki dan (jednom dnevno)";
-"Check for a new version every week (once a week)" = "Traži nove verzije svaki tjedan (jednom tjedno)";
-"Check for a new version every month (once a month)" = "Traži nove verzije svaki mjesec (jednom mjesečno)";
-"Never check for updates (not recommended)" = "Nikada nemoj tražiti nove verzije (ne preporučuje se)";
 "The configuration is completed" = "Konfiguracija je završena";
-"finish_setup_message" = "Sve je postavljeno! \n Stats je alat otvorenog koda, besplatan je i uvijek će takav biti. \n Ako ti se program sviđa, možeš podržati projekt. Zahvalni smo za svaku vrstu podrške!!";
 
 // Alerts
-"New version available" = "Dostupna je nova verzija";
-"Click to install the new version of Stats" = "Pritisni za instaliranje nove verzije programa Stats";
-"Successfully updated" = "Aktualiziranje je uspjelo";
-"Stats was updated to v" = "Stats je aktualiziran na v%0";
 "Reset settings text" = "Sve postavke programa će se resetirati i program će se ponovo pokrenuti. Stvarno to želiš učiniti?";
 "Deregister text" = "Računalo će biti odregistrirano iz System Statsa i bit ćete odjavljeni. Jeste li sigurni da to želite učiniti?"; // gemma4:31b-it-qat
-"Support text" = "Hvala vam što koristite Stats!\n\nOdržavanje i poboljšanje ovog projekta otvorenog koda zahtijeva vrijeme i resurse. Vaša nam podrška pomaže da nastavimo pružati besplatnu i pouzdanu aplikaciju za sve.\n\nAko smatrate da je Stats koristan, razmislite o davanju doprinosa. Svako malo pomaže!";
 
 // Settings
 "Open Activity Monitor" = "Otvori program „Praćenje aktivnosti”";
 "Report a bug" = "Prijavi grešku";
-"Support the application" = "Podrži program";
 "Close application" = "Zatvori program";
 "Open application settings" = "Otvori postavke programa";
 "Open dashboard" = "Otvori preglednu ploču";
@@ -157,21 +143,19 @@
 "Close module settings" = "Zatvori postavke modula"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "Traži nove verzije";
 "At start" = "Prilikom pokretanja programa";
 "Once per day" = "Jednom dnevno";
 "Once per week" = "Jednom tjedno";
 "Once per month" = "Jednom mjesečno";
 "Never" = "Nikada";
-"Check for update" = "Traži novu verziju";
 "Show icon in dock" = "Prikaži ikonu u programskoj traci";
 "Start at login" = "Pokreni nakon prijave";
 "Build number" = "Broj izgradnje";
 "Import settings" = "Uvezi postavke"; // gemma4:31b
 "Export settings" = "Izvezi postavke"; // gemma4:31b
 "Reset settings" = "Resetiraj postavke";
-"Pause the Stats" = "Pauziraj Stats"; // gemma4:31b
-"Resume the Stats" = "Nastavi Stats"; // gemma4:31b
+"Pause Moni Lite" = "Pauziraj Moni Lite"; // gemma4:31b
+"Resume Moni Lite" = "Nastavi Moni Lite"; // gemma4:31b
 "Combined modules" = "Kombinirani moduli"; // gemma4:31b
 "App icon" = "Ikona aplikacije";
 "Mini bars" = "Male trake";
@@ -201,14 +185,9 @@
 "Display" = "Zaslon"; // gemma4:31b
 
 // Update
-"The latest version of Stats installed" = "Instalirana je najnovija verzija programa Stats";
-"Downloading..." = "Preuzimanje...";
-"Installing..." = "Instaliranje..."; // qwen3.8:27b
 "Updating..." = "Ažuriranje..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats će se automatski ponovno pokrenuti"; // qwen3.8:27b
 "Current version: " = "Trenutačna verzija:  ";
 "Latest version: " = "Najnovija verzija:    ";
-"Changelog" = "Izmjene"; // qwen3.8:27b
 
 // Widgets
 "Color" = "Boja";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "Deinstaliraj pomoćnika za ventilator"; // gemma4:31b
 "Approve in System Settings ▸ Login Items" = "Odobri u Sistemskim postavkama ▸ Stavke pri prijavi"; // gemma4:31b
 "Fan helper needs your approval" = "Pomoćnik za ventilator treba vaše odobrenje"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "Za upravljanje ventilatorima, omogućite Stats u Sistemskim postavkama ▸ Stavke pri prijavi."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "Za upravljanje ventilatorima, omogućite Moni Lite u Sistemskim postavkama ▸ Stavke pri prijavi."; // gemma4:31b
 "Open Login Items" = "Otvori stavke pri prijavi"; // gemma4:31b
 "Could not enable the fan helper" = "Nije bilo moguće omogućiti pomoćni program za ventilator"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "Otvorite Sistemske postavke ▸ Stavke pri prijavi, uvjerite se da je Stats dopušten u pozadini, zatim pokušajte ponovno."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "Otvorite Sistemske postavke ▸ Stavke pri prijavi, uvjerite se da je Moni Lite dopušten u pozadini, zatim pokušajte ponovno."; // gemma4:31b
 "Fan value" = "Vrijednost ventilatora"; // gemma4:31b
 "Turn off fan" = "Isključi ventilator"; // gemma4:31b
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "Isključit ćete ventilator. Ovo nije preporučena radnja koja može oštetiti vaš Mac, jeste li sigurni da to želite učiniti?"; // gemma4:31b
@@ -572,7 +551,6 @@
 "Monitoring" = "Praćenje"; // qwen3.8:27b
 "Modules" = "Moduli";
 "Control" = "Upravljanje"; // qwen3.8:27b
-"Update" = "Ažuriraj"; // qwen3.8:27b
 "Sign in" = "Prijava"; // qwen3.8:27b
 "Sign out" = "Odjava"; // qwen3.8:27b
 "Deregister" = "Odjaviti"; // qwen3.8:27b

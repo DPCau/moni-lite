@@ -2,6 +2,7 @@ name: Linter
 
 on:
   push:
+    branches: [master]
     paths:
       - '.github/workflows/linter.yaml'
       - '.swiftlint.yml'
@@ -16,9 +17,16 @@ on:
       - 'Kit/scripts/run-smc-tests.py'
       - '**/*.swift'
 
+permissions:
+  contents: read
+
+concurrency:
+  group: linter-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   SwiftLint:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
 
     steps:
       - uses: actions/checkout@v7

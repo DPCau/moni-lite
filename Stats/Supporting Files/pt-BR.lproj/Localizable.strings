@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by Marcelo Chaves on 11/11/2020, updated by Pedro Serigatto (@pedroserigatto) on 03/03/2023, updated by Paulo Albuquerque (@paulora2405) on 23/10/2023, updated by Rodrigo Schneider (@SCHrodrigo) on 13/06/2024
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "Gráficos";
 "Close" = "Fechar";
 "Download" = "Baixar";
-"Install" = "Instalar";
 "Cancel" = "Cancelar";
 "Unavailable" = "Indisponível";
 "Yes" = "Sim";
@@ -107,15 +106,15 @@
 "No results" = "Nenhum resultado"; // gpt-6
 
 // Setup
-"Stats Setup" = "Configurar Stats";
+"Moni Lite Setup" = "Configurar Moni Lite";
 "Previous" = "Anterior";
 "Previous page" = "Página anterior";
 "Next" = "Próxima";
 "Next page" = "Próxima página";
 "Finish" = "Finalizar";
 "Finish setup" = "Finalizar configuração";
-"Welcome to Stats" = "Bem-vindo ao Stats";
-"welcome_message" = "Obrigado por usar o Stats, um monitor de sistema para macOS, de código aberto e gratuito, para sua barra de menu.";
+"Welcome to Moni Lite" = "Bem-vindo ao Moni Lite";
+"welcome_message" = "Obrigado por usar o Moni Lite, um monitor de sistema para macOS, de código aberto e gratuito, para sua barra de menu.";
 "Select preset" = "Selecionar predefinição"; // gemma4:31b
 "select_preset_message" = "Escolha um conjunto inicial de módulos. Você pode personalizar tudo mais tarde nas Configurações."; // gemma4:31b
 "Default" = "Padrão"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "Estendido"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "Iniciar o aplicativo automaticamente ao iniciar seu Mac";
 "Do not start the application automatically when starting your Mac" = "Não iniciar o aplicativo automaticamente ao iniciar seu Mac";
-"Do everything silently in the background (recommended)" = "Faça tudo silenciosamente em segundo plano (recomendado)";
-"Check for a new version on startup" = "Verifique se há uma nova versão ao iniciar";
-"Check for a new version every day (once a day)" = "Verifique se há uma nova versão todos os dias (uma vez por dia)";
-"Check for a new version every week (once a week)" = "Verifique se há uma nova versão toda semana (uma vez por semana)";
-"Check for a new version every month (once a month)" = "Verifique se há uma nova versão todos os meses (uma vez por mês)";
-"Never check for updates (not recommended)" = "Nunca verifique se há atualizações (não recomendado)";
 "The configuration is completed" = "A configuração está concluída";
-"finish_setup_message" = "Tudo pronto! \n O Stats é uma ferramenta de código aberto, é gratuita e sempre será. \n Se você gostou, você pode apoiar o projeto, sua ajuda sempre será bem vinda!";
 
 // Alerts
-"New version available" = "Nova versão disponível";
-"Click to install the new version of Stats" = "Clique para instalar a nova versão do Stats";
-"Successfully updated" = "Atualizado com sucesso";
-"Stats was updated to v" = "Stats foi atualizado para v%0";
 "Reset settings text" = "Todas as configurações do aplicativo serão redefinidas e o aplicativo será reiniciado. Tem certeza de que deseja fazer isso?";
 "Deregister text" = "O computador será desregistrado do System Stats e você será desconectado. Tem certeza de que deseja fazer isso?"; // gemma4:31b-it-qat
-"Support text" = "Obrigado por usar o Stats!\n\nA manutenção e o aprimoramento deste projeto de código aberto exigem tempo e recursos. Seu apoio nos ajuda a continuar fornecendo um aplicativo gratuito e confiável para todos.\n\nSe você acha o Stats útil, considere fazer uma contribuição. Cada pedacinho ajuda!";
 
 // Settings
 "Open Activity Monitor" = "Abrir Monitor de Atividades";
 "Report a bug" = "Reportar um erro";
-"Support the application" = "Apoie o aplicativo";
 "Close application" = "Fechar aplicativo";
 "Open application settings" = "Abrir configurações do aplicativo";
 "Open dashboard" = "Abrir painel principal";
@@ -157,21 +143,19 @@
 "Close module settings" = "Fechar configurações do módulo"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "Verificar se há atualizações";
 "At start" = "Ao iniciar";
 "Once per day" = "Uma vez por dia";
 "Once per week" = "Uma vez por semana";
 "Once per month" = "Uma vez por mês";
 "Never" = "Nunca";
-"Check for update" = "Verificar atualizações";
 "Show icon in dock" = "Mostrar ícone no dock";
 "Start at login" = "Iniciar no login";
 "Build number" = "Número da build";
 "Import settings" = "Importar configurações";
 "Export settings" = "Exportar configurações";
 "Reset settings" = "Redefinir configurações";
-"Pause the Stats" = "Pausar o Stats";
-"Resume the Stats" = "Retomar o Stats";
+"Pause Moni Lite" = "Pausar o Moni Lite";
+"Resume Moni Lite" = "Retomar o Moni Lite";
 "Combined modules" = "Combinar módulos";
 "App icon" = "Ícone do app";
 "Mini bars" = "Minibarras";
@@ -201,14 +185,9 @@
 "Display" = "Tela"; // gemma4:31b
 
 // Update
-"The latest version of Stats installed" = "A versão mais recente do Stats está instalada";
-"Downloading..." = "Baixando...";
-"Installing..." = "Instalando..."; // qwen3.8:27b
 "Updating..." = "Atualizando..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats será reiniciado automaticamente"; // qwen3.8:27b
 "Current version: " = "Versão atual: ";
 "Latest version: " = "Última versão: ";
-"Changelog" = "Registro de alterações"; // qwen3.8:27b
 
 // Widgets
 "Color" = "Cor";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "Desinstalar software auxiliar para ventoinha";
 "Approve in System Settings ▸ Login Items" = "Aprovar nos Ajustes do Sistema ▸ Itens de Início"; // gemma4:31b
 "Fan helper needs your approval" = "O auxiliar da ventoinha precisa da sua aprovação"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "Para controlar as ventoinhas, ative o Stats em Ajustes do Sistema ▸ Itens de Início."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "Para controlar as ventoinhas, ative o Moni Lite em Ajustes do Sistema ▸ Itens de Início."; // gemma4:31b
 "Open Login Items" = "Abrir Itens de Início"; // gemma4:31b
 "Could not enable the fan helper" = "Não foi possível ativar o assistente da ventoinha"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "Abra Ajustes do Sistema ▸ Itens de Início, certifique-se de que o Stats está permitido em segundo plano e tente novamente."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "Abra Ajustes do Sistema ▸ Itens de Início, certifique-se de que o Moni Lite está permitido em segundo plano e tente novamente."; // gemma4:31b
 "Fan value" = "Valor da ventoinha";
 "Turn off fan" = "Desligar ventoinha";
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "Você irá desligar a ventoinha. Esta não é uma ação recomendada, pois pode danificar o seu mac, tem certeza que deseja fazer isto?";
@@ -572,7 +551,6 @@
 "Monitoring" = "Monitoramento"; // qwen3.8:27b
 "Modules" = "Módulos";
 "Control" = "Controle"; // qwen3.8:27b
-"Update" = "Atualizar"; // qwen3.8:27b
 "Sign in" = "Entrar"; // qwen3.8:27b
 "Sign out" = "Sair"; // qwen3.8:27b
 "Deregister" = "Desregistrar"; // qwen3.8:27b

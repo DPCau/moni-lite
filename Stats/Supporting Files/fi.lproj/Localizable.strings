@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by eightscrow on 07/12/2024.
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "Grafiikka";
 "Close" = "Sulje";
 "Download" = "Lataa";
-"Install" = "Asenna";
 "Cancel" = "Peruuta";
 "Unavailable" = "Ei saatavilla";
 "Yes" = "Kyllä";
@@ -107,15 +106,15 @@
 "No results" = "Ei tuloksia"; // gpt-6
 
 // Setup
-"Stats Setup" = "Stats asennus";
+"Moni Lite Setup" = "Moni Lite asennus";
 "Previous" = "Edellinen";
 "Previous page" = "Edellinen sivu";
 "Next" = "Seuraava";
 "Next page" = "Seuraava sivu";
 "Finish" = "Valmis";
 "Finish setup" = "Viimeistele asennus";
-"Welcome to Stats" = "Tervetuloa Stats:iin";
-"welcome_message" = "Kiitos, että käytät Statsia, ilmaista avoimen lähdekoodin macOS-järjestelmämonitoria valikkorivillesi.";
+"Welcome to Moni Lite" = "Tervetuloa Moni Lite:iin";
+"welcome_message" = "Kiitos, että käytät Moni Liteia, ilmaista avoimen lähdekoodin macOS-järjestelmämonitoria valikkorivillesi.";
 "Select preset" = "Valitse esiasetus"; // gemma4:31b
 "select_preset_message" = "Valitse moduulien aloituspaketti. Voit muokata kaikkea myöhemmin Asetuksista."; // gemma4:31b
 "Default" = "Oletus"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "Laajennettu"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "Käynnistä sovellus automaattisesti, kun käynnistät Macin";
 "Do not start the application automatically when starting your Mac" = "Älä käynnistä sovellusta automaattisesti, kun käynnistät Macin";
-"Do everything silently in the background (recommended)" = "Tee kaikki hiljaisesti taustalla (suositeltu)";
-"Check for a new version on startup" = "Tarkista uusi versio käynnistyksen yhteydessä";
-"Check for a new version every day (once a day)" = "Tarkista uusi versio päivittäin (kerran päivässä)";
-"Check for a new version every week (once a week)" = "Tarkista uusi versio viikoittain (kerran viikossa)";
-"Check for a new version every month (once a month)" = "Tarkista uusi versio kuukausittain (kerran kuukaudessa)";
-"Never check for updates (not recommended)" = "Älä koskaan tarkista päivityksiä (ei suositeltu)";
 "The configuration is completed" = "Määritys on valmis";
-"finish_setup_message" = "Kaikki on valmista! \n Stats on avoimen lähdekoodin työkalu, se on ilmainen ja tulee aina olemaan. \n Jos pidät siitä, voit tukea projektia, mikä on aina arvostettua!";
 
 // Alerts
-"New version available" = "Uusi versio saatavilla";
-"Click to install the new version of Stats" = "Klikkaa asentaaksesi uuden version Statsista";
-"Successfully updated" = "Päivitys onnistui";
-"Stats was updated to v" = "Stats päivitettiin versioon v%0";
 "Reset settings text" = "Kaikki sovelluksen asetukset nollataan, ja sovellus käynnistetään uudelleen. Haluatko varmasti tehdä tämän?";
 "Deregister text" = "Laite poistetaan rekisteröinnistä System Statsista ja sinut kirjataan ulos. Oletko varma, että haluat tehdä tämän?"; // gemma4:31b-it-qat
-"Support text" = "Kiitos, että käytät Statsia!\n\n Tämän avoimen lähdekoodin projektin ylläpitäminen ja parantaminen vie aikaa ja resursseja. Tukesi auttaa meitä jatkossakin tarjoamaan ilmaisen ja luotettavan sovelluksen kaikille.\n\nJos Stats on mielestäsi hyödyllinen, harkitse lahjoituksen tekemistä. Jokainen pieni osa auttaa!";
 
 // Settings
 "Open Activity Monitor" = "Avaa Aktiviteettimonitori";
 "Report a bug" = "Ilmoita virheestä";
-"Support the application" = "Tue sovellusta";
 "Close application" = "Sulje sovellus";
 "Open application settings" = "Avaa sovelluksen asetukset";
 "Open dashboard" = "Avaa kojelauta";
@@ -157,21 +143,19 @@
 "Close module settings" = "Sulje moduulin asetukset"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "Tarkista päivitykset";
 "At start" = "Käynnistyksessä";
 "Once per day" = "Kerran päivässä";
 "Once per week" = "Kerran viikossa";
 "Once per month" = "Kerran kuukaudessa";
 "Never" = "Ei koskaan";
-"Check for update" = "Tarkista päivitys";
 "Show icon in dock" = "Näytä kuvake telakassa";
 "Start at login" = "Käynnistä kirjautumisen yhteydessä";
 "Build number" = "Build-numero";
 "Import settings" = "Tuo asetukset";
 "Export settings" = "Vie asetukset";
 "Reset settings" = "Nollaa asetukset";
-"Pause the Stats" = "Keskeytä Stats";
-"Resume the Stats" = "Jatka Statsin käyttöä";
+"Pause Moni Lite" = "Keskeytä Moni Lite";
+"Resume Moni Lite" = "Jatka Moni Litein käyttöä";
 "Combined modules" = "Yhdistetyt moduulit";
 "App icon" = "Apin kuvake";
 "Mini bars" = "Minipalkit";
@@ -201,14 +185,9 @@
 "Display" = "Näyttö"; // translategemma:4b
 
 // Update
-"The latest version of Stats installed" = "Stats on päivitetty viimeisimpään versioon";
-"Downloading..." = "Ladataan...";
-"Installing..." = "Asennetaan..."; // qwen3.8:27b
 "Updating..." = "Päivitetään..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats käynnistyy uudelleen automaattisesti"; // qwen3.8:27b
 "Current version: " = "Nykyinen versio:  ";
 "Latest version: " = "Viimeisin versio:    ";
-"Changelog" = "Muutosloki"; // qwen3.8:27b
 
 // Widgets
 "Color" = "Väri";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "Poista tuuletinavustaja";
 "Approve in System Settings ▸ Login Items" = "Hyväksy Järjestelmäasetuksissa ▸ Kirjautumiskohteet"; // gemma4:31b
 "Fan helper needs your approval" = "Tuuletinapuohjelma tarvitsee hyväksyntäsi"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "Hallitaksesi tuulettimia, ota Stats käyttöön kohdassa Järjestelmäasetukset ▸ Kirjautumiskohteet."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "Hallitaksesi tuulettimia, ota Moni Lite käyttöön kohdassa Järjestelmäasetukset ▸ Kirjautumiskohteet."; // gemma4:31b
 "Open Login Items" = "Avaa kirjautumiskohteet"; // gemma4:31b
 "Could not enable the fan helper" = "Tuulettimen apuohjelmaa ei voitu ottaa käyttöön"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "Avaa Järjestelmäasetukset ▸ Kirjautumiskohteet, varmista, että Stats on sallittu taustalla, ja yritä sitten uudelleen."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "Avaa Järjestelmäasetukset ▸ Kirjautumiskohteet, varmista, että Moni Lite on sallittu taustalla, ja yritä sitten uudelleen."; // gemma4:31b
 "Fan value" = "Tuulettimen arvo";
 "Turn off fan" = "Sammuta tuuletin";
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "Olet sammuttamassa tuuletinta. Tämä ei ole suositeltavaa ja voi vahingoittaa Maciasi. Haluatko varmasti tehdä tämän?";
@@ -572,7 +551,6 @@
 "Monitoring" = "Seuranta"; // qwen3.8:27b
 "Modules" = "Moduulit";
 "Control" = "Hallinta"; // qwen3.8:27b
-"Update" = "Päivitä"; // qwen3.8:27b
 "Sign in" = "Kirjaudu sisään"; // qwen3.8:27b
 "Sign out" = "Kirjaudu ulos"; // qwen3.8:27b
 "Deregister" = "Poista rekisteröinti"; // qwen3.8:27b

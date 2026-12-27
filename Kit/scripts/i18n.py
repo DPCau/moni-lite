@@ -68,7 +68,7 @@ class i18n:
     path = os.getcwd() + "/Stats/Supporting Files"
 
     app_context = (
-        "Context: the text is a short UI label from Stats, an open-source macOS menu-bar "
+        "Context: the text is a short UI label from Moni Lite, an open-source macOS menu-bar "
         "system monitor (CPU, GPU, RAM, disk, network, battery, sensors). The labels name "
         "widgets, modules, menu items, and settings. They are not full sentences, so do not "
         "rephrase or compress them."

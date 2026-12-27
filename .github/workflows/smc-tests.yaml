@@ -2,6 +2,7 @@ name: SMC tests
 
 on:
   push:
+    branches: [master]
     paths:
       - 'SMC/**'
       - 'Tests/SMC.swift'
@@ -28,7 +29,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7

@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by Razvan Luta on 31/01/2021.
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "Grafică";
 "Close" = "Închide";
 "Download" = "Descarcă";
-"Install" = "Instalează";
 "Cancel" = "Anulează";
 "Unavailable" = "Indisponibil";
 "Yes" = "Da";
@@ -107,15 +106,15 @@
 "No results" = "Niciun rezultat"; // gpt-6
 
 // Setup
-"Stats Setup" = "Configurare Stats"; // gemma4:31b
+"Moni Lite Setup" = "Configurare Moni Lite"; // gemma4:31b
 "Previous" = "Anterior"; // translategemma:4b
 "Previous page" = "Pagina anterioară"; // translategemma:4b
 "Next" = "Următorul"; // gemma4:31b
 "Next page" = "Pagina următoare"; // translategemma:4b
 "Finish" = "Finalizare"; // gemma4:31b
 "Finish setup" = "Finalizează configurarea"; // gemma4:31b
-"Welcome to Stats" = "Bun venit la Stats"; // gemma4:31b
-"welcome_message" = "Vă mulțumim că folosiți Stats, un monitor de sistem macOS gratuit și cu sursă deschisă pentru bara de meniu."; // gemma4:31b
+"Welcome to Moni Lite" = "Bun venit la Moni Lite"; // gemma4:31b
+"welcome_message" = "Vă mulțumim că folosiți Moni Lite, un monitor de sistem macOS gratuit și cu sursă deschisă pentru bara de meniu."; // gemma4:31b
 "Select preset" = "Selectați prestabilirea"; // gemma4:31b
 "select_preset_message" = "Alegeți un set inițial de module. Puteți personaliza totul mai târziu în Setări."; // gemma4:31b
 "Default" = "Implicit"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "Extins"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "Porniți aplicația automat la pornirea Mac-ului"; // gemma4:31b
 "Do not start the application automatically when starting your Mac" = "Nu lansați aplicația automat la pornirea Mac-ului"; // gemma4:31b
-"Do everything silently in the background (recommended)" = "Execută totul silențios în fundal (recomandat)"; // gemma4:31b
-"Check for a new version on startup" = "Verifică dacă există o versiune nouă la pornire"; // gemma4:31b
-"Check for a new version every day (once a day)" = "Verifică dacă există o versiune nouă în fiecare zi (o dată pe zi)"; // gemma4:31b
-"Check for a new version every week (once a week)" = "Verifică dacă există o versiune nouă în fiecare săptămână (o dată pe săptămână)"; // gemma4:31b
-"Check for a new version every month (once a month)" = "Verifică dacă există o versiune nouă în fiecare lună (o dată pe lună)"; // gemma4:31b
-"Never check for updates (not recommended)" = "Nu verifica niciodată actualizările (nu este recomandat)"; // gemma4:31b
 "The configuration is completed" = "Configurarea este finalizată"; // gemma4:31b
-"finish_setup_message" = "Totul este configurat! \n Stats este un instrument open source, este gratuit și va rămâne așa. \n Dacă vă place, puteți susține proiectul, este întotdeauna apreciat!"; // gemma4:31b
 
 // Alerts
-"New version available" = "Versiune nouă disponibilă";
-"Click to install the new version of Stats" = "Click aici pentru a instala noua versiune Stats";
-"Successfully updated" = "Actualizat cu succes";
-"Stats was updated to v" = "Stats a fost actualizat la v%0";
 "Reset settings text" = "Toate setările aplicației vor fi resetate și aplicația va fi repornită. Sunteți sigur că doriți să faceți acest lucru?"; // gemma4:31b
 "Deregister text" = "Calculatorul va fi dezînregistrat din System Stats și veți fi deconectat. Sunteți sigur că doriți să faceți acest lucru?"; // gemma4:31b-it-qat
-"Support text" = "Vă mulțumim pentru utilizarea Stats!\n\n Menținerea și îmbunătățirea acestui proiect open-source necesită timp și resurse. Sprijinul dumneavoastră ne ajută să continuăm să oferim o aplicație gratuită și fiabilă pentru toată lumea.\n\nDacă Stats vă este util, vă rugăm să luați în considerare posibilitatea de a face o contribuție. Fiecare bănuț ajută!";
 
 // Settings
 "Open Activity Monitor" = "Deschide Monitorul de Activitate";
 "Report a bug" = "Raportează o eroare";
-"Support the application" = "Susține aplicația";
 "Close application" = "Închide aplicația";
 "Open application settings" = "Deschide setările aplicației";
 "Open dashboard" = "Deschide dashboard"; // gemma4:31b
@@ -157,21 +143,19 @@
 "Close module settings" = "Închide setările modulului"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "Verifică pentru actualizări";
 "At start" = "La pornire";
 "Once per day" = "Odată pe zi";
 "Once per week" = "Odată pe săptămână";
 "Once per month" = "Odată pe lună";
 "Never" = "Niciodată";
-"Check for update" = "Verifică pentru actualizare";
 "Show icon in dock" = "Arată icoana în Dock";
 "Start at login" = "Pornește la autentificare";
 "Build number" = "Numărul compilării"; // gemma4:31b
 "Import settings" = "Importă setările"; // gemma4:31b
 "Export settings" = "Exportă setările"; // gemma4:31b
 "Reset settings" = "Resetează setările"; // translategemma:4b
-"Pause the Stats" = "Pauzează Stats"; // gemma4:31b
-"Resume the Stats" = "Reluați Stats"; // gemma4:31b
+"Pause Moni Lite" = "Pauzează Moni Lite"; // gemma4:31b
+"Resume Moni Lite" = "Reluați Moni Lite"; // gemma4:31b
 "Combined modules" = "Module combinate"; // gemma4:31b
 "App icon" = "Pictograma aplicației";
 "Mini bars" = "Mini bare";
@@ -201,14 +185,9 @@
 "Display" = "Ecran"; // translategemma:4b
 
 // Update
-"The latest version of Stats installed" = "Cea mai recentă versiune de Stats instalată";
-"Downloading..." = "Se descarcă...";
-"Installing..." = "Se instalează..."; // qwen3.8:27b
 "Updating..." = "Se actualizează..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats se va reporni automat"; // qwen3.8:27b
 "Current version: " = "Versiunea curentă: ";
 "Latest version: " = "Versiunea cea mai recentă: ";
-"Changelog" = "Jurnalul modificărilor"; // qwen3.8:27b
 
 // Widgets
 "Color" = "Culoare";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "Dezinstalează asistentul pentru ventilator"; // gemma4:31b
 "Approve in System Settings ▸ Login Items" = "Aprobă în Setări sistem ▸ Elemente de autentificare"; // gemma4:31b
 "Fan helper needs your approval" = "Ajutorul pentru ventilator necesită aprobarea ta"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "Pentru a controla ventilatoarele, activează Stats în Setări de sistem ▸ Elementele de autentificare."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "Pentru a controla ventilatoarele, activează Moni Lite în Setări de sistem ▸ Elementele de autentificare."; // gemma4:31b
 "Open Login Items" = "Deschide elementele de autentificare"; // gemma4:31b
 "Could not enable the fan helper" = "Nu s-a putut activa utilitarul pentru ventilator"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "Deschide Setări sistem ▸ Elemente de autentificare, asigură-te că Stats este permis în fundal, apoi încearcă din nou."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "Deschide Setări sistem ▸ Elemente de autentificare, asigură-te că Moni Lite este permis în fundal, apoi încearcă din nou."; // gemma4:31b
 "Fan value" = "Valoarea ventilatorului"; // gemma4:31b
 "Turn off fan" = "Oprește ventilatorul"; // translategemma:4b
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "Sunteți pe cale să opriți ventilatorul. Aceasta nu este o acțiune recomandată care poate deteriora Mac-ul dumneavoastră, sunteți sigur că doriți să faceți acest lucru?"; // gemma4:31b
@@ -572,7 +551,6 @@
 "Monitoring" = "Monitorizare"; // qwen3.8:27b
 "Modules" = "Module";
 "Control" = "Control";
-"Update" = "Actualizare"; // qwen3.8:27b
 "Sign in" = "Autentificare"; // qwen3.8:27b
 "Sign out" = "Deconectare"; // qwen3.8:27b
 "Deregister" = "Deregistrare"; // qwen3.8:27b

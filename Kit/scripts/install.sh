@@ -1,53 +1,46 @@
 #!/bin/bash
 set -eu
 
-BUNDLE_ID="eu.exelban.Stats"
+BUNDLE_ID="com.dpcau.monilite"
 KEYCHAIN_SERVICE="${BUNDLE_ID}.remote"
 AUTH_HOST="https://oauth.system-stats.com"
 API_HOST="https://api.system-stats.com"
 APP_HOST="https://app.system-stats.com"
 CLIENT_ID="stats"
-REPO="exelban/stats"
-AGENT_LABEL="eu.exelban.Stats"
+AGENT_LABEL="com.dpcau.monilite"
 UID_NUM="$(id -u)"
 
-VERSION="latest"
 ENABLE_CONTROL="false"
-ENABLE_UPDATE="false"
 REAUTH=0
-APP_DST="/Applications/Stats.app"
-CUSTOM_APP_DST=0
+APP=""
+CUSTOM_APP=0
 
 usage() {
     echo "Usage: install.sh [options]"
     echo ""
-    echo "Installs Stats, enables the Remote module, authorizes the machine"
-    echo "against the System Stats account and registers a launchd agent."
+    echo "Installs a locally built MoniLite.app, enables the Remote module,"
+    echo "authorizes the machine against the System Stats account and registers a launchd agent."
+    echo ""
+    echo "Moni Lite has no published download yet. Build MoniLite.app with Xcode"
+    echo "first and pass the resulting bundle with --app PATH when it is not"
+    echo "installed in /Applications, ~/Applications or ./build."
     echo ""
     echo "Options:"
-    echo "  -v, --version TAG    Install a specific release tag (default: latest)"
-    echo "  -a, --app PATH       Target location of Stats.app (default: /Applications/Stats.app)"
+    echo "  -a, --app PATH       Path to a locally built MoniLite.app"
+    echo "                       (default: /Applications/MoniLite.app, ~/Applications/MoniLite.app or ./build/MoniLite.app)"
     echo "  -c, --control        Allow remote control commands"
-    echo "  -u, --update         Allow remote update trigger"
     echo "  -r, --reauth         Force a fresh login even if tokens already exist"
     echo "  -h, --help           Show this help"
 }
 
 while [[ "$#" -gt 0 ]]; do case "$1" in
-  -v|--version)
-    if [[ "$#" -lt 2 || -z "$2" || "$2" == -* || "$2" == "v" ]]; then
-        echo "Missing release tag for $1"
-        exit 1
-    fi
-    VERSION="${2#v}"; shift;;
   -a|--app)
     if [[ "$#" -lt 2 || -z "$2" || "$2" == -* ]]; then
         echo "Missing app path for $1"
         exit 1
     fi
-    APP_DST="$2"; CUSTOM_APP_DST=1; shift;;
+    APP="$2"; CUSTOM_APP=1; shift;;
   -c|--control) ENABLE_CONTROL="true";;
-  -u|--update) ENABLE_UPDATE="true";;
   -r|--reauth) REAUTH=1;;
   -h|--help) usage; exit 0;;
   *) echo "Unknown parameter passed: $1"; exit 1;;
@@ -59,82 +52,222 @@ json() {
     printf '%s' "$VALUE"
 }
 
+validate_moni_bundle() {
+    local bundle="$1"
+    local label="$2"
+    local plist="$bundle/Contents/Info.plist"
+    local executable="$bundle/Contents/MacOS/MoniLite"
+    local bundle_id
+    local bundle_executable
+
+    if [[ -L "$bundle" || ! -d "$bundle" ]]; then
+        echo "Refusing $label: $bundle is not a real directory" >&2
+        return 1
+    fi
+    if [[ -L "$bundle/Contents" || ! -d "$bundle/Contents" || -L "$bundle/Contents/MacOS" || ! -d "$bundle/Contents/MacOS" ]]; then
+        echo "Refusing $label: invalid bundle layout at $bundle" >&2
+        return 1
+    fi
+    if [[ -L "$plist" || ! -f "$plist" || ! -r "$plist" ]]; then
+        echo "Refusing $label: readable Info.plist not found at $plist" >&2
+        return 1
+    fi
+
+    bundle_id="$(/usr/bin/plutil -extract CFBundleIdentifier raw -expect string -o - "$plist" 2>/dev/null || true)"
+    if [[ "$bundle_id" != "$BUNDLE_ID" ]]; then
+        echo "Refusing $label: CFBundleIdentifier must be $BUNDLE_ID" >&2
+        return 1
+    fi
+
+    bundle_executable="$(/usr/bin/plutil -extract CFBundleExecutable raw -expect string -o - "$plist" 2>/dev/null || true)"
+    if [[ "$bundle_executable" != "MoniLite" ]]; then
+        echo "Refusing $label: CFBundleExecutable must be MoniLite" >&2
+        return 1
+    fi
+
+    if [[ -L "$executable" || ! -f "$executable" || ! -x "$executable" ]]; then
+        echo "Refusing $label: real executable not found at $executable" >&2
+        return 1
+    fi
+}
+
 if [[ "$(uname)" != "Darwin" ]]; then
     echo "This script runs on macOS only"
     exit 1
 fi
 
 if [[ "$UID_NUM" -eq 0 ]]; then
-    echo "Run this script as the user who will run Stats, without sudo."
+    echo "Run this script as the user who will run Moni Lite, without sudo."
     exit 1
 fi
-if [[ "$APP_DST" != /* ]]; then
-    APP_DST="$PWD/$APP_DST"
+
+if [[ "$CUSTOM_APP" -eq 0 ]]; then
+    for CANDIDATE in "/Applications/MoniLite.app" "$HOME/Applications/MoniLite.app" "$PWD/build/MoniLite.app"; do
+        if [[ -e "$CANDIDATE" || -L "$CANDIDATE" ]]; then
+            APP="$CANDIDATE"
+            break
+        fi
+    done
+fi
+
+if [[ -z "$APP" ]]; then
+    echo "MoniLite.app was not found. Build it locally with Xcode first,"
+    echo "then pass the app bundle path with --app PATH."
+    exit 1
+fi
+if [[ "$APP" != /* ]]; then
+    APP="$PWD/$APP"
+fi
+APP_DIR="$(cd -P "$(dirname "$APP")" 2>/dev/null && pwd -P)" || {
+    echo "MoniLite.app was not found at $APP" >&2
+    exit 1
+}
+APP="$APP_DIR/$(basename "$APP")"
+validate_moni_bundle "$APP" "input app" || exit 1
+
+SYS_TARGET="/Applications/MoniLite.app"
+USER_TARGET="$HOME/Applications/MoniLite.app"
+SYS_TARGET_EXISTS=0
+USER_TARGET_EXISTS=0
+
+if [[ -L "$SYS_TARGET" ]]; then
+    echo "Refusing existing target: $SYS_TARGET is a symbolic link" >&2
+    exit 1
+fi
+if [[ -e "$SYS_TARGET" ]]; then
+    validate_moni_bundle "$SYS_TARGET" "existing installation" || exit 1
+    SYS_TARGET_EXISTS=1
+fi
+
+if [[ -L "$USER_TARGET" ]]; then
+    echo "Refusing existing target: $USER_TARGET is a symbolic link" >&2
+    exit 1
+fi
+if [[ -e "$USER_TARGET" ]]; then
+    validate_moni_bundle "$USER_TARGET" "existing installation" || exit 1
+    USER_TARGET_EXISTS=1
+fi
+
+ALREADY_INSTALLED=0
+if [[ "$SYS_TARGET_EXISTS" -eq 1 && "$APP" -ef "$SYS_TARGET" ]]; then
+    APP="$SYS_TARGET"
+    ALREADY_INSTALLED=1
+fi
+if [[ "$USER_TARGET_EXISTS" -eq 1 && "$APP" -ef "$USER_TARGET" ]]; then
+    APP="$USER_TARGET"
+    ALREADY_INSTALLED=1
 fi
 
 TMP="$(/usr/bin/mktemp -d)"
-MOUNT=""
+WORK_DIR=""
+BACKUP_MOVED=0
+PRESERVE_WORK_DIR=0
+REQUIRES_SUDO=0
 cleanup() {
-    if [[ -n "$MOUNT" ]]; then
-        if ! /usr/bin/hdiutil detach "$MOUNT" >/dev/null 2>&1; then
-            echo "Could not unmount $MOUNT. Temporary files were kept at $TMP." >&2
-            return
+    rm -rf "$TMP" || true
+    if [[ -n "$WORK_DIR" && -d "$WORK_DIR" ]]; then
+        if [[ "$PRESERVE_WORK_DIR" -eq 0 && "$BACKUP_MOVED" -eq 0 ]]; then
+            if [[ "$REQUIRES_SUDO" -eq 1 ]]; then
+                sudo rm -rf "$WORK_DIR" || true
+            else
+                rm -rf "$WORK_DIR" || true
+            fi
+        else
+            echo "Previous installation preserved at $WORK_DIR" >&2
         fi
     fi
-    rm -rf "$TMP"
 }
 trap 'INSTALL_EXIT_STATUS=$?; cleanup; exit "$INSTALL_EXIT_STATUS"' EXIT
 
-if [[ -d "$APP_DST" ]]; then
-    APP="$APP_DST"
-elif [[ "$CUSTOM_APP_DST" -eq 0 && -d "$HOME/Applications/Stats.app" ]]; then
-    APP="$HOME/Applications/Stats.app"
-else
-    if [[ "$VERSION" == "latest" ]]; then
-        URL="https://github.com/$REPO/releases/latest/download/Stats.dmg"
+# Prefer a writable existing installation, then a writable /Applications, then
+# the user's ~/Applications directory. Updating a root-owned /Applications copy
+# is the only path that requests elevation, after all bundle checks above.
+if [[ "$ALREADY_INSTALLED" -eq 0 ]]; then
+    if [[ "$SYS_TARGET_EXISTS" -eq 1 && -w "/Applications" ]]; then
+        DEST="/Applications"
+    elif [[ "$USER_TARGET_EXISTS" -eq 1 ]]; then
+        DEST="$HOME/Applications"
+    elif [[ "$SYS_TARGET_EXISTS" -eq 1 ]]; then
+        DEST="/Applications"
+    elif [[ -d "/Applications" && -w "/Applications" ]]; then
+        DEST="/Applications"
     else
-        URL="https://github.com/$REPO/releases/download/v$VERSION/Stats.dmg"
+        DEST="$HOME/Applications"
     fi
-    echo "Downloading Stats ($VERSION)..."
-    /usr/bin/curl -fL --retry 3 -o "$TMP/Stats.dmg" "$URL"
-    MOUNT="$TMP/mount"
-    /bin/mkdir -p "$MOUNT"
-    /usr/bin/hdiutil attach -nobrowse -noautoopen -quiet -readonly -mountpoint "$MOUNT" "$TMP/Stats.dmg"
+    TARGET="$DEST/MoniLite.app"
+    TARGET_EXISTS=0
+    if [[ "$DEST" == "/Applications" && "$SYS_TARGET_EXISTS" -eq 1 ]]; then
+        TARGET_EXISTS=1
+    elif [[ "$DEST" == "$HOME/Applications" && "$USER_TARGET_EXISTS" -eq 1 ]]; then
+        TARGET_EXISTS=1
+    fi
 
-    DEST="$(dirname "$APP_DST")"
-    INSTALL_PARENT="$DEST"
-    while [[ ! -d "$INSTALL_PARENT" ]]; do
-        INSTALL_PARENT="$(dirname "$INSTALL_PARENT")"
-    done
-    INSTALL_CMD=(command)
-    if [[ ! -w "$INSTALL_PARENT" ]]; then
-        if sudo -v 2>/dev/null; then
-            INSTALL_CMD=(sudo)
-        elif [[ "$CUSTOM_APP_DST" -eq 0 ]]; then
-            DEST="$HOME/Applications"
-            APP_DST="$DEST/Stats.app"
-            echo "Installing to $DEST (no admin privileges)..."
+    if [[ "$DEST" == "/Applications" && ! -w "/Applications" ]]; then
+        REQUIRES_SUDO=1
+    elif [[ "$DEST" != "/Applications" && -e "$DEST" && ! -w "$DEST" ]]; then
+        echo "Cannot write to $DEST" >&2
+        exit 1
+    fi
+
+    run_install() {
+        if [[ "$REQUIRES_SUDO" -eq 1 ]]; then
+            sudo "$@"
         else
-            echo "Cannot write to $DEST without admin privileges."
+            "$@"
+        fi
+    }
+
+    echo "Installing MoniLite.app from $APP to $TARGET..."
+    run_install /bin/mkdir -p "$DEST"
+    WORK_DIR="$(run_install /usr/bin/mktemp -d "$DEST/.MoniLite-install.XXXXXX")"
+    if [[ -z "$WORK_DIR" || -L "$WORK_DIR" || ! -d "$WORK_DIR" ]]; then
+        echo "Could not create a private staging directory in $DEST" >&2
+        exit 1
+    fi
+    if [[ "$REQUIRES_SUDO" -eq 1 ]]; then
+        run_install /usr/sbin/chown "$UID_NUM:$(id -g)" "$WORK_DIR"
+    fi
+
+    STAGE_APP="$WORK_DIR/MoniLite.app"
+    BACKUP_APP="$WORK_DIR/previous.app"
+    if ! /usr/bin/ditto "$APP" "$STAGE_APP"; then
+        echo "Could not copy MoniLite.app to $DEST" >&2
+        exit 1
+    fi
+    validate_moni_bundle "$STAGE_APP" "staged app" || exit 1
+
+    if [[ "$TARGET_EXISTS" -eq 1 ]]; then
+        if ! run_install /bin/mv "$TARGET" "$BACKUP_APP"; then
+            echo "Could not move the existing MoniLite.app aside" >&2
             exit 1
         fi
+        BACKUP_MOVED=1
     fi
-    "${INSTALL_CMD[@]}" /bin/mkdir -p "$DEST"
-    if command -v ditto >/dev/null 2>&1; then
-        "${INSTALL_CMD[@]}" ditto "$MOUNT/Stats.app" "$APP_DST"
-    else
-        "${INSTALL_CMD[@]}" cp -Rf "$MOUNT/Stats.app" "$APP_DST"
+
+    if ! run_install /bin/mv "$STAGE_APP" "$TARGET"; then
+        if [[ "$BACKUP_MOVED" -eq 1 ]]; then
+            if [[ ! -e "$TARGET" && ! -L "$TARGET" ]] && run_install /bin/mv "$BACKUP_APP" "$TARGET"; then
+                BACKUP_MOVED=0
+                echo "Replacement failed; restored the previous MoniLite.app" >&2
+            else
+                PRESERVE_WORK_DIR=1
+                echo "Replacement failed and rollback did not complete; previous bundle preserved at $BACKUP_APP" >&2
+            fi
+        else
+            echo "Could not install MoniLite.app into $DEST" >&2
+        fi
+        exit 1
     fi
-    /usr/bin/hdiutil detach "$MOUNT" >/dev/null 2>&1
-    MOUNT=""
-    "${INSTALL_CMD[@]}" /usr/bin/xattr -dr com.apple.quarantine "$APP_DST" 2>/dev/null || true
-    APP="$APP_DST"
-    echo "Installed Stats to $APP"
+    BACKUP_MOVED=0
+    APP="$TARGET"
+    echo "Installed Moni Lite to $APP"
+else
+    echo "MoniLite.app is already installed at $APP"
 fi
 
-BIN="$APP/Contents/MacOS/Stats"
+BIN="$APP/Contents/MacOS/MoniLite"
 if [[ ! -x "$BIN" ]]; then
-    echo "Stats executable not found at $BIN"
+    echo "Moni Lite executable not found at $BIN"
     exit 1
 fi
 
@@ -145,7 +278,7 @@ if [[ -z "$KEYCHAIN" ]]; then
 fi
 
 unlock_keychain() {
-    echo "Unlock the keychain to allow Stats authorization to be saved."
+    echo "Unlock the keychain to allow Moni Lite authorization to be saved."
     if ( : </dev/tty ) 2>/dev/null; then
         if security unlock-keychain "$KEYCHAIN" </dev/tty; then
             return 0
@@ -178,20 +311,20 @@ if launchctl print "gui/$UID_NUM" >/dev/null 2>&1; then
     HAS_GUI=1
     launchctl bootout "gui/$UID_NUM/$AGENT_LABEL" 2>/dev/null || true
 else
-    echo "No active GUI session. Stats needs a logged-in user session and will start at the next login."
+    echo "No active GUI session. Moni Lite needs a logged-in user session and will start at the next login."
 fi
 
-if pgrep -u "$UID_NUM" -x Stats >/dev/null 2>&1; then
-    echo "Stopping running Stats..."
-    pkill -u "$UID_NUM" -x Stats || true
+if pgrep -u "$UID_NUM" -x MoniLite >/dev/null 2>&1; then
+    echo "Stopping running Moni Lite..."
+    pkill -u "$UID_NUM" -x MoniLite || true
     for (( ATTEMPT=0; ATTEMPT<10; ATTEMPT++ )); do
-        if ! pgrep -u "$UID_NUM" -x Stats >/dev/null 2>&1; then
+        if ! pgrep -u "$UID_NUM" -x MoniLite >/dev/null 2>&1; then
             break
         fi
         sleep 1
     done
-    if pgrep -u "$UID_NUM" -x Stats >/dev/null 2>&1; then
-        echo "Stats is still running. Quit it before running this script again."
+    if pgrep -u "$UID_NUM" -x MoniLite >/dev/null 2>&1; then
+        echo "Moni Lite is still running. Quit it before running this script again."
         exit 1
     fi
 fi
@@ -320,7 +453,6 @@ fi
 /usr/bin/defaults write "$BUNDLE_ID" Remote_state -bool true
 /usr/bin/defaults write "$BUNDLE_ID" remote_monitoring -bool true
 /usr/bin/defaults write "$BUNDLE_ID" remote_control -bool "$ENABLE_CONTROL"
-/usr/bin/defaults write "$BUNDLE_ID" remote_update -bool "$ENABLE_UPDATE"
 echo "Configured the Remote module (device: $DEVICE_ID)"
 
 PLIST="$HOME/Library/LaunchAgents/$AGENT_LABEL.plist"
@@ -351,7 +483,7 @@ echo "Installed the launchd agent."
 
 if [[ "$HAS_GUI" -eq 1 ]]; then
     if ! launchctl bootstrap "gui/$UID_NUM" "$PLIST" 2>/dev/null; then
-        open "$APP" || echo "Failed to launch Stats"
+        open "$APP" || echo "Failed to launch Moni Lite"
     fi
     sleep 5
 fi
@@ -362,7 +494,7 @@ ONLINE=0
 STATUS_CHECKED=0
 DEADLINE=$(( $(date +%s) + 90 ))
 while [[ "$HAS_GUI" -eq 1 && "$(date +%s)" -lt "$DEADLINE" ]]; do
-    # Stats may refresh an expired access token after starting.
+    # Moni Lite may refresh an expired access token after starting.
     CURRENT_TOKEN="$(security find-generic-password -s "$KEYCHAIN_SERVICE" -a access_token -w "$KEYCHAIN" 2>/dev/null || true)"
     if [[ -n "$CURRENT_TOKEN" ]]; then
         ACCESS_TOKEN="$CURRENT_TOKEN"
@@ -395,18 +527,18 @@ while [[ "$HAS_GUI" -eq 1 && "$(date +%s)" -lt "$DEADLINE" ]]; do
 done
 
 echo ""
-echo "Stats ${VERSION_STR:-unknown} installed at $APP"
+echo "Moni Lite ${VERSION_STR:-unknown} installed at $APP"
 echo "Machine ID: $DEVICE_ID"
 if [[ "$HAS_GUI" -eq 0 ]]; then
-    echo "Stats will start and register the machine at the next GUI login."
+    echo "Moni Lite will start and register the machine at the next GUI login."
 elif [[ "$ONLINE" -eq 1 ]]; then
     echo "Machine is online and streaming metrics."
 elif [[ "$FOUND" -eq 1 ]]; then
     echo "Machine is registered and should come online shortly."
 elif [[ "$STATUS_CHECKED" -eq 1 ]]; then
-    echo "Machine is not visible in the account yet. If the GUI session is active, check with: pgrep -x Stats"
+    echo "Machine is not visible in the account yet. If the GUI session is active, check with: pgrep -x MoniLite"
 else
-    echo "Could not verify machine status. Check the dashboard after Stats connects."
+    echo "Could not verify machine status. Check the dashboard after Moni Lite connects."
 fi
 echo "Dashboard: $APP_HOST/machine/$DEVICE_ID"
 if [[ "$(uname -m)" == "x86_64" ]]; then
