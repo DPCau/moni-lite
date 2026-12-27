@@ -11,7 +11,7 @@ struct GitHubReleaseAsset: Decodable, Equatable {
     let name: String
     let size: Int64
     let browserDownloadURL: String
-
+    
     enum CodingKeys: String, CodingKey {
         case name
         case size
@@ -28,7 +28,7 @@ struct GitHubRelease: Decodable, Equatable {
     let publishedAt: String?
     let createdAt: String?
     let assets: [GitHubReleaseAsset]
-
+    
     enum CodingKeys: String, CodingKey {
         case tagName = "tag_name"
         case name
@@ -55,33 +55,36 @@ struct UpdateRelease: Equatable {
     let releaseNotes: String
     let zipAsset: UpdateAsset
     let checksumAsset: UpdateAsset?
-
+    let signatureAsset: UpdateAsset?
+    let isPreview: Bool
+    
     var assetSize: Int64 {
         self.zipAsset.size
     }
 }
 
 enum UpdateReleaseSelector {
-    static func candidates(from releases: [GitHubRelease], currentVersion: SemanticVersion) -> [UpdateRelease] {
-        let allowsPrereleases = currentVersion.isPrerelease
+    static func candidates(from releases: [GitHubRelease], currentVersion: SemanticVersion, includesPreviews: Bool = false) -> [UpdateRelease] {
+        let allowsPrereleases = includesPreviews || currentVersion.isPrerelease
         var candidates: [UpdateRelease] = []
-
+        
         for release in releases where !release.draft {
-            guard let version = SemanticVersion(release.tagName) else { continue }
+            guard let version = SemanticVersion(release.tagName), release.tagName == "v\(version)" else { continue }
             if !allowsPrereleases && (release.prerelease || version.isPrerelease) {
                 continue
             }
-
+            
             let zipAssets = release.assets.filter { $0.name == "MoniLite.zip" }
             guard zipAssets.count == 1, let zipAsset = zipAssets.first else { continue }
             let checksumAssets = release.assets.filter { $0.name == "SHA256SUMS" }
-            guard checksumAssets.count <= 1 else { continue }
-
+            let signatures = release.assets.filter { $0.name == "MoniLite.zip.sig" }
+            guard checksumAssets.count <= 1, signatures.count <= 1 else { continue }
+            
             let candidate = UpdateRelease(
                 version: version,
                 tagName: release.tagName,
                 title: release.name?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-                    ? release.name!
+                    ? (release.name ?? release.tagName)
                     : release.tagName,
                 publishedDate: Self.parseDate(release.publishedAt) ?? Self.parseDate(release.createdAt),
                 releaseNotes: release.body ?? "",
@@ -92,11 +95,15 @@ enum UpdateReleaseSelector {
                 ),
                 checksumAsset: checksumAssets.first.map {
                     UpdateAsset(name: $0.name, size: $0.size, downloadURLString: $0.browserDownloadURL)
-                }
+                },
+                signatureAsset: signatures.first.map {
+                    UpdateAsset(name: $0.name, size: $0.size, downloadURLString: $0.browserDownloadURL)
+                },
+                isPreview: release.prerelease || version.isPrerelease
             )
             candidates.append(candidate)
         }
-
+        
         return candidates.sorted { lhs, rhs in
             if lhs.version != rhs.version {
                 return lhs.version > rhs.version
@@ -107,12 +114,12 @@ enum UpdateReleaseSelector {
             return lhs.tagName > rhs.tagName
         }
     }
-
-    static func latestUpdate(from releases: [GitHubRelease], currentVersion: SemanticVersion) -> UpdateRelease? {
-        self.candidates(from: releases, currentVersion: currentVersion)
+    
+    static func latestUpdate(from releases: [GitHubRelease], currentVersion: SemanticVersion, includesPreviews: Bool = false) -> UpdateRelease? {
+        self.candidates(from: releases, currentVersion: currentVersion, includesPreviews: includesPreviews)
             .first { $0.version > currentVersion }
     }
-
+    
     private static func parseDate(_ raw: String?) -> Date? {
         guard let raw, !raw.isEmpty else { return nil }
         let formatter = ISO8601DateFormatter()
@@ -133,14 +140,14 @@ enum ChecksumManifestError: Error, Equatable {
 
 struct ChecksumManifest {
     let entries: [String: String]
-
+    
     init(data: Data) throws {
         guard let text = String(data: data, encoding: .utf8) else {
             throw ChecksumManifestError.invalidUTF8
         }
         try self.init(text: text)
     }
-
+    
     init(text: String) throws {
         var parsed: [String: String] = [:]
         for rawLine in text.split(whereSeparator: \.isNewline) {
@@ -165,7 +172,7 @@ struct ChecksumManifest {
         }
         self.entries = parsed
     }
-
+    
     func sha256(for filename: String) throws -> String {
         guard let value = self.entries[filename] else {
             throw ChecksumManifestError.missingEntry(filename)

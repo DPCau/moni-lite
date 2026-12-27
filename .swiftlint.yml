@@ -28,10 +28,11 @@ analyzer_rules:
 
 custom_rules:
   blank_line_indentation:
+    # Possessive indentation avoids exponential backtracking on long multiline guards.
     regex: >-
       (?mx)^(?=([\t\ ]*)\S)
       (?=(?:
-        \1guard\b(?:[^\r\n]*,\r?\n[\t\ ]+)+[^\r\n]*\belse[\t\ ]*\{[^\r\n]*\}
+        \1guard\b(?:[^\r\n]*,\r?\n[\t\ ]++)+[^\r\n]*\belse[\t\ ]*\{[^\r\n]*\}
         |
         (?!(?:(?<=,\n)|(?<=,\r\n))\1(?!guard\b)[^\r\n]*\belse[\t\ ]*\{[^\r\n]*\}$)
         \1\S[^\r\n]*

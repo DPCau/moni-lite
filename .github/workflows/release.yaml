@@ -91,11 +91,12 @@ jobs:
             --draft \
             --prerelease \
             --title "$TAG" \
-            --notes ""
+            --notes "DRAFT: verify the package and attach MoniLite.zip.sig before publishing. See docs/releasing.md."
 
           state="$(gh release view "$TAG" --json isDraft,isPrerelease --jq '[(.isDraft|tostring),(.isPrerelease|tostring)] | join(" ")')"
           if [ "$state" != "true true" ]; then
             echo "ERROR: release $TAG was not created as an unpublished draft prerelease (state: $state)" >&2
             exit 1
           fi
-          echo "Created draft prerelease $TAG in $GH_REPO. Review and publish it separately."
+          echo "Created draft prerelease $TAG in $GH_REPO. Local release signing is still required."
+          echo "Verify the ZIP, sign locally, upload MoniLite.zip.sig and verify all three assets before publishing. See docs/releasing.md." >> "$GITHUB_STEP_SUMMARY"

@@ -1,27 +1,15 @@
 //
 //  AppUpdater.swift
-//  Stats
-//
-//  User-initiated in-app update checking, bounded download, and verification orchestration.
+//  Moni Lite
 //
 
 import AppKit
 import Foundation
 
 enum UpdateFailure: Error, Equatable {
-    case network
-    case invalidResponse
-    case unsafeURL
-    case responseTooLarge
-    case sizeMismatch
-    case hashNotProvided
-    case invalidChecksum
-    case hashMismatch
-    case invalidArchive
-    case invalidBundle
-    case invalidSignature
-    case fileSystem
-    case unknown
+    case network, rateLimited, invalidResponse, unsafeURL, responseTooLarge, sizeMismatch
+    case hashNotProvided, invalidChecksum, hashMismatch, untrustedRelease
+    case invalidArchive, invalidBundle, invalidSignature, fileSystem, unknown
 }
 
 enum UpdateState: Equatable {
@@ -32,403 +20,288 @@ enum UpdateState: Equatable {
     case downloading(UpdateRelease)
     case verifying(UpdateRelease)
     case verified(UpdateRelease, appURL: URL, signature: CodeSignatureKind)
+    case installing(UpdateRelease)
     case failed(UpdateFailure)
-
+    
     var isBusy: Bool {
         switch self {
-        case .checking, .downloading, .verifying:
-            return true
-        case .idle, .upToDate, .available, .verified, .failed:
-            return false
+        case .checking, .downloading, .verifying, .installing: return true
+        default: return false
         }
-    }
-
-    var verifiedAppURL: URL? {
-        if case .verified(_, let appURL, _) = self {
-            return appURL
-        }
-        return nil
     }
 }
 
 @MainActor
 final class AppUpdater {
-    static let defaultReleasesURL = URL(string: "https://api.github.com/repos/DPCau/moni-lite/releases?per_page=30")!
-    static let maximumReleaseListBytes: Int64 = 2 * 1024 * 1024
-    static let maximumChecksumBytes: Int64 = 1024 * 1024
-    static let maximumArchiveBytes: Int64 = 500 * 1024 * 1024
-
+    // Settings windows can be closed while downloading. Keep just one operation per app.
+    static let shared = AppUpdater()
+    static let defaultReleasesURL = URL(string: "https://api.github.com/repos/DPCau/moni-lite/releases?per_page=100")!
+    static let maximumReleaseListBytes: Int64 = 4 * 1024 * 1024
+    static let maximumChecksumBytes: Int64 = 64 * 1024
+    nonisolated static let maximumArchiveBytes: Int64 = 128 * 1024 * 1024
+    
     let currentVersion: SemanticVersion
-    let currentVersionString: String
-    let releasesURL: URL
-    let cacheRoot: URL
-
-    private(set) var state: UpdateState = .idle {
-        didSet {
-            self.onStateChange?(self.state)
-        }
-    }
-
-    var onStateChange: ((UpdateState) -> Void)?
-
+    let includesPreviews: Bool
+    private let releasesURL: URL
+    private let cacheRoot: URL
+    private let publicKey: Data?
     private let networkClient: UpdateNetworkClient
     private let packageVerifier: UpdatePackageVerifying
-    private let fileManager: FileManager
     private let fileRevealer: (URL) -> Void
+    private let installer: UpdateInstalling
     private var operationTask: Task<Void, Never>?
-
+    private var download: UpdateDownload?
+    private(set) var installationUnavailable = false
+    private(set) var state: UpdateState = .idle {
+        didSet { self.onStateChange?(self.state) }
+    }
+    var onStateChange: ((UpdateState) -> Void)?
+    var verifiedDigest: String? { self.download?.proof.sha256 }
+    
     init(
         currentVersion: SemanticVersion? = nil,
-        currentVersionString: String? = nil,
+        includesPreviews: Bool = Bundle.main.object(forInfoDictionaryKey: "MoniLiteUpdateChannel") as? String == "preview",
         releasesURL: URL? = nil,
         cacheRoot: URL? = nil,
+        publicKey: Data? = ReleaseProof.pinnedKey,
         networkClient: UpdateNetworkClient = URLSessionUpdateNetworkClient(),
         packageVerifier: UpdatePackageVerifying = UpdatePackageVerifier(),
-        fileManager: FileManager = .default,
-        fileRevealer: @escaping (URL) -> Void = { url in
-            NSWorkspace.shared.activateFileViewerSelecting([url])
-        }
+        installer: UpdateInstalling = UpdateInstaller(),
+        fileRevealer: @escaping (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
     ) {
-        self.currentVersion = currentVersion ?? Self.bundleVersion()
-        self.currentVersionString = currentVersionString ?? Self.bundleVersionString()
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        self.currentVersion = currentVersion ?? version.flatMap(SemanticVersion.init) ?? SemanticVersion("0.0.0")!
+        self.includesPreviews = includesPreviews || self.currentVersion.isPrerelease
         self.releasesURL = releasesURL ?? Self.defaultReleasesURL
-        self.cacheRoot = cacheRoot ?? Self.defaultCacheRoot(fileManager: fileManager)
+        self.cacheRoot = cacheRoot ?? UpdateDownload.cacheRoot
+        self.publicKey = publicKey
         self.networkClient = networkClient
         self.packageVerifier = packageVerifier
-        self.fileManager = fileManager
+        self.installer = installer
         self.fileRevealer = fileRevealer
     }
-
-    static func bundleVersion() -> SemanticVersion {
-        let raw = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
-        return SemanticVersion(raw) ?? SemanticVersion(major: 0, minor: 0, patch: 0)!
-    }
-
-    static func bundleVersionString() -> String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
-    }
-
-    static func defaultCacheRoot(fileManager: FileManager = .default) -> URL {
-        let base = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first ?? fileManager.temporaryDirectory
-        return base
-            .appendingPathComponent("com.dpcau.monilite", isDirectory: true)
-            .appendingPathComponent("Updates", isDirectory: true)
-    }
-
+    
     func checkForUpdates() {
-        guard !self.state.isBusy else { return }
-        self.operationTask?.cancel()
-        self.operationTask = Task { [weak self] in
-            await self?.checkForUpdatesNow()
+        guard self.operationTask == nil, !self.state.isBusy else { return }
+        self.operationTask = Task {
+            defer { self.operationTask = nil }
+            await self.checkForUpdatesNow()
         }
     }
-
+    
     func downloadUpdate() {
-        guard case .available(let release) = self.state else { return }
-        self.operationTask?.cancel()
-        self.operationTask = Task { [weak self] in
-            await self?.downloadUpdateNow(release)
+        guard self.operationTask == nil, case .available(let release) = self.state else { return }
+        self.operationTask = Task {
+            defer { self.operationTask = nil }
+            await self.downloadUpdateNow(release)
         }
     }
-
+    
+    func cancel() {
+        if case .installing = self.state { return }
+        self.operationTask?.cancel()
+    }
+    
     func checkForUpdatesNow() async {
         guard !self.state.isBusy else { return }
+        guard !Task.isCancelled else { return }
         self.state = .checking
-
+        let previous = self.download?.id
+        let root = self.cacheRoot
+        self.download = nil
+        self.installationUnavailable = false
         do {
-            try UpdateURLPolicy.validate(self.releasesURL)
+            await Task.detached(priority: .utility) { UpdateDownload.prune(in: root, previous: previous) }.value
+            try Task.checkCancellation()
+            try UpdateURLPolicy.validateReleasesList(self.releasesURL)
             let request = Self.request(url: self.releasesURL, accept: "application/vnd.github+json")
-            let response = try await self.networkClient.data(
-                for: request,
-                maximumBytes: Self.maximumReleaseListBytes
-            )
-            try Self.validateHTTPResponse(response, maximumBytes: Self.maximumReleaseListBytes)
+            let response = try await self.networkClient.data(for: request, maximumBytes: Self.maximumReleaseListBytes)
+            try Task.checkCancellation()
+            try UpdateURLPolicy.validateReleasesList(response.finalURL)
+            try Self.validateResponse(response, maximumBytes: Self.maximumReleaseListBytes)
             let releases = try JSONDecoder().decode([GitHubRelease].self, from: response.data)
-            if let release = UpdateReleaseSelector.latestUpdate(from: releases, currentVersion: self.currentVersion) {
-                self.state = .available(release)
-            } else {
-                self.state = .upToDate(self.currentVersion)
-            }
+            let latest = UpdateReleaseSelector.latestUpdate(
+                from: releases, currentVersion: self.currentVersion, includesPreviews: self.includesPreviews
+            )
+            self.state = latest.map(UpdateState.available) ?? .upToDate(self.currentVersion)
         } catch {
-            self.state = .failed(Self.failure(from: error))
+            self.state = Task.isCancelled ? .idle : .failed(Self.failure(from: error))
         }
     }
-
+    
     @discardableResult
     func downloadUpdateNow(_ release: UpdateRelease) async -> Bool {
-        guard case .available = self.state else { return false }
+        guard case .available(let selected) = self.state, selected == release, release.version > self.currentVersion else { return false }
+        guard !Task.isCancelled else { return false }
         self.state = .downloading(release)
-
-        var operationDirectory: URL?
+        var directory: URL?
         do {
-            guard let zipURL = URL(string: release.zipAsset.downloadURLString) else {
-                throw UpdateFailure.unsafeURL
-            }
-            try UpdateURLPolicy.validate(zipURL)
-            guard release.zipAsset.size > 0 else {
-                throw UpdateFailure.sizeMismatch
-            }
-            guard release.zipAsset.size <= Self.maximumArchiveBytes else {
-                throw UpdateFailure.responseTooLarge
-            }
-            guard let checksumAsset = release.checksumAsset else {
-                throw UpdateFailure.hashNotProvided
-            }
-            guard checksumAsset.size > 0 else {
-                throw UpdateFailure.invalidChecksum
-            }
-            guard checksumAsset.size <= Self.maximumChecksumBytes else {
-                throw UpdateFailure.responseTooLarge
-            }
-            guard let checksumURL = URL(string: checksumAsset.downloadURLString) else {
-                throw UpdateFailure.unsafeURL
-            }
-            try UpdateURLPolicy.validate(checksumURL)
-
-            let directory = try self.makeOperationDirectory(for: release)
-            operationDirectory = directory
-
-            let checksumRequest = Self.request(url: checksumURL, accept: "application/octet-stream")
-            let checksumResponse = try await self.networkClient.data(
-                for: checksumRequest,
-                maximumBytes: Self.maximumChecksumBytes
+            let zipURL = try Self.assetURL(release.zipAsset, tag: release.tagName, maximum: Self.maximumArchiveBytes)
+            let proof = try await self.loadProof(for: release)
+            try Task.checkCancellation()
+            let item = UpdateDownload(id: UUID(), proof: proof)
+            let folder = item.directory(in: self.cacheRoot)
+            try FileManager.default.createDirectory(at: self.cacheRoot, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            let root = try self.cacheRoot.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
+            guard root.isDirectory == true, root.isSymbolicLink != true else { throw UpdateFailure.fileSystem }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            directory = folder
+            let archiveURL = folder.appendingPathComponent("MoniLite.zip")
+            let file = try await self.networkClient.download(
+                for: Self.request(url: zipURL), to: archiveURL, maximumBytes: proof.size
             )
-            try Self.validateHTTPResponse(
-                checksumResponse,
-                maximumBytes: Self.maximumChecksumBytes,
-                expectedSize: checksumAsset.size
-            )
-            let manifest = try ChecksumManifest(data: checksumResponse.data)
-            let expectedDigest: String
-            do {
-                expectedDigest = try manifest.sha256(for: release.zipAsset.name)
-            } catch ChecksumManifestError.missingEntry {
-                throw UpdateFailure.hashNotProvided
-            }
-
-            let archiveURL = directory.appendingPathComponent(release.zipAsset.name, isDirectory: false)
-            let archiveRequest = Self.request(url: zipURL, accept: "application/octet-stream")
-            let downloaded = try await self.networkClient.download(
-                for: archiveRequest,
-                to: archiveURL,
-                maximumBytes: Self.maximumArchiveBytes
-            )
-            try Self.validateDownload(
-                downloaded,
-                expectedURL: archiveURL,
-                expectedSize: release.zipAsset.size,
-                maximumBytes: Self.maximumArchiveBytes
-            )
-
-            let actualDigest = try await Task.detached(priority: .userInitiated) {
-                try SHA256Hasher.hexDigest(ofFileAt: archiveURL)
-            }.value
-            guard actualDigest.lowercased() == expectedDigest.lowercased() else {
-                throw UpdateFailure.hashMismatch
-            }
-
+            try Task.checkCancellation()
+            try Self.validateFinalAssetURL(file.finalURL, asset: release.zipAsset, tag: release.tagName)
+            try Self.validateStatus(file.statusCode)
+            guard file.fileURL.standardizedFileURL == archiveURL.standardizedFileURL else { throw UpdateFailure.fileSystem }
+            if let length = file.expectedContentLength, length != proof.size { throw UpdateFailure.sizeMismatch }
+            
             self.state = .verifying(release)
-            let verifiedPackage = try await self.packageVerifier.verify(
-                archiveURL: archiveURL,
-                destinationDirectory: directory,
-                expectedVersion: release.version
+            try await Task.detached(priority: .userInitiated) {
+                try proof.verifyArchive(archiveURL)
+                try item.recordOrigin(on: archiveURL)
+            }.value
+            try Task.checkCancellation()
+            let package = try await self.packageVerifier.verify(
+                archiveURL: archiveURL, destinationDirectory: folder, expectedVersion: release.version
             )
-            guard self.isValidVerifiedAppURL(verifiedPackage.appURL, within: directory),
-                  verifiedPackage.signature.isAllowedForManualInstallation else {
+            try Task.checkCancellation()
+            guard Self.isLocalApp(package.appURL, within: folder), package.signature.isAllowedForManualInstallation else {
                 throw UpdateFailure.invalidSignature
             }
-
-            try? self.fileManager.removeItem(at: archiveURL)
-            self.state = .verified(
-                release,
-                appURL: verifiedPackage.appURL,
-                signature: verifiedPackage.signature
-            )
+            try item.recordOrigin(on: package.appURL)
+            self.download = item
+            self.state = .verified(release, appURL: package.appURL, signature: package.signature)
             return true
         } catch {
-            if let operationDirectory {
-                try? self.fileManager.removeItem(at: operationDirectory)
-            }
-            self.state = .failed(Self.failure(from: error))
+            if let directory { try? FileManager.default.removeItem(at: directory) }
+            self.state = Task.isCancelled ? .available(release) : .failed(Self.failure(from: error))
             return false
         }
     }
-
-    var verifiedAppURL: URL? {
-        guard case .verified(_, let appURL, _) = self.state,
-              self.isVerifiedAppURLInCache(appURL) else {
-            return nil
+    
+    private func loadProof(for release: UpdateRelease) async throws -> ReleaseProof {
+        guard let checksum = release.checksumAsset else { throw UpdateFailure.hashNotProvided }
+        let data = try await self.metadata(checksum, tag: release.tagName, maximum: Self.maximumChecksumBytes)
+        let digest = try ChecksumManifest(data: data).sha256(for: "MoniLite.zip")
+        guard let asset = release.signatureAsset, asset.size == 64 else { throw UpdateFailure.untrustedRelease }
+        let signature = try await self.metadata(asset, tag: release.tagName, maximum: 64)
+        let proof = ReleaseProof(tag: release.tagName, size: release.assetSize, sha256: digest, signature: signature)
+        try proof.authenticate(using: self.publicKey, version: release.version)
+        return proof
+    }
+    
+    private func metadata(_ asset: UpdateAsset, tag: String, maximum: Int64) async throws -> Data {
+        try Task.checkCancellation()
+        let url = try Self.assetURL(asset, tag: tag, maximum: maximum)
+        let result = try await self.networkClient.data(for: Self.request(url: url), maximumBytes: maximum)
+        try Self.validateFinalAssetURL(result.finalURL, asset: asset, tag: tag)
+        try Self.validateResponse(result, maximumBytes: maximum)
+        guard result.data.count == asset.size, (result.expectedContentLength ?? asset.size) == asset.size else {
+            throw UpdateFailure.sizeMismatch
         }
+        return result.data
+    }
+    
+    var verifiedAppURL: URL? {
+        guard case .verified(_, let appURL, _) = self.state, let download = self.download,
+              Self.isLocalApp(appURL, within: download.directory(in: self.cacheRoot)) else { return nil }
         return appURL
     }
-
+    
+    var canInstall: Bool {
+        !self.installationUnavailable && self.verifiedAppURL != nil && self.installer.isAvailable
+    }
+    
+    func installAndRestart() {
+        guard self.canInstall, case .verified(let release, _, _) = self.state, let download = self.download else { return }
+        let previous = self.state
+        self.state = .installing(release)
+        self.operationTask = Task {
+            defer { self.operationTask = nil }
+            do {
+                try await self.installer.start(download)
+            } catch {
+                self.installationUnavailable = true
+                self.state = previous
+            }
+        }
+    }
+    
     @discardableResult
     func revealVerifiedAppInFinder() -> Bool {
         guard let appURL = self.verifiedAppURL else { return false }
         self.fileRevealer(appURL)
         return true
     }
-
-    private func makeOperationDirectory(for release: UpdateRelease) throws -> URL {
-        let cacheRoot = self.cacheRoot.standardizedFileURL
-        let directory = cacheRoot.appendingPathComponent(
-            "update-\(release.version.description)-\(UUID().uuidString)",
-            isDirectory: true
-        )
-        do {
-            try self.fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-        } catch {
-            throw UpdateFailure.fileSystem
-        }
-        return directory
-    }
-
-    private func isValidVerifiedAppURL(_ appURL: URL, within directory: URL) -> Bool {
-        let directoryPath = directory.standardizedFileURL.path
-        let appPath = appURL.standardizedFileURL.path
-        guard appURL.lastPathComponent == "MoniLite.app",
-              appPath.hasPrefix(directoryPath + "/") else {
-            return false
-        }
-        guard let values = try? appURL.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else {
-            return false
-        }
+    
+    private static func isLocalApp(_ url: URL, within directory: URL) -> Bool {
+        guard url.isFileURL, url.lastPathComponent == "MoniLite.app",
+              url.resolvingSymlinksInPath().path.hasPrefix(directory.resolvingSymlinksInPath().path + "/"),
+              let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { return false }
         return values.isDirectory == true && values.isSymbolicLink != true
     }
-
-    private func isVerifiedAppURLInCache(_ appURL: URL) -> Bool {
-        let cachePath = self.cacheRoot.standardizedFileURL.path
-        let appPath = appURL.standardizedFileURL.path
-        guard appURL.lastPathComponent == "MoniLite.app",
-              appPath.hasPrefix(cachePath + "/"),
-              self.fileManager.fileExists(atPath: appURL.path),
-              let values = try? appURL.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else {
-            return false
-        }
-        return values.isDirectory == true && values.isSymbolicLink != true
+    
+    private static func assetURL(_ asset: UpdateAsset, tag: String, maximum: Int64) throws -> URL {
+        guard let url = URL(string: asset.downloadURLString) else { throw UpdateFailure.unsafeURL }
+        try UpdateURLPolicy.validateAsset(url, tag: tag, name: asset.name)
+        guard asset.size > 0 else { throw UpdateFailure.sizeMismatch }
+        guard asset.size <= maximum else { throw UpdateFailure.responseTooLarge }
+        return url
     }
-
-    private static func request(url: URL, accept: String) -> URLRequest {
+    
+    private static func validateFinalAssetURL(_ url: URL, asset: UpdateAsset, tag: String) throws {
+        if url.host?.lowercased() == "github.com" {
+            try UpdateURLPolicy.validateAsset(url, tag: tag, name: asset.name)
+        } else {
+            try UpdateURLPolicy.validateCDN(url)
+        }
+    }
+    
+    private static func request(url: URL, accept: String = "application/octet-stream") -> URLRequest {
         var request = URLRequest(url: url)
-        request.httpMethod = "GET"
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue(accept, forHTTPHeaderField: "Accept")
         request.setValue("MoniLite", forHTTPHeaderField: "User-Agent")
         return request
     }
-
-    private static func validateHTTPResponse(
-        _ response: UpdateHTTPResponse,
-        maximumBytes: Int64,
-        expectedSize: Int64? = nil
-    ) throws {
-        do {
-            try UpdateURLPolicy.validate(response.finalURL)
-        } catch {
-            throw UpdateFailure.unsafeURL
-        }
-        guard (200...299).contains(response.statusCode) else {
-            throw UpdateFailure.invalidResponse
-        }
-        guard Int64(response.data.count) <= maximumBytes else {
-            throw UpdateFailure.responseTooLarge
-        }
-        if let expectedContentLength = response.expectedContentLength {
-            guard expectedContentLength <= maximumBytes else {
-                throw UpdateFailure.responseTooLarge
-            }
-            if let expectedSize, expectedContentLength != expectedSize {
-                throw UpdateFailure.sizeMismatch
-            }
-        }
-        if let expectedSize, Int64(response.data.count) != expectedSize {
-            throw UpdateFailure.sizeMismatch
-        }
-    }
-
-    private static func validateDownload(
-        _ download: UpdateDownloadedFile,
-        expectedURL: URL,
-        expectedSize: Int64,
-        maximumBytes: Int64
-    ) throws {
-        do {
-            try UpdateURLPolicy.validate(download.finalURL)
-        } catch {
-            throw UpdateFailure.unsafeURL
-        }
-        guard (200...299).contains(download.statusCode) else {
-            throw UpdateFailure.invalidResponse
-        }
-        guard download.fileURL.standardizedFileURL == expectedURL.standardizedFileURL else {
-            throw UpdateFailure.fileSystem
-        }
-        if let expectedContentLength = download.expectedContentLength {
-            guard expectedContentLength <= maximumBytes else {
-                throw UpdateFailure.responseTooLarge
-            }
-            guard expectedContentLength == expectedSize else {
-                throw UpdateFailure.sizeMismatch
-            }
-        }
-        guard let values = try? download.fileURL.resourceValues(
-            forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey]
-        ),
-        values.isRegularFile == true,
-        values.isSymbolicLink != true,
-        let fileSize = values.fileSize,
-        fileSize > 0 else {
-            throw UpdateFailure.fileSystem
-        }
-        guard Int64(fileSize) == expectedSize else {
-            throw UpdateFailure.sizeMismatch
-        }
-        guard Int64(fileSize) <= maximumBytes else {
+    
+    private static func validateResponse(_ response: UpdateHTTPResponse, maximumBytes: Int64) throws {
+        try Self.validateStatus(response.statusCode)
+        guard response.data.count <= maximumBytes, (response.expectedContentLength ?? 0) <= maximumBytes else {
             throw UpdateFailure.responseTooLarge
         }
     }
-
+    
+    private static func validateStatus(_ status: Int) throws {
+        if status == 403 || status == 429 { throw UpdateFailure.rateLimited }
+        guard status == 200 else { throw UpdateFailure.invalidResponse }
+    }
+    
     private static func failure(from error: Error) -> UpdateFailure {
-        if let failure = error as? UpdateFailure {
-            return failure
-        }
-        if error is UpdateURLValidationError {
-            return .unsafeURL
-        }
+        if let failure = error as? UpdateFailure { return failure }
+        if error is UpdateURLValidationError { return .unsafeURL }
         if let networkError = error as? UpdateNetworkError {
             switch networkError {
-            case .invalidResponse:
-                return .invalidResponse
-            case .unsafeURL:
-                return .unsafeURL
-            case .responseTooLarge:
-                return .responseTooLarge
-            case .sizeMismatch:
-                return .sizeMismatch
-            case .fileWriteFailed:
-                return .fileSystem
+            case .invalidResponse: return .invalidResponse
+            case .unsafeURL: return .unsafeURL
+            case .responseTooLarge: return .responseTooLarge
+            case .sizeMismatch: return .sizeMismatch
+            case .fileWriteFailed: return .fileSystem
+            case .rateLimited: return .rateLimited
             }
         }
         if let checksumError = error as? ChecksumManifestError {
-            switch checksumError {
-            case .missingEntry:
-                return .hashNotProvided
-            case .invalidUTF8, .conflictingEntry:
-                return .invalidChecksum
-            }
+            if case .missingEntry = checksumError { return .hashNotProvided }
+            return .invalidChecksum
         }
         if let bundleError = error as? BundleVerificationError {
             return bundleError == .invalidSignature ? .invalidSignature : .invalidBundle
         }
-        if error is ZipSafetyError || error is ProcessRunningError {
-            return .invalidArchive
-        }
-        if error is DecodingError {
-            return .invalidResponse
-        }
-        if error is URLError {
-            return .network
-        }
-        return .fileSystem
+        if error is ZipSafetyError || error is ProcessRunningError { return .invalidArchive }
+        if error is DecodingError { return .invalidResponse }
+        if error is URLError { return .network }
+        if error is CocoaError { return .fileSystem }
+        return .unknown
     }
 }

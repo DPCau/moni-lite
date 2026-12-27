@@ -1,0 +1,2 @@
+# SwiftLint enforces indented blank lines and rejects trailing spaces on nonempty lines.
+*.swift whitespace=-blank-at-eol

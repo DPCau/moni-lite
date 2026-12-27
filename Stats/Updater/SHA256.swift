@@ -12,7 +12,7 @@ enum SHA256Hasher {
     static func hexDigest(of data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
-
+    
     static func hexDigest(ofFileAt url: URL) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }

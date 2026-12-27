@@ -5,6 +5,7 @@
 //  Offline unit tests for the in-app updater, archive safety, and metadata validation.
 //
 
+import CryptoKit
 import Foundation
 import XCTest
 
@@ -27,7 +28,7 @@ final class SemanticVersionTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(SemanticVersion("1.0.0-rc.1")), try XCTUnwrap(SemanticVersion("1.0.0")))
         XCTAssertLessThan(try XCTUnwrap(SemanticVersion("1.9.9")), try XCTUnwrap(SemanticVersion("2.0.0")))
     }
-
+    
     func testBuildMetadataDoesNotAffectEqualityOrOrdering() throws {
         let plain = try XCTUnwrap(SemanticVersion("1.2.3"))
         let buildA = try XCTUnwrap(SemanticVersion("1.2.3+build.1"))
@@ -38,7 +39,7 @@ final class SemanticVersionTests: XCTestCase {
         XCTAssertFalse(buildA < plain)
         XCTAssertEqual(buildB.description, "1.2.3+build.9")
     }
-
+    
     func testInvalidSemanticVersionsAreRejected() {
         let invalid = [
             "",
@@ -78,7 +79,7 @@ final class UpdateReleaseSelectionTests: XCTestCase {
         XCTAssertEqual(UpdateReleaseSelector.latestUpdate(from: releases, currentVersion: current)?.version.description, "0.3.0")
         XCTAssertNil(UpdateReleaseSelector.latestUpdate(from: releases, currentVersion: try XCTUnwrap(SemanticVersion("0.3.0"))))
     }
-
+    
     func testPrereleaseChannelIncludesNewerPrereleaseAndSkipsDuplicateAssets() throws {
         let releases = try self.decodeReleases()
         let current = try XCTUnwrap(SemanticVersion("0.2.0-beta.1"))
@@ -88,13 +89,13 @@ final class UpdateReleaseSelectionTests: XCTestCase {
         XCTAssertFalse(candidates.contains { $0.tagName == "v0.6.0" })
         XCTAssertFalse(candidates.contains { $0.tagName == "v0.1.5" })
     }
-
+    
     func testGitHubReleaseJSONDecodesExpectedFields() throws {
         let releases = try self.decodeReleases()
         XCTAssertEqual(releases.count, 7)
         XCTAssertEqual(releases[0].assets.first?.browserDownloadURL, "https://github.com/DPCau/moni-lite/releases/download/v0.3.0/MoniLite.zip")
     }
-
+    
     private func decodeReleases() throws -> [GitHubRelease] {
         let json = """
         [
@@ -183,7 +184,7 @@ final class UpdateReleaseSelectionTests: XCTestCase {
     }
 }
 
-final class UpdateURLPolicyTests: XCTestCase {
+final class BasicUpdateURLPolicyTests: XCTestCase {
     func testAllowedHTTPSHostsAreAccepted() throws {
         let allowed = [
             "https://api.github.com/repos/DPCau/moni-lite/releases?per_page=30",
@@ -197,7 +198,7 @@ final class UpdateURLPolicyTests: XCTestCase {
             XCTAssertNoThrow(try UpdateURLPolicy.validate(try XCTUnwrap(URL(string: raw))), raw)
         }
     }
-
+    
     func testNonHTTPSDisallowedHostsPortsAndCredentialsAreRejected() throws {
         let cases: [(String, UpdateURLValidationError)] = [
             ("http://api.github.com/repos/DPCau/moni-lite/releases", .insecureScheme),
@@ -216,33 +217,7 @@ final class UpdateURLPolicyTests: XCTestCase {
             }
         }
     }
-
-    func testRedirectGuardRejectsDisallowedHostBeforeFollowing() throws {
-        let allowedURL = try XCTUnwrap(URL(string: "https://github.com/DPCau/moni-lite/releases/download/v0.2.0/MoniLite.zip"))
-        let blockedURL = try XCTUnwrap(URL(string: "https://evil.example/MoniLite.zip"))
-        let safeRequest = URLRequest(url: allowedURL)
-        XCTAssertEqual(UpdateRedirectPolicy.allowedRequest(safeRequest)?.url, allowedURL)
-        XCTAssertNil(UpdateRedirectPolicy.allowedRequest(URLRequest(url: blockedURL)))
-
-        let guardObject = UpdateRedirectGuard()
-        let response = try XCTUnwrap(HTTPURLResponse(url: allowedURL, statusCode: 302, httpVersion: nil, headerFields: nil))
-        let task = URLSession.shared.dataTask(with: allowedURL)
-        var completionCalled = false
-        var returnedRequest: URLRequest?
-        guardObject.urlSession(
-            .shared,
-            task: task,
-            willPerformHTTPRedirection: response,
-            newRequest: URLRequest(url: blockedURL)
-        ) { request in
-            completionCalled = true
-            returnedRequest = request
-        }
-        XCTAssertTrue(completionCalled)
-        XCTAssertNil(returnedRequest)
-        XCTAssertEqual(guardObject.rejectedURL, blockedURL)
-        task.cancel()
-    }
+    
 }
 
 final class ChecksumManifestTests: XCTestCase {
@@ -259,7 +234,7 @@ final class ChecksumManifestTests: XCTestCase {
             XCTAssertEqual(error as? ChecksumManifestError, .missingEntry("Other.zip"))
         }
     }
-
+    
     func testManifestRejectsConflictingEntriesAndInvalidUTF8() throws {
         let first = String(repeating: "a", count: 64)
         let second = String(repeating: "b", count: 64)
@@ -270,7 +245,7 @@ final class ChecksumManifestTests: XCTestCase {
             XCTAssertEqual(error as? ChecksumManifestError, .invalidUTF8)
         }
     }
-
+    
     func testSHA256HasherMatchesKnownVector() {
         XCTAssertEqual(
             SHA256Hasher.hexDigest(of: Data("abc".utf8)),
@@ -291,7 +266,7 @@ final class ZipArchiveInspectorTests: XCTestCase {
         XCTAssertEqual(report.topLevelEntries, ["MoniLite.app"])
         XCTAssertEqual(report.symlinkCount, 1)
     }
-
+    
     func testUnsafePathsAreRejected() {
         let invalidPaths = [
             "/MoniLite.app/Contents/Info.plist",
@@ -309,7 +284,7 @@ final class ZipArchiveInspectorTests: XCTestCase {
             }
         }
     }
-
+    
     func testDuplicateCaseInsensitiveEntryIsRejected() {
         let data = TestZIPBuilder.archive(entries: [
             .file("MoniLite.app/Contents/Info.plist", data: Data("a".utf8)),
@@ -319,7 +294,7 @@ final class ZipArchiveInspectorTests: XCTestCase {
             XCTAssertEqual(error as? ZipSafetyError, .duplicateEntry("MoniLite.app/Contents/info.plist"))
         }
     }
-
+    
     func testEncryptedSpecialCompressedSymlinkAndOversizedEntriesAreRejected() {
         let encrypted = TestZIPBuilder.archive(entries: [
             .file("MoniLite.app/Contents/Info.plist", data: Data(), flags: 0x0001)
@@ -327,21 +302,21 @@ final class ZipArchiveInspectorTests: XCTestCase {
         XCTAssertThrowsError(try ZipArchiveInspector.inspect(data: encrypted)) { error in
             XCTAssertEqual(error as? ZipSafetyError, .encryptedEntry)
         }
-
+        
         let special = TestZIPBuilder.archive(entries: [
             TestZIPEntry(path: "MoniLite.app/FIFO", unixMode: 0x11A4)
         ])
         XCTAssertThrowsError(try ZipArchiveInspector.inspect(data: special)) { error in
             XCTAssertEqual(error as? ZipSafetyError, .specialFileEntry("MoniLite.app/FIFO"))
         }
-
+        
         let compressedSymlink = TestZIPBuilder.archive(entries: [
             TestZIPEntry(path: "MoniLite.app/Link", data: Data("Info.plist".utf8), method: 8, unixMode: 0xA1FF)
         ])
         XCTAssertThrowsError(try ZipArchiveInspector.inspect(data: compressedSymlink)) { error in
             XCTAssertEqual(error as? ZipSafetyError, .symlinkTargetEscapes("MoniLite.app/Link"))
         }
-
+        
         let oversized = TestZIPBuilder.archive(entries: [
             TestZIPEntry(
                 path: "MoniLite.app/Big",
@@ -352,7 +327,7 @@ final class ZipArchiveInspectorTests: XCTestCase {
             XCTAssertEqual(error as? ZipSafetyError, .expandedSizeTooLarge)
         }
     }
-
+    
     func testSymlinkTargetsCannotEscapeBundle() {
         let escaping = TestZIPBuilder.archive(entries: [
             .symlink("MoniLite.app/Contents/Escape", target: "../../../etc/passwd")
@@ -360,7 +335,7 @@ final class ZipArchiveInspectorTests: XCTestCase {
         XCTAssertThrowsError(try ZipArchiveInspector.inspect(data: escaping)) { error in
             XCTAssertEqual(error as? ZipSafetyError, .symlinkTargetEscapes("MoniLite.app/Contents/Escape"))
         }
-
+        
         let absolute = TestZIPBuilder.archive(entries: [
             .symlink("MoniLite.app/Contents/Absolute", target: "/etc/passwd")
         ])
@@ -368,7 +343,7 @@ final class ZipArchiveInspectorTests: XCTestCase {
             XCTAssertEqual(error as? ZipSafetyError, .symlinkTargetEscapes("MoniLite.app/Contents/Absolute"))
         }
     }
-
+    
     func testLocalAndCentralMethodMismatchIsRejected() {
         let data = TestZIPBuilder.archive(entries: [
             TestZIPEntry(path: "MoniLite.app/Contents/Info.plist", method: 8, localMethod: 0)
@@ -396,9 +371,8 @@ final class AppBundleVerifierTests: XCTestCase {
         XCTAssertEqual(result.signature, .developerID(teamIdentifier: "TEAM123"))
         XCTAssertEqual(result.architectures, ["x86_64", "arm64"])
         XCTAssertEqual(result.minimumSystemVersion, "12.0")
-        XCTAssertTrue(result.signature.isTrustedForAutomaticInstallation)
     }
-
+    
     func testInvalidBundleIdentifierVersionMinimumSystemAndExecutableFail() throws {
         try self.assertVerificationFailure(
             expected: .invalidBundleIdentifier,
@@ -422,14 +396,14 @@ final class AppBundleVerifierTests: XCTestCase {
             infoOverrides: ["CFBundleExecutable": "../outside"]
         )
     }
-
+    
     func testCurrentArchitectureMustBeSupported() throws {
         try self.assertVerificationFailure(
             expected: .unsupportedArchitecture,
             architectures: ["x86_64"]
         )
     }
-
+    
     func testBundleSymlinkEscapingRootIsRejected() throws {
         let root = try self.makeTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: root) }
@@ -441,16 +415,12 @@ final class AppBundleVerifierTests: XCTestCase {
             XCTAssertEqual(error as? BundleVerificationError, .unsafeSymlink("Escape"))
         }
     }
-
-    func testSignatureClassificationNeverTrustsAdHocForAutomaticInstallation() {
-        XCTAssertFalse(CodeSignatureKind.adHoc.isTrustedForAutomaticInstallation)
-        XCTAssertFalse(CodeSignatureKind.adHoc.isAllowedForManualInstallation == false)
-        XCTAssertFalse(CodeSignatureKind.developerID(teamIdentifier: nil).isTrustedForAutomaticInstallation)
-        XCTAssertFalse(CodeSignatureKind.developerID(teamIdentifier: "").isTrustedForAutomaticInstallation)
-        XCTAssertTrue(CodeSignatureKind.developerID(teamIdentifier: "TEAM123").isTrustedForAutomaticInstallation)
+    
+    func testManualSignatureClassification() {
+        XCTAssertTrue(CodeSignatureKind.adHoc.isAllowedForManualInstallation)
         XCTAssertFalse(CodeSignatureKind.other.isAllowedForManualInstallation)
     }
-
+    
     private func assertVerificationFailure(
         expected: BundleVerificationError,
         bundleID: String = "com.dpcau.monilite",
@@ -465,7 +435,7 @@ final class AppBundleVerifierTests: XCTestCase {
             XCTAssertEqual(error as? BundleVerificationError, expected)
         }
     }
-
+    
     private func makeVerifier(
         signature: CodeSignatureKind = .developerID(teamIdentifier: "TEAM123"),
         architectures: Set<String> = ["arm64"]
@@ -477,7 +447,7 @@ final class AppBundleVerifierTests: XCTestCase {
             architectureReader: StubArchitectureReader(architectures: architectures)
         )
     }
-
+    
     private func makeTemporaryDirectory() throws -> URL {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("monilite-updater-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -499,12 +469,11 @@ final class SystemCodeSignatureVerifierTests: XCTestCase {
         let appURL = URL(fileURLWithPath: "/tmp/MoniLite.app")
         let signature = try verifier.verify(appURL: appURL, expectedIdentifier: "com.dpcau.monilite")
         XCTAssertEqual(signature.kind, .developerID(teamIdentifier: "TEAM123"))
-        XCTAssertTrue(signature.kind.isTrustedForAutomaticInstallation)
         XCTAssertEqual(runner.invocations[0].arguments, ["--verify", "--deep", "--strict", "--verbose=2", appURL.path])
         XCTAssertEqual(runner.invocations[1].arguments, ["-dv", "--verbose=4", appURL.path])
     }
-
-    func testAdHocAndOtherSignaturesAreNotTrustedForAutomaticInstallation() throws {
+    
+    func testAdHocAndOtherSignatureClassification() throws {
         let adHocRunner = SequenceProcessRunner(outputs: [
             ProcessOutput(status: 0, stdout: Data(), stderr: Data()),
             ProcessOutput(status: 0, stdout: Data(), stderr: Data("Identifier=com.dpcau.monilite\nTeamIdentifier=not set\nSignature=adhoc\n".utf8))
@@ -514,9 +483,8 @@ final class SystemCodeSignatureVerifierTests: XCTestCase {
             expectedIdentifier: "com.dpcau.monilite"
         )
         XCTAssertEqual(adHoc.kind, .adHoc)
-        XCTAssertFalse(adHoc.kind.isTrustedForAutomaticInstallation)
         XCTAssertTrue(adHoc.kind.isAllowedForManualInstallation)
-
+        
         let otherRunner = SequenceProcessRunner(outputs: [
             ProcessOutput(status: 0, stdout: Data(), stderr: Data()),
             ProcessOutput(status: 0, stdout: Data(), stderr: Data("Identifier=com.dpcau.monilite\nAuthority=Apple Development: Test\n".utf8))
@@ -528,7 +496,7 @@ final class SystemCodeSignatureVerifierTests: XCTestCase {
         XCTAssertEqual(other.kind, .other)
         XCTAssertFalse(other.kind.isAllowedForManualInstallation)
     }
-
+    
     func testVerificationFailureAndIdentifierMismatchAreRejected() {
         let failedRunner = SequenceProcessRunner(outputs: [
             ProcessOutput(status: 1, stdout: Data(), stderr: Data("invalid signature".utf8))
@@ -539,7 +507,7 @@ final class SystemCodeSignatureVerifierTests: XCTestCase {
         )) { error in
             XCTAssertEqual(error as? BundleVerificationError, .invalidSignature)
         }
-
+        
         let mismatchRunner = SequenceProcessRunner(outputs: [
             ProcessOutput(status: 0, stdout: Data(), stderr: Data()),
             ProcessOutput(status: 0, stdout: Data(), stderr: Data("Identifier=com.example.other\nSignature=adhoc\n".utf8))
@@ -563,7 +531,7 @@ final class AppUpdaterTests: XCTestCase {
             states.append(Self.phaseName(state))
         }
         XCTAssertTrue(fixture.network.dataRequests.isEmpty)
-
+        
         await fixture.updater.checkForUpdatesNow()
         guard case .available(let release) = fixture.updater.state else {
             return XCTFail("Expected an available update, got \(fixture.updater.state)")
@@ -571,7 +539,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertEqual(release.version.description, "0.2.0")
         XCTAssertFalse(fixture.updater.revealVerifiedAppInFinder())
         XCTAssertTrue(fixture.revealed.values.isEmpty)
-
+        
         let success = await fixture.updater.downloadUpdateNow(release)
         XCTAssertTrue(success)
         guard case .verified(let verifiedRelease, let appURL, let signature) = fixture.updater.state else {
@@ -581,22 +549,23 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertEqual(signature, .developerID(teamIdentifier: "TEAMID"))
         XCTAssertEqual(fixture.verifier.verifyCallCount, 1)
         XCTAssertEqual(fixture.network.downloadRequests.count, 1)
-        XCTAssertEqual(fixture.network.dataRequests.map(\.url), [fixture.releasesURL, fixture.checksumURL])
+        XCTAssertEqual(fixture.network.dataRequests.map(\.url), [fixture.releasesURL, fixture.checksumURL, fixture.signatureURL])
         XCTAssertEqual(fixture.network.dataRequests.map(\.maximumBytes), [
             AppUpdater.maximumReleaseListBytes,
-            AppUpdater.maximumChecksumBytes
+            AppUpdater.maximumChecksumBytes,
+            64
         ])
         XCTAssertEqual(appURL.scheme, "file")
         XCTAssertTrue(appURL.path.hasPrefix(fixture.cacheRoot.path + "/"))
         XCTAssertTrue(FileManager.default.fileExists(atPath: appURL.path))
-        XCTAssertFalse(self.archiveExists(in: fixture.cacheRoot))
+        XCTAssertTrue(self.archiveExists(in: fixture.cacheRoot))
         XCTAssertEqual(states, ["checking", "available", "downloading", "verifying", "verified"])
-
+        
         XCTAssertTrue(fixture.updater.revealVerifiedAppInFinder())
         XCTAssertEqual(fixture.revealed.values, [appURL])
         XCTAssertEqual(fixture.revealed.values.first?.scheme, "file")
     }
-
+    
     func testStableChannelReportsUpToDateWhenOnlyPrereleaseIsNewer() async throws {
         let releaseData = Data("""
         [{
@@ -616,7 +585,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertEqual(fixture.updater.state, .upToDate(try XCTUnwrap(SemanticVersion("0.1.0"))))
         XCTAssertTrue(fixture.network.downloadRequests.isEmpty)
     }
-
+    
     func testPrereleaseCurrentVersionCanSelectNewerPrerelease() async throws {
         let releaseData = Data("""
         [{
@@ -641,7 +610,134 @@ final class AppUpdaterTests: XCTestCase {
         }
         XCTAssertEqual(release.version.description, "0.5.0-beta.1")
     }
-
+    
+    func testNumericPreviewTracksGitHubPrereleasesAndStableDoesNot() async throws {
+        let preview = try self.makeFixture(isPreview: true, includesPreviews: true)
+        let stable = try self.makeFixture(isPreview: true)
+        defer {
+            try? FileManager.default.removeItem(at: preview.cacheRoot)
+            try? FileManager.default.removeItem(at: stable.cacheRoot)
+        }
+        let release = try await self.availableRelease(from: preview)
+        XCTAssertTrue(release.isPreview)
+        XCTAssertEqual(release.version.description, "0.2.0")
+        await stable.updater.checkForUpdatesNow()
+        XCTAssertEqual(stable.updater.state, .upToDate(stable.updater.currentVersion))
+    }
+    
+    func testMissingOrUntrustedPublisherFailsBeforeDownload() async throws {
+        for fixture in [try self.makeFixture(includeSignature: false), try self.makeFixture(corruptSignature: true)] {
+            defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
+            let release = try await self.availableRelease(from: fixture)
+            await fixture.updater.downloadUpdateNow(release)
+            XCTAssertEqual(fixture.updater.state, .failed(.untrustedRelease))
+            XCTAssertTrue(fixture.network.downloadRequests.isEmpty)
+            XCTAssertEqual(fixture.verifier.verifyCallCount, 0)
+            XCTAssertFalse(fixture.updater.canInstall)
+        }
+    }
+    
+    func testRejectsCrossRepoAndCrossTagAssets() async throws {
+        let badZIP = "https://github.com/other/moni-lite/releases/download/v0.2.0/MoniLite.zip"
+        let badChecksum = "https://github.com/DPCau/moni-lite/releases/download/v0.3.0/SHA256SUMS"
+        for fixture in [try self.makeFixture(zipURLString: badZIP), try self.makeFixture(checksumURLString: badChecksum)] {
+            defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
+            let release = try await self.availableRelease(from: fixture)
+            await fixture.updater.downloadUpdateNow(release)
+            XCTAssertEqual(fixture.updater.state, .failed(.unsafeURL))
+            XCTAssertTrue(fixture.network.downloadRequests.isEmpty)
+        }
+    }
+    
+    func testExplicitInstallIsSingleFlightAndFallsBackOnPreflightFailure() async throws {
+        let fixture = try self.makeFixture(verifierMode: .success(.adHoc))
+        defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
+        let release = try await self.availableRelease(from: fixture)
+        fixture.updater.installAndRestart()
+        await fixture.updater.downloadUpdateNow(release)
+        XCTAssertTrue(fixture.updater.canInstall)
+        XCTAssertEqual(fixture.installer.starts, 0)
+        fixture.installer.isAvailable = false
+        fixture.updater.installAndRestart()
+        XCTAssertFalse(fixture.updater.canInstall)
+        fixture.installer.isAvailable = true
+        let finished = self.expectation(description: "Rejected installation restores the verified download")
+        fixture.updater.onStateChange = { state in
+            if case .verified = state { finished.fulfill() }
+        }
+        fixture.updater.installAndRestart()
+        fixture.updater.installAndRestart()
+        XCTAssertEqual(fixture.updater.state, .installing(release))
+        await self.fulfillment(of: [finished], timeout: 4)
+        XCTAssertEqual(fixture.installer.starts, 1)
+        XCTAssertFalse(fixture.updater.canInstall)
+        XCTAssertTrue(fixture.updater.revealVerifiedAppInFinder())
+    }
+    
+    func testRecheckCleansOnlyPreviousAndExpiredPrivateDownloads() async throws {
+        let fixture = try self.makeFixture()
+        let root = fixture.cacheRoot
+        let fm = FileManager.default
+        defer { try? fm.removeItem(at: root) }
+        let release = try await self.availableRelease(from: fixture)
+        await fixture.updater.downloadUpdateNow(release)
+        let app = try XCTUnwrap(fixture.updater.verifiedAppURL)
+        let zip = try XCTUnwrap(fixture.network.downloadRequests.first?.destination)
+        for url in [zip, app] {
+            let properties = try url.resourceValues(forKeys: [.quarantinePropertiesKey])
+            XCTAssertNotNil(properties.quarantineProperties)
+        }
+        let other = root.appendingPathComponent("unrelated")
+        let old = root.appendingPathComponent("update-" + UUID().uuidString)
+        let recent = root.appendingPathComponent("update-" + UUID().uuidString)
+        let symlink = root.appendingPathComponent("update-" + UUID().uuidString)
+        for folder in [other, old, recent] {
+            try fm.createDirectory(at: folder, withIntermediateDirectories: false)
+        }
+        try fm.createSymbolicLink(at: symlink, withDestinationURL: other)
+        for folder in [old, other] {
+            try fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: 0)], ofItemAtPath: folder.path)
+        }
+        await fixture.updater.checkForUpdatesNow()
+        XCTAssertFalse(fm.fileExists(atPath: old.path))
+        XCTAssertFalse(fm.fileExists(atPath: app.path))
+        XCTAssertFalse(fm.fileExists(atPath: zip.path))
+        for url in [other, recent, symlink] {
+            XCTAssertTrue(fm.fileExists(atPath: url.path))
+        }
+        XCTAssertNil(fixture.updater.verifiedDigest)
+    }
+    
+    func testDuplicateClickAndCancellationKeepAReusableDownload() async throws {
+        let fixture = try self.makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
+        let release = try await self.availableRelease(from: fixture)
+        let started = self.expectation(description: "one transfer started")
+        let stopped = self.expectation(description: "cancelled transfer is retryable")
+        let handler = fixture.network.downloadHandler
+        fixture.network.downloadHandler = { _, destination, _ in
+            try Data([0]).write(to: destination)
+            started.fulfill()
+            try await Task.sleep(nanoseconds: 10_000_000_000)
+            throw StubError.unexpectedDownload
+        }
+        fixture.updater.onStateChange = { state in
+            if case .available = state { stopped.fulfill() }
+        }
+        fixture.updater.downloadUpdate()
+        fixture.updater.downloadUpdate()
+        await self.fulfillment(of: [started], timeout: 3)
+        fixture.updater.cancel()
+        await self.fulfillment(of: [stopped], timeout: 3)
+        XCTAssertEqual(fixture.network.downloadRequests.count, 1)
+        XCTAssertEqual(fixture.updater.state, .available(release))
+        XCTAssertFalse(self.archiveExists(in: fixture.cacheRoot))
+        XCTAssertNil(fixture.updater.verifiedDigest)
+        fixture.network.downloadHandler = handler
+        let retried = await fixture.updater.downloadUpdateNow(release)
+        XCTAssertTrue(retried)
+    }
+    
     func testMissingChecksumManifestIsExplicitAndNeverVerified() async throws {
         let fixture = try self.makeFixture(includeChecksumAsset: false)
         defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
@@ -653,7 +749,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertEqual(fixture.verifier.verifyCallCount, 0)
         XCTAssertFalse(fixture.updater.revealVerifiedAppInFinder())
     }
-
+    
     func testMissingZipEntryInChecksumManifestIsHashNotProvided() async throws {
         let fixture = try self.makeFixture(checksumData: Data("\(String(repeating: "a", count: 64))  Other.zip\n".utf8))
         defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
@@ -664,7 +760,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertTrue(fixture.network.downloadRequests.isEmpty)
         XCTAssertEqual(fixture.verifier.verifyCallCount, 0)
     }
-
+    
     func testConflictingChecksumManifestFailsBeforeDownload() async throws {
         let digestA = String(repeating: "a", count: 64)
         let digestB = String(repeating: "b", count: 64)
@@ -677,7 +773,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertTrue(fixture.network.downloadRequests.isEmpty)
         XCTAssertEqual(fixture.verifier.verifyCallCount, 0)
     }
-
+    
     func testHashMismatchDoesNotVerifyOrExposeFinders() async throws {
         let fixture = try self.makeFixture(checksumData: Data("\(String(repeating: "0", count: 64))  MoniLite.zip\n".utf8))
         defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
@@ -690,7 +786,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertFalse(fixture.updater.revealVerifiedAppInFinder())
         XCTAssertTrue(fixture.revealed.values.isEmpty)
     }
-
+    
     func testArchiveSizeMismatchAndOversizeFailBeforeVerification() async throws {
         let mismatch = try self.makeFixture(zipAssetSize: 10)
         defer { try? FileManager.default.removeItem(at: mismatch.cacheRoot) }
@@ -699,7 +795,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertFalse(mismatchSuccess)
         XCTAssertEqual(mismatch.updater.state, .failed(.sizeMismatch))
         XCTAssertEqual(mismatch.verifier.verifyCallCount, 0)
-
+        
         let oversized = try self.makeFixture(zipAssetSize: AppUpdater.maximumArchiveBytes + 1)
         defer { try? FileManager.default.removeItem(at: oversized.cacheRoot) }
         let oversizedRelease = try await self.availableRelease(from: oversized)
@@ -711,7 +807,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertTrue(oversized.network.downloadRequests.isEmpty)
         XCTAssertEqual(oversized.verifier.verifyCallCount, 0)
     }
-
+    
     func testChecksumResponseContentLengthMustMatchReleaseAssetSize() async throws {
         let fixture = try self.makeFixture(checksumExpectedLength: 999)
         defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
@@ -721,15 +817,15 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertEqual(fixture.updater.state, .failed(.sizeMismatch))
         XCTAssertTrue(fixture.network.downloadRequests.isEmpty)
     }
-
+    
     func testRedirectFinalURLsAreValidatedForReleaseListChecksumAndArchive() async throws {
         let evilURL = try XCTUnwrap(URL(string: "https://evil.example/payload"))
-
+        
         let releaseRedirect = try self.makeFixture(releasesFinalURL: evilURL)
         defer { try? FileManager.default.removeItem(at: releaseRedirect.cacheRoot) }
         await releaseRedirect.updater.checkForUpdatesNow()
         XCTAssertEqual(releaseRedirect.updater.state, .failed(.unsafeURL))
-
+        
         let checksumRedirect = try self.makeFixture(checksumFinalURL: evilURL)
         defer { try? FileManager.default.removeItem(at: checksumRedirect.cacheRoot) }
         let checksumRelease = try await self.availableRelease(from: checksumRedirect)
@@ -737,7 +833,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertFalse(checksumSuccess)
         XCTAssertEqual(checksumRedirect.updater.state, .failed(.unsafeURL))
         XCTAssertTrue(checksumRedirect.network.downloadRequests.isEmpty)
-
+        
         let archiveRedirect = try self.makeFixture(downloadFinalURL: evilURL)
         defer { try? FileManager.default.removeItem(at: archiveRedirect.cacheRoot) }
         let archiveRelease = try await self.availableRelease(from: archiveRedirect)
@@ -747,7 +843,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertEqual(archiveRedirect.verifier.verifyCallCount, 0)
         XCTAssertNil(archiveRedirect.updater.verifiedAppURL)
     }
-
+    
     func testInitialReleaseURLMustPassHTTPSAllowListWithoutNetworkCall() async throws {
         let network = FakeUpdateNetworkClient()
         let cacheRoot = FileManager.default.temporaryDirectory.appendingPathComponent("monilite-updater-tests-\(UUID().uuidString)", isDirectory: true)
@@ -763,7 +859,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertEqual(updater.state, .failed(.unsafeURL))
         XCTAssertTrue(network.dataRequests.isEmpty)
     }
-
+    
     func testInvalidSignatureAndUnexpectedSignatureKindNeverBecomeInstallable() async throws {
         let invalid = try self.makeFixture(verifierMode: .failure(.invalidSignature))
         defer { try? FileManager.default.removeItem(at: invalid.cacheRoot) }
@@ -772,7 +868,7 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertFalse(invalidSuccess)
         XCTAssertEqual(invalid.updater.state, .failed(.invalidSignature))
         XCTAssertNil(invalid.updater.verifiedAppURL)
-
+        
         let other = try self.makeFixture(verifierMode: .success(.other))
         defer { try? FileManager.default.removeItem(at: other.cacheRoot) }
         let otherRelease = try await self.availableRelease(from: other)
@@ -782,8 +878,8 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertNil(other.updater.verifiedAppURL)
         XCTAssertFalse(other.updater.revealVerifiedAppInFinder())
     }
-
-    func testAdHocSignatureIsManualOnlyAndNeverAutomatic() async throws {
+    
+    func testAdHocPackageWaitsForExplicitApproval() async throws {
         let fixture = try self.makeFixture(verifierMode: .success(.adHoc))
         defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
         let release = try await self.availableRelease(from: fixture)
@@ -793,29 +889,33 @@ final class AppUpdaterTests: XCTestCase {
             return XCTFail("Expected verified ad-hoc package, got \(fixture.updater.state)")
         }
         XCTAssertEqual(signature, .adHoc)
-        XCTAssertFalse(signature.isTrustedForAutomaticInstallation)
         XCTAssertTrue(signature.isAllowedForManualInstallation)
         XCTAssertTrue(fixture.updater.revealVerifiedAppInFinder())
         XCTAssertEqual(fixture.revealed.values, [appURL])
     }
-
+    
     func testNetworkAndResponseErrorsMapToExplicitFailedStates() async throws {
         let offline = try self.makeFixture(releasesError: URLError(.notConnectedToInternet))
         defer { try? FileManager.default.removeItem(at: offline.cacheRoot) }
         await offline.updater.checkForUpdatesNow()
         XCTAssertEqual(offline.updater.state, .failed(.network))
-
+        
+        let limited = try self.makeFixture(releasesStatus: 429)
+        defer { try? FileManager.default.removeItem(at: limited.cacheRoot) }
+        await limited.updater.checkForUpdatesNow()
+        XCTAssertEqual(limited.updater.state, .failed(.rateLimited))
+        
         let invalidStatus = try self.makeFixture(releasesStatus: 503)
         defer { try? FileManager.default.removeItem(at: invalidStatus.cacheRoot) }
         await invalidStatus.updater.checkForUpdatesNow()
         XCTAssertEqual(invalidStatus.updater.state, .failed(.invalidResponse))
-
+        
         let tooLarge = try self.makeFixture(releasesExpectedLength: AppUpdater.maximumReleaseListBytes + 1)
         defer { try? FileManager.default.removeItem(at: tooLarge.cacheRoot) }
         await tooLarge.updater.checkForUpdatesNow()
         XCTAssertEqual(tooLarge.updater.state, .failed(.responseTooLarge))
     }
-
+    
     private func availableRelease(from fixture: UpdaterFixture) async throws -> UpdateRelease {
         await fixture.updater.checkForUpdatesNow()
         guard case .available(let release) = fixture.updater.state else {
@@ -823,7 +923,7 @@ final class AppUpdaterTests: XCTestCase {
         }
         return release
     }
-
+    
     private func archiveExists(in directory: URL) -> Bool {
         guard let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil) else {
             return false
@@ -833,7 +933,7 @@ final class AppUpdaterTests: XCTestCase {
         }
         return false
     }
-
+    
     private static func phaseName(_ state: UpdateState) -> String {
         switch state {
         case .idle:
@@ -850,15 +950,21 @@ final class AppUpdaterTests: XCTestCase {
             return "verifying"
         case .verified:
             return "verified"
+        case .installing:
+            return "installing"
         case .failed:
             return "failed"
         }
     }
-
+    
     private func makeFixture(
         archiveData: Data? = nil,
         checksumData: Data? = nil,
         includeChecksumAsset: Bool = true,
+        includeSignature: Bool = true,
+        corruptSignature: Bool = false,
+        isPreview: Bool = false,
+        includesPreviews: Bool = false,
         zipAssetSize: Int64? = nil,
         checksumAssetSize: Int64? = nil,
         zipURLString: String? = nil,
@@ -881,9 +987,15 @@ final class AppUpdaterTests: XCTestCase {
         let checksum = checksumData ?? Data("\(SHA256Hasher.hexDigest(of: archive))  MoniLite.zip\n".utf8)
         let zipURL = try XCTUnwrap(URL(string: zipURLString ?? "https://github.com/DPCau/moni-lite/releases/download/v0.2.0/MoniLite.zip"))
         let checksumURL = try XCTUnwrap(URL(string: checksumURLString ?? "https://github.com/DPCau/moni-lite/releases/download/v0.2.0/SHA256SUMS"))
+        let signatureURL = try XCTUnwrap(URL(string: "https://github.com/DPCau/moni-lite/releases/download/v0.2.0/MoniLite.zip.sig"))
+        let privateKey = Curve25519.Signing.PrivateKey()
+        let digest = String(bytes: checksum.prefix(64), encoding: .utf8) ?? ""
+        let size = zipAssetSize ?? Int64(archive.count)
+        let payload = Data("monilite-update-v1\ncom.dpcau.monilite\nv0.2.0\n\(size)\n\(digest)\n".utf8)
+        let signature = try privateKey.signature(for: corruptSignature ? Data() : payload)
         let releasesURL = AppUpdater.defaultReleasesURL
         let version = try XCTUnwrap(currentVersion ?? SemanticVersion("0.1.0"))
-
+        
         var assets: [[String: Any]] = [[
             "name": "MoniLite.zip",
             "size": zipAssetSize ?? Int64(archive.count),
@@ -896,19 +1008,22 @@ final class AppUpdaterTests: XCTestCase {
                 "browser_download_url": checksumURL.absoluteString
             ])
         }
+        if includeSignature {
+            assets.append(["name": "MoniLite.zip.sig", "size": 64, "browser_download_url": signatureURL.absoluteString])
+        }
         let releaseJSON: [[String: Any]] = [[
             "tag_name": "v0.2.0",
             "name": "Moni Lite 0.2.0",
             "body": "Release notes",
             "draft": false,
-            "prerelease": false,
+            "prerelease": isPreview,
             "published_at": "2026-01-15T12:00:00Z",
             "created_at": "2026-01-15T11:00:00Z",
             "assets": assets
         ]]
         let encodedReleases = try JSONSerialization.data(withJSONObject: releaseJSON)
         let responseData = releasesData ?? encodedReleases
-
+        
         let network = FakeUpdateNetworkClient()
         network.dataHandler = { request, _ in
             if let releasesError {
@@ -921,6 +1036,9 @@ final class AppUpdaterTests: XCTestCase {
                     statusCode: releasesStatus,
                     expectedContentLength: releasesExpectedLength ?? Int64(responseData.count)
                 )
+            }
+            if includeSignature, request.url == signatureURL {
+                return UpdateHTTPResponse(data: signature, finalURL: signatureURL, statusCode: 200, expectedContentLength: 64)
             }
             if includeChecksumAsset, request.url == checksumURL {
                 return UpdateHTTPResponse(
@@ -941,25 +1059,30 @@ final class AppUpdaterTests: XCTestCase {
                 expectedContentLength: downloadExpectedLength ?? Int64(archive.count)
             )
         }
-
+        
         let cacheRoot = FileManager.default.temporaryDirectory
             .appendingPathComponent("monilite-updater-tests-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: cacheRoot, withIntermediateDirectories: true)
         let verifier = StubPackageVerifier(mode: verifierMode)
         let revealed = URLBox()
+        let installer = StubInstaller()
         let updater = AppUpdater(
             currentVersion: version,
-            currentVersionString: version.description,
+            includesPreviews: includesPreviews,
             releasesURL: releasesURL,
             cacheRoot: cacheRoot,
+            publicKey: privateKey.publicKey.rawRepresentation,
             networkClient: network,
             packageVerifier: verifier,
+            installer: installer,
             fileRevealer: { url in revealed.values.append(url) }
         )
         return UpdaterFixture(
             cacheRoot: cacheRoot,
             releasesURL: releasesURL,
             checksumURL: checksumURL,
+            signatureURL: signatureURL,
+            installer: installer,
             network: network,
             verifier: verifier,
             updater: updater,
@@ -978,10 +1101,23 @@ private struct UpdaterFixture {
     let cacheRoot: URL
     let releasesURL: URL
     let checksumURL: URL
+    let signatureURL: URL
+    let installer: StubInstaller
     let network: FakeUpdateNetworkClient
     let verifier: StubPackageVerifier
     let updater: AppUpdater
     let revealed: URLBox
+}
+
+private final class StubInstaller: UpdateInstalling {
+    var isAvailable = true
+    private(set) var starts = 0
+    
+    @MainActor
+    func start(_ item: UpdateDownload) async throws {
+        self.starts += 1
+        throw UpdateFailure.fileSystem
+    }
 }
 
 private final class URLBox {
@@ -993,14 +1129,14 @@ private final class FakeUpdateNetworkClient: UpdateNetworkClient {
     var downloadHandler: ((URLRequest, URL, Int64) async throws -> UpdateDownloadedFile)?
     private(set) var dataRequests: [(url: URL, maximumBytes: Int64)] = []
     private(set) var downloadRequests: [(url: URL, destination: URL, maximumBytes: Int64)] = []
-
+    
     func data(for request: URLRequest, maximumBytes: Int64) async throws -> UpdateHTTPResponse {
         guard let url = request.url else { throw StubError.unexpectedRequest }
         self.dataRequests.append((url: url, maximumBytes: maximumBytes))
         guard let handler = self.dataHandler else { throw StubError.unexpectedRequest }
         return try await handler(request, maximumBytes)
     }
-
+    
     func download(for request: URLRequest, to destination: URL, maximumBytes: Int64) async throws -> UpdateDownloadedFile {
         guard let url = request.url else { throw StubError.unexpectedDownload }
         self.downloadRequests.append((url: url, destination: destination, maximumBytes: maximumBytes))
@@ -1014,14 +1150,14 @@ private final class StubPackageVerifier: UpdatePackageVerifying {
         case success(CodeSignatureKind)
         case failure(BundleVerificationError)
     }
-
+    
     let mode: Mode
     private(set) var verifyCallCount = 0
-
+    
     init(mode: Mode) {
         self.mode = mode
     }
-
+    
     func verify(
         archiveURL: URL,
         destinationDirectory: URL,
@@ -1041,7 +1177,7 @@ private final class StubPackageVerifier: UpdatePackageVerifying {
 
 private struct StubSignatureVerifier: CodeSignatureVerifying {
     let kind: CodeSignatureKind
-
+    
     func verify(appURL: URL, expectedIdentifier: String) throws -> CodeSignatureInfo {
         CodeSignatureInfo(identifier: expectedIdentifier, kind: self.kind)
     }
@@ -1049,7 +1185,7 @@ private struct StubSignatureVerifier: CodeSignatureVerifying {
 
 private struct StubArchitectureReader: MachOArchitectureReading {
     let architectures: Set<String>
-
+    
     func architectures(of executableURL: URL) throws -> Set<String> {
         self.architectures
     }
@@ -1061,14 +1197,14 @@ private final class SequenceProcessRunner: ProcessRunning {
         let arguments: [String]
         let timeout: TimeInterval
     }
-
+    
     private var outputs: [ProcessOutput]
     private(set) var invocations: [Invocation] = []
-
+    
     init(outputs: [ProcessOutput]) {
         self.outputs = outputs
     }
-
+    
     func run(_ executable: URL, arguments: [String], timeout: TimeInterval) throws -> ProcessOutput {
         self.invocations.append(Invocation(executable: executable, arguments: arguments, timeout: timeout))
         guard !self.outputs.isEmpty else {
@@ -1088,15 +1224,15 @@ private struct TestZIPEntry {
     var uncompressedSizeOverride: UInt32?
     var localMethod: UInt16?
     var localFlags: UInt16?
-
+    
     static func file(_ path: String, data: Data, flags: UInt16 = 0) -> TestZIPEntry {
         TestZIPEntry(path: path, data: data, flags: flags)
     }
-
+    
     static func directory(_ path: String) -> TestZIPEntry {
         TestZIPEntry(path: path, unixMode: 0x41ED)
     }
-
+    
     static func symlink(_ path: String, target: String) -> TestZIPEntry {
         TestZIPEntry(path: path, data: Data(target.utf8), unixMode: 0xA1FF)
     }
@@ -1109,7 +1245,7 @@ private enum TestZIPBuilder {
             .file("MoniLite.app/Contents/Info.plist", data: Data("plist".utf8))
         ])
     }
-
+    
     static func archive(entries: [TestZIPEntry]) -> Data {
         struct CentralRecord {
             let name: Data
@@ -1118,7 +1254,7 @@ private enum TestZIPBuilder {
             let compressedSize: UInt32
             let uncompressedSize: UInt32
         }
-
+        
         var output = Data()
         var records: [CentralRecord] = []
         for entry in entries {
@@ -1147,7 +1283,7 @@ private enum TestZIPBuilder {
                 uncompressedSize: uncompressedSize
             ))
         }
-
+        
         let centralOffset = UInt32(output.count)
         for record in records {
             output.appendLE32(0x02014B50)
@@ -1193,7 +1329,7 @@ private enum TestBundleBuilder {
         let contentsURL = appURL.appendingPathComponent("Contents", isDirectory: true)
         let macOSURL = contentsURL.appendingPathComponent("MacOS", isDirectory: true)
         try FileManager.default.createDirectory(at: macOSURL, withIntermediateDirectories: true)
-
+        
         var info: [String: Any] = [
             "CFBundleIdentifier": bundleID,
             "CFBundleShortVersionString": version,
@@ -1220,7 +1356,7 @@ private extension Data {
         self.append(UInt8(truncatingIfNeeded: value))
         self.append(UInt8(truncatingIfNeeded: value >> 8))
     }
-
+    
     mutating func appendLE32(_ value: UInt32) {
         self.append(UInt8(truncatingIfNeeded: value))
         self.append(UInt8(truncatingIfNeeded: value >> 8))

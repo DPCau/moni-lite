@@ -84,6 +84,7 @@ class ApplicationSettings: NSStackView {
         self.translatesAutoresizingMaskIntoConstraints = false
         
         let scrollView = ScrollableStackView(orientation: .vertical)
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.stackView.edgeInsets = NSEdgeInsets(
             top: 0,
             left: Constants.Settings.margin,
@@ -214,7 +215,13 @@ class ApplicationSettings: NSStackView {
             scrollView.stackView.addArrangedSubview(self.fanHelperView!)
         }
         
-        self.addArrangedSubview(scrollView)
+        self.addSubview(scrollView)
+        NSLayoutConstraint.activate([
+            scrollView.leadingAnchor.constraint(equalTo: self.leadingAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: self.trailingAnchor),
+            scrollView.topAnchor.constraint(equalTo: self.topAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: self.bottomAnchor)
+        ])
         
         let CPUeButton = self.buttonView(#selector(self.toggleCPUeStressTest), text: localizedString("Run"))
         let CPUpButton = self.buttonView(#selector(self.toggleCPUpStressTest), text: localizedString("Run"))
@@ -276,21 +283,24 @@ class ApplicationSettings: NSStackView {
     private func informationView() -> NSView {
         let view = NSStackView()
         view.translatesAutoresizingMaskIntoConstraints = false
-        view.heightAnchor.constraint(greaterThanOrEqualToConstant: 220).isActive = true
         view.widthAnchor.constraint(equalToConstant: Constants.Settings.width - (Constants.Settings.margin * 2)).isActive = true
         view.orientation = .vertical
         view.distribution = .fill
         view.alignment = .centerX
-        view.spacing = 0
+        view.spacing = 8
         
         let container: NSGridView = NSGridView()
-        container.heightAnchor.constraint(equalToConstant: 180).isActive = true
-        container.rowSpacing = 0
+        container.translatesAutoresizingMaskIntoConstraints = false
+        container.rowSpacing = 2
         container.yPlacement = .center
         container.xPlacement = .center
         
         let iconImage = NSImage(named: NSImage.Name("MoniLite")) ?? NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
         let iconView: NSImageView = NSImageView(image: iconImage)
+        iconView.translatesAutoresizingMaskIntoConstraints = false
+        iconView.imageScaling = .scaleProportionallyUpOrDown
+        iconView.widthAnchor.constraint(equalToConstant: 64).isActive = true
+        iconView.heightAnchor.constraint(equalToConstant: 64).isActive = true
         
         let statsName: NSTextField = TextView(frame: NSRect(x: 0, y: 0, width: view.frame.width, height: 22))
         statsName.alignment = .center
@@ -316,7 +326,7 @@ class ApplicationSettings: NSStackView {
         container.row(at: 2).height = 20
         
         view.addArrangedSubview(container)
-        view.addArrangedSubview(AppUpdaterView(updater: AppUpdater()))
+        view.addArrangedSubview(AppUpdaterView(updater: AppUpdater.shared))
         
         return view
     }

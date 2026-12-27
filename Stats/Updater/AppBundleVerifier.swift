@@ -11,18 +11,11 @@ enum CodeSignatureKind: Equatable {
     case developerID(teamIdentifier: String?)
     case adHoc
     case other
-
+    
     var isAdHoc: Bool {
         self == .adHoc
     }
-
-    var isTrustedForAutomaticInstallation: Bool {
-        if case .developerID(let teamIdentifier) = self, let teamIdentifier, !teamIdentifier.isEmpty {
-            return true
-        }
-        return false
-    }
-
+    
     var isAllowedForManualInstallation: Bool {
         switch self {
         case .developerID, .adHoc:
@@ -68,19 +61,20 @@ struct VerifiedAppBundle: Equatable {
 
 struct AppBundleVerifier {
     static let expectedBundleIdentifier = "com.dpcau.monilite"
-
+    static let expectedExecutableName = "MoniLite"
+    
     let fileManager: FileManager
     let currentSystemVersion: OperatingSystemVersion
     let currentArchitecture: String
     let signatureVerifier: CodeSignatureVerifying
     let architectureReader: MachOArchitectureReading
-
+    
     init(
         fileManager: FileManager = .default,
         currentSystemVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion,
         currentArchitecture: String = Self.runningArchitecture,
         signatureVerifier: CodeSignatureVerifying = SystemCodeSignatureVerifier(),
-        architectureReader: MachOArchitectureReading = LipoArchitectureReader()
+        architectureReader: MachOArchitectureReading = BundleArchitectureReader()
     ) {
         self.fileManager = fileManager
         self.currentSystemVersion = currentSystemVersion
@@ -88,7 +82,7 @@ struct AppBundleVerifier {
         self.signatureVerifier = signatureVerifier
         self.architectureReader = architectureReader
     }
-
+    
     static var runningArchitecture: String {
         #if arch(arm64)
         return "arm64"
@@ -98,8 +92,12 @@ struct AppBundleVerifier {
         return "unknown"
         #endif
     }
-
+    
     func verify(extractedRoot: URL, expectedVersion: SemanticVersion) throws -> VerifiedAppBundle {
+        let extractionValues = try? extractedRoot.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard extractionValues?.isDirectory == true, extractionValues?.isSymbolicLink != true else {
+            throw BundleVerificationError.unsafeExtractionLayout
+        }
         let children = try self.fileManager.contentsOfDirectory(
             at: extractedRoot,
             includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey],
@@ -109,19 +107,19 @@ struct AppBundleVerifier {
             throw BundleVerificationError.unsafeExtractionLayout
         }
         let appURL = children[0]
-        let rootValues = try appURL.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-        guard rootValues.isDirectory == true, rootValues.isSymbolicLink != true else {
+        let appValues = try appURL.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard appValues.isDirectory == true, appValues.isSymbolicLink != true else {
             throw BundleVerificationError.unsafeExtractionLayout
         }
         try self.validateTree(at: appURL)
-
+        
         let contentsURL = appURL.appendingPathComponent("Contents", isDirectory: true)
         let macOSURL = contentsURL.appendingPathComponent("MacOS", isDirectory: true)
         let infoURL = contentsURL.appendingPathComponent("Info.plist")
         guard try self.isPlainDirectory(contentsURL), try self.isPlainDirectory(macOSURL), try self.isPlainFile(infoURL) else {
             throw BundleVerificationError.unsafeExtractionLayout
         }
-
+        
         guard let infoData = try? Data(contentsOf: infoURL),
               let info = try? PropertyListSerialization.propertyList(from: infoData, format: nil) as? [String: Any] else {
             throw BundleVerificationError.invalidInfoPlist
@@ -132,7 +130,9 @@ struct AppBundleVerifier {
         }
         guard let versionString = info["CFBundleShortVersionString"] as? String,
               let bundleVersion = SemanticVersion(versionString),
-              bundleVersion == expectedVersion else {
+              versionString == bundleVersion.description,
+              bundleVersion == expectedVersion,
+              versionString == expectedVersion.description else {
             throw BundleVerificationError.invalidBundleVersion
         }
         guard let minimumString = info["LSMinimumSystemVersion"] as? String,
@@ -143,14 +143,14 @@ struct AppBundleVerifier {
             throw BundleVerificationError.minimumSystemTooHigh
         }
         guard let executableName = info["CFBundleExecutable"] as? String,
-              Self.isSafeSinglePathComponent(executableName) else {
+              executableName == Self.expectedExecutableName else {
             throw BundleVerificationError.invalidExecutable
         }
         let executableURL = macOSURL.appendingPathComponent(executableName)
         guard try self.isPlainFile(executableURL) else {
             throw BundleVerificationError.invalidExecutable
         }
-
+        
         let architectures = try self.architectureReader.architectures(of: executableURL)
         guard !self.currentArchitecture.isEmpty,
               architectures.contains(self.currentArchitecture) else {
@@ -167,29 +167,76 @@ struct AppBundleVerifier {
             minimumSystemVersion: minimumString
         )
     }
-
+    
     private func validateTree(at appURL: URL) throws {
         let keys: [URLResourceKey] = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey]
+        let keySet = Set(keys)
+        var enumerationFailed = false
         guard let enumerator = self.fileManager.enumerator(
             at: appURL,
             includingPropertiesForKeys: keys,
             options: [],
-            errorHandler: { _, _ in true }
+            errorHandler: { _, _ in
+                enumerationFailed = true
+                return false
+            }
         ) else {
             throw BundleVerificationError.unsafeExtractionLayout
         }
+        
+        var symlinkPaths: Set<String> = []
+        var itemURLs: [URL] = []
         for case let itemURL as URL in enumerator {
-            let values = try itemURL.resourceValues(forKeys: Set(keys))
+            itemURLs.append(itemURL)
+            let values: URLResourceValues
+            do {
+                values = try itemURL.resourceValues(forKeys: keySet)
+            } catch {
+                throw BundleVerificationError.unsafeExtractionLayout
+            }
+            let relativePath = try self.relativePath(of: itemURL, under: appURL)
             if values.isSymbolicLink == true {
-                let target = try self.fileManager.destinationOfSymbolicLink(atPath: itemURL.path)
-                try self.validateSymlink(target: target, linkURL: itemURL, rootURL: appURL)
+                let target: String
+                do {
+                    target = try self.fileManager.destinationOfSymbolicLink(atPath: itemURL.path)
+                } catch {
+                    throw BundleVerificationError.unsafeSymlink(itemURL.lastPathComponent)
+                }
+                try self.validateSymlink(
+                    target: target,
+                    linkURL: itemURL,
+                    relativePath: relativePath,
+                    rootURL: appURL
+                )
+                symlinkPaths.insert(self.normalizedPathKey(relativePath))
             } else if values.isDirectory != true && values.isRegularFile != true {
                 throw BundleVerificationError.unsafeExtractionLayout
             }
         }
+        guard !enumerationFailed else {
+            throw BundleVerificationError.unsafeExtractionLayout
+        }
+        
+        // Framework symlinks are valid, but no extracted item may have a symlink parent.
+        for itemURL in itemURLs {
+            let relativePath = try self.relativePath(of: itemURL, under: appURL)
+            let components = relativePath.split(separator: "/").map(String.init)
+            var prefixParts: [String] = []
+            for component in components.dropLast() {
+                prefixParts.append(component)
+                if symlinkPaths.contains(self.normalizedPathKey(prefixParts.joined(separator: "/"))) {
+                    throw BundleVerificationError.unsafeSymlink(component)
+                }
+            }
+        }
     }
-
-    private func validateSymlink(target: String, linkURL: URL, rootURL: URL) throws {
+    
+    private func validateSymlink(
+        target: String,
+        linkURL: URL,
+        relativePath: String,
+        rootURL: URL
+    ) throws {
         guard !target.isEmpty,
               !target.hasPrefix("/"),
               !target.contains("\\"),
@@ -197,36 +244,20 @@ struct AppBundleVerifier {
               !target.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F }) else {
             throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
         }
+        let targetParts = target.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        guard !targetParts.isEmpty,
+              targetParts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
+            throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
+        }
+        let linkComponents = relativePath.split(separator: "/").map(String.init)
+        guard !linkComponents.isEmpty else {
+            throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
+        }
+        let resolvedParts = Array(linkComponents.dropLast()) + targetParts
+        let resolved = rootURL.appendingPathComponent(resolvedParts.joined(separator: "/")).standardizedFileURL
+        let linkPath = rootURL.appendingPathComponent(relativePath).standardizedFileURL.path
         let rootPrefix = rootURL.standardizedFileURL.path + "/"
-        guard linkURL.standardizedFileURL.path.hasPrefix(rootPrefix) else {
-            throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
-        }
-        let relativePath = String(linkURL.standardizedFileURL.path.dropFirst(rootPrefix.count))
-        var parts = relativePath.split(separator: "/").map(String.init)
-        guard !parts.isEmpty else {
-            throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
-        }
-        parts.removeLast()
-
-        for component in target.split(separator: "/", omittingEmptySubsequences: false) {
-            let value = String(component)
-            if value.isEmpty {
-                throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
-            }
-            if value == "." {
-                continue
-            }
-            if value == ".." {
-                guard !parts.isEmpty else {
-                    throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
-                }
-                parts.removeLast()
-            } else {
-                parts.append(value)
-            }
-        }
-        let resolved = rootURL.appendingPathComponent(parts.joined(separator: "/")).standardizedFileURL
-        guard resolved.path == rootURL.standardizedFileURL.path || resolved.path.hasPrefix(rootPrefix) else {
+        guard resolved.path != linkPath, resolved.path.hasPrefix(rootPrefix) else {
             throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
         }
         let realRoot = rootURL.resolvingSymlinksInPath().path
@@ -238,25 +269,29 @@ struct AppBundleVerifier {
             throw BundleVerificationError.unsafeSymlink(linkURL.lastPathComponent)
         }
     }
-
+    
+    private func normalizedPathKey(_ path: String) -> String {
+        path.precomposedStringWithCanonicalMapping.lowercased()
+    }
+    
+    private func relativePath(of url: URL, under rootURL: URL) throws -> String {
+        let rootPath = rootURL.standardizedFileURL.path
+        let itemPath = url.standardizedFileURL.path
+        let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
+        guard itemPath.hasPrefix(prefix), itemPath.count > prefix.count else {
+            throw BundleVerificationError.unsafeExtractionLayout
+        }
+        return String(itemPath.dropFirst(prefix.count))
+    }
+    
     private func isPlainDirectory(_ url: URL) throws -> Bool {
         let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         return values.isDirectory == true && values.isSymbolicLink != true
     }
-
+    
     private func isPlainFile(_ url: URL) throws -> Bool {
         let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
         return values.isRegularFile == true && values.isSymbolicLink != true
-    }
-
-    private static func isSafeSinglePathComponent(_ value: String) -> Bool {
-        !value.isEmpty &&
-            value != "." &&
-            value != ".." &&
-            !value.contains("/") &&
-            !value.contains("\\") &&
-            !value.contains(":") &&
-            !value.unicodeScalars.contains(where: { $0.value < 0x20 || $0.value == 0x7F })
     }
 }
 
@@ -264,7 +299,7 @@ struct SystemVersionNumber: Comparable {
     let major: Int
     let minor: Int
     let patch: Int
-
+    
     init?(_ raw: String) {
         let parts = raw.trimmingCharacters(in: .whitespacesAndNewlines)
             .split(separator: ".", omittingEmptySubsequences: false)
@@ -279,13 +314,13 @@ struct SystemVersionNumber: Comparable {
         self.patch = parts.count > 2 ? Int(parts[2]) ?? -1 : 0
         guard self.minor >= 0, self.patch >= 0 else { return nil }
     }
-
+    
     init(_ version: OperatingSystemVersion) {
         self.major = version.majorVersion
         self.minor = version.minorVersion
         self.patch = version.patchVersion
     }
-
+    
     static func < (lhs: SystemVersionNumber, rhs: SystemVersionNumber) -> Bool {
         if lhs.major != rhs.major { return lhs.major < rhs.major }
         if lhs.minor != rhs.minor { return lhs.minor < rhs.minor }
@@ -295,11 +330,11 @@ struct SystemVersionNumber: Comparable {
 
 struct SystemCodeSignatureVerifier: CodeSignatureVerifying {
     let processRunner: ProcessRunning
-
+    
     init(processRunner: ProcessRunning = SystemProcessRunner()) {
         self.processRunner = processRunner
     }
-
+    
     func verify(appURL: URL, expectedIdentifier: String) throws -> CodeSignatureInfo {
         let codesign = URL(fileURLWithPath: "/usr/bin/codesign")
         let verification: ProcessOutput
@@ -357,33 +392,35 @@ struct SystemCodeSignatureVerifier: CodeSignatureVerifying {
     }
 }
 
-struct LipoArchitectureReader: MachOArchitectureReading {
-    let processRunner: ProcessRunning
-
-    init(processRunner: ProcessRunning = SystemProcessRunner()) {
-        self.processRunner = processRunner
-    }
-
+struct BundleArchitectureReader: MachOArchitectureReading {
     func architectures(of executableURL: URL) throws -> Set<String> {
-        let result: ProcessOutput
-        do {
-            result = try self.processRunner.run(
-                URL(fileURLWithPath: "/usr/bin/lipo"),
-                arguments: ["-archs", executableURL.path],
-                timeout: 15
-            )
-        } catch {
+        let bundleURL = executableURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        guard bundleURL.pathExtension.caseInsensitiveCompare("app") == .orderedSame,
+              let bundle = Bundle(url: bundleURL),
+              let bundleExecutableURL = bundle.executableURL,
+              bundleExecutableURL.standardizedFileURL == executableURL.standardizedFileURL,
+              let rawArchitectures = bundle.executableArchitectures else {
             throw BundleVerificationError.unsupportedArchitecture
         }
-        guard result.status == 0 else {
-            throw BundleVerificationError.unsupportedArchitecture
-        }
-        let architectures = Set(
-            result.combinedText
-                .split(whereSeparator: \.isWhitespace)
-                .map(String.init)
-                .filter { !$0.isEmpty }
-        )
+        let architectures = Set(rawArchitectures.compactMap { number -> String? in
+            switch number.uint32Value {
+            case 0x0100_000c:
+                return "arm64"
+            case 0x0100_0007:
+                return "x86_64"
+            case 0x0200_000c:
+                return "arm64_32"
+            case 0x0000_0007:
+                return "i386"
+            case 0x0000_000c:
+                return "arm"
+            default:
+                return nil
+            }
+        })
         guard !architectures.isEmpty else {
             throw BundleVerificationError.unsupportedArchitecture
         }
@@ -397,17 +434,35 @@ protocol UpdateArchiveExtracting {
 
 struct DittoArchiveExtractor: UpdateArchiveExtracting {
     let processRunner: ProcessRunning
-
+    
     init(processRunner: ProcessRunning = SystemProcessRunner()) {
         self.processRunner = processRunner
     }
-
+    
     func extract(archiveURL: URL, to destinationDirectory: URL) throws {
         let fileManager = FileManager.default
+        var createdDestination = false
         if fileManager.fileExists(atPath: destinationDirectory.path) {
-            try fileManager.removeItem(at: destinationDirectory)
+            let values = try? destinationDirectory.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard values?.isDirectory == true,
+                  values?.isSymbolicLink != true,
+                  let contents = try? fileManager.contentsOfDirectory(
+                      at: destinationDirectory,
+                      includingPropertiesForKeys: nil,
+                      options: []
+                  ),
+                  contents.isEmpty else {
+                throw BundleVerificationError.unsafeExtractionLayout
+            }
+        } else {
+            do {
+                try fileManager.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
+                createdDestination = true
+            } catch {
+                throw BundleVerificationError.unsafeExtractionLayout
+            }
         }
-        try fileManager.createDirectory(at: destinationDirectory, withIntermediateDirectories: true)
+        
         let result: ProcessOutput
         do {
             result = try self.processRunner.run(
@@ -416,9 +471,15 @@ struct DittoArchiveExtractor: UpdateArchiveExtracting {
                 timeout: 120
             )
         } catch {
+            if createdDestination {
+                try? fileManager.removeItem(at: destinationDirectory)
+            }
             throw BundleVerificationError.unsafeExtractionLayout
         }
         guard result.status == 0 else {
+            if createdDestination {
+                try? fileManager.removeItem(at: destinationDirectory)
+            }
             throw BundleVerificationError.unsafeExtractionLayout
         }
     }
@@ -438,11 +499,11 @@ protocol UpdatePackageVerifying {
     ) async throws -> VerifiedPackage
 }
 
-final class UpdatePackageVerifier: UpdatePackageVerifying {
+final class UpdatePackageVerifier: UpdatePackageVerifying, @unchecked Sendable {
     private let fileManager: FileManager
     private let extractor: UpdateArchiveExtracting
     private let bundleVerifier: AppBundleVerifier
-
+    
     init(
         fileManager: FileManager = .default,
         extractor: UpdateArchiveExtracting = DittoArchiveExtractor(),
@@ -452,7 +513,7 @@ final class UpdatePackageVerifier: UpdatePackageVerifying {
         self.extractor = extractor
         self.bundleVerifier = bundleVerifier
     }
-
+    
     func verify(
         archiveURL: URL,
         destinationDirectory: URL,
@@ -465,11 +526,20 @@ final class UpdatePackageVerifier: UpdatePackageVerifying {
                     guard report.topLevelEntries == Set(["MoniLite.app"]) else {
                         throw BundleVerificationError.unsafeExtractionLayout
                     }
-                    let extractedRoot = destinationDirectory.appendingPathComponent("Extracted", isDirectory: true)
-                    if self.fileManager.fileExists(atPath: extractedRoot.path) {
-                        try self.fileManager.removeItem(at: extractedRoot)
+                    try self.prepareDestinationDirectory(destinationDirectory)
+                    let extractedRoot = destinationDirectory.appendingPathComponent(
+                        "Extracted-\(UUID().uuidString)",
+                        isDirectory: true
+                    )
+                    do {
+                        try self.fileManager.createDirectory(
+                            at: extractedRoot,
+                            withIntermediateDirectories: false,
+                            attributes: [.posixPermissions: 0o700]
+                        )
+                    } catch {
+                        throw BundleVerificationError.unsafeExtractionLayout
                     }
-                    try self.fileManager.createDirectory(at: extractedRoot, withIntermediateDirectories: true)
                     do {
                         try self.extractor.extract(archiveURL: archiveURL, to: extractedRoot)
                         let result = try self.bundleVerifier.verify(
@@ -489,6 +559,25 @@ final class UpdatePackageVerifier: UpdatePackageVerifying {
                     continuation.resume(throwing: error)
                 }
             }
+        }
+    }
+    
+    private func prepareDestinationDirectory(_ url: URL) throws {
+        if self.fileManager.fileExists(atPath: url.path) {
+            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+            guard values?.isDirectory == true, values?.isSymbolicLink != true else {
+                throw BundleVerificationError.unsafeExtractionLayout
+            }
+            return
+        }
+        do {
+            try self.fileManager.createDirectory(
+                at: url,
+                withIntermediateDirectories: true,
+                attributes: [.posixPermissions: 0o700]
+            )
+        } catch {
+            throw BundleVerificationError.unsafeExtractionLayout
         }
     }
 }

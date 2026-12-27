@@ -32,7 +32,7 @@ struct ZipArchiveInspector {
     static let maximumEntries = 100_000
     static let maximumCentralDirectoryBytes = 64 * 1024 * 1024
     static let maximumExpandedBytes: UInt64 = 2 * 1024 * 1024 * 1024
-
+    
     struct Entry {
         let path: String
         let components: [String]
@@ -44,7 +44,7 @@ struct ZipArchiveInspector {
         let localHeaderOffset: UInt64
         let rawName: Data
     }
-
+    
     static func inspect(fileURL: URL) throws -> ZipArchiveReport {
         let values = try fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
         guard values.isRegularFile == true, values.isSymbolicLink != true else {
@@ -53,7 +53,7 @@ struct ZipArchiveInspector {
         let data = try Data(contentsOf: fileURL, options: .mappedIfSafe)
         return try self.inspect(data: data)
     }
-
+    
     static func inspect(data: Data) throws -> ZipArchiveReport {
         guard !data.isEmpty else { throw ZipSafetyError.emptyArchive }
         guard let eocdOffset = self.findEndOfCentralDirectory(in: data) else {
@@ -81,14 +81,16 @@ struct ZipArchiveInspector {
               UInt64(centralOffset) + UInt64(centralSize) <= UInt64(eocdOffset) else {
             throw ZipSafetyError.corruptArchive
         }
-
+        
         var cursor = Int(centralOffset)
         let centralEnd = cursor + Int(centralSize)
         var topLevelEntries: Set<String> = []
         var seenPaths: Set<String> = []
+        var symlinkPaths: Set<String> = []
+        var entries: [Entry] = []
         var symlinkCount = 0
         var totalExpanded: UInt64 = 0
-
+        
         for _ in 0..<Int(totalEntries) {
             guard cursor + 46 <= centralEnd,
                   self.uint32(data, cursor) == 0x02014B50,
@@ -120,9 +122,9 @@ struct ZipArchiveInspector {
             guard compressedSize != 0xFFFFFFFF, uncompressedSize != 0xFFFFFFFF, localHeaderOffset != 0xFFFFFFFF else {
                 throw ZipSafetyError.unsupportedZIP64
             }
-
+            
             let nameStart = cursor + 46
-            let rawName = data.subdata(in: nameStart..<(nameStart + Int(nameLength)))
+            let rawName = self.subdata(data, range: nameStart..<(nameStart + Int(nameLength)))
             guard let path = String(data: rawName, encoding: .utf8) else {
                 throw ZipSafetyError.corruptArchive
             }
@@ -136,20 +138,23 @@ struct ZipArchiveInspector {
             if isSymlink {
                 symlinkCount += 1
             }
-
+            
             let expanded = UInt64(uncompressedSize)
             guard expanded <= self.maximumExpandedBytes - totalExpanded else {
                 throw ZipSafetyError.expandedSizeTooLarge
             }
             totalExpanded += expanded
-
-            let normalized = path.lowercased()
+            
+            let normalized = self.normalizedPathKey(components)
             guard !seenPaths.contains(normalized) else {
                 throw ZipSafetyError.duplicateEntry(path)
             }
             seenPaths.insert(normalized)
+            if isSymlink {
+                symlinkPaths.insert(normalized)
+            }
             topLevelEntries.insert(components[0])
-
+            
             let entry = Entry(
                 path: path,
                 components: components,
@@ -176,19 +181,21 @@ struct ZipArchiveInspector {
                     centralOffset: UInt64(centralOffset)
                 )
             }
-
+            entries.append(entry)
+            
             cursor += recordLength
         }
         guard cursor == centralEnd else {
             throw ZipSafetyError.corruptArchive
         }
+        try self.validateNoSymlinkParents(entries: entries, symlinkPaths: symlinkPaths)
         return ZipArchiveReport(
             entryCount: Int(totalEntries),
             topLevelEntries: topLevelEntries,
             symlinkCount: symlinkCount
         )
     }
-
+    
     static func validateEntryPath(_ path: String) throws -> [String] {
         guard !path.isEmpty,
               !path.hasPrefix("/"),
@@ -208,9 +215,35 @@ struct ZipArchiveInspector {
         }
         return parts
     }
-
+    
+    private static func validateNoSymlinkParents(entries: [Entry], symlinkPaths: Set<String>) throws {
+        for entry in entries {
+            var prefixParts: [String] = []
+            for component in entry.components.dropLast() {
+                prefixParts.append(component)
+                if symlinkPaths.contains(self.normalizedPathKey(prefixParts)) {
+                    throw ZipSafetyError.unsafeEntryPath(entry.path)
+                }
+            }
+        }
+    }
+    
+    private static func normalizedPathKey(_ components: [String]) -> String {
+        components
+            .map { $0.precomposedStringWithCanonicalMapping }
+            .joined(separator: "/")
+            .lowercased()
+    }
+    
+    private static func subdata(_ data: Data, range: Range<Int>) -> Data {
+        let start = data.startIndex + range.lowerBound
+        let end = data.startIndex + range.upperBound
+        return Data(data[start..<end])
+    }
+    
     private static func validateLocalHeader(data: Data, entry: Entry, centralOffset: UInt64) throws {
-        guard entry.localHeaderOffset <= UInt64(data.count - 30),
+        guard data.count >= 30,
+              entry.localHeaderOffset <= UInt64(data.count - 30),
               let offset = Int(exactly: entry.localHeaderOffset),
               self.uint32(data, offset) == 0x04034B50,
               let localFlags = self.uint16(data, offset + 6),
@@ -231,7 +264,7 @@ struct ZipArchiveInspector {
         guard nameEnd <= data.count, dataStart <= data.count else {
             throw ZipSafetyError.corruptArchive
         }
-        guard data.subdata(in: nameStart..<nameEnd) == entry.rawName else {
+        guard self.subdata(data, range: nameStart..<nameEnd) == entry.rawName else {
             throw ZipSafetyError.corruptArchive
         }
         guard entry.compressedSize <= UInt64(centralOffset),
@@ -240,18 +273,25 @@ struct ZipArchiveInspector {
             throw ZipSafetyError.corruptArchive
         }
     }
-
+    
     private static func validateStoredSymlink(data: Data, entry: Entry, centralOffset: UInt64) throws {
-        let offset = Int(entry.localHeaderOffset)
-        guard let localNameLength = self.uint16(data, offset + 26),
+        guard data.count >= 30,
+              let offset = Int(exactly: entry.localHeaderOffset),
+              offset <= data.count - 30,
+              let localNameLength = self.uint16(data, offset + 26),
               let localExtraLength = self.uint16(data, offset + 28) else {
             throw ZipSafetyError.corruptArchive
         }
         let dataStart = offset + 30 + Int(localNameLength) + Int(localExtraLength)
-        let dataEnd = dataStart + Int(entry.compressedSize)
-        guard UInt64(dataEnd) <= centralOffset,
-              dataEnd <= data.count,
-              let target = String(data: data.subdata(in: dataStart..<dataEnd), encoding: .utf8) else {
+        guard dataStart <= data.count,
+              UInt64(dataStart) <= centralOffset,
+              entry.compressedSize <= UInt64(data.count - dataStart),
+              entry.compressedSize <= centralOffset - UInt64(dataStart),
+              let compressedSize = Int(exactly: entry.compressedSize) else {
+            throw ZipSafetyError.corruptArchive
+        }
+        let dataEnd = dataStart + compressedSize
+        guard let target = String(data: self.subdata(data, range: dataStart..<dataEnd), encoding: .utf8) else {
             throw ZipSafetyError.symlinkTargetEscapes(entry.path)
         }
         try self.validateSymlinkTarget(
@@ -260,7 +300,7 @@ struct ZipArchiveInspector {
             linkComponents: entry.components
         )
     }
-
+    
     private static func validateSymlinkTarget(
         _ target: String,
         entryPath: String,
@@ -274,32 +314,22 @@ struct ZipArchiveInspector {
             throw ZipSafetyError.symlinkTargetEscapes(entryPath)
         }
         let targetParts = target.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-        guard !targetParts.isEmpty, targetParts.allSatisfy({ !$0.isEmpty }) else {
+        guard !targetParts.isEmpty,
+              targetParts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
             throw ZipSafetyError.symlinkTargetEscapes(entryPath)
         }
-        var resolved = Array(linkComponents.dropLast())
-        for part in targetParts {
-            if part == "." {
-                continue
-            }
-            if part == ".." {
-                guard resolved.count > 1 else {
-                    throw ZipSafetyError.symlinkTargetEscapes(entryPath)
-                }
-                resolved.removeLast()
-            } else {
-                resolved.append(part)
-            }
-        }
-        guard resolved.first == "MoniLite.app" else {
+        let resolved = Array(linkComponents.dropLast()) + targetParts
+        let resolvedPath = self.normalizedPathKey(resolved)
+        let linkPath = self.normalizedPathKey(linkComponents)
+        guard resolved.first == "MoniLite.app", resolvedPath != linkPath else {
             throw ZipSafetyError.symlinkTargetEscapes(entryPath)
         }
     }
-
+    
     private static func isUnsafeControl(_ scalar: Unicode.Scalar) -> Bool {
         scalar.value < 0x20 || scalar.value == 0x7F
     }
-
+    
     private static func findEndOfCentralDirectory(in data: Data) -> Int? {
         guard data.count >= 22 else { return nil }
         let lowest = max(0, data.count - 22 - 0xFFFF)
@@ -314,13 +344,13 @@ struct ZipArchiveInspector {
         }
         return nil
     }
-
+    
     private static func uint16(_ data: Data, _ offset: Int) -> UInt16? {
         guard offset >= 0, offset + 2 <= data.count else { return nil }
         return UInt16(data[data.startIndex + offset]) |
             (UInt16(data[data.startIndex + offset + 1]) << 8)
     }
-
+    
     private static func uint32(_ data: Data, _ offset: Int) -> UInt32? {
         guard offset >= 0, offset + 4 <= data.count else { return nil }
         return UInt32(data[data.startIndex + offset]) |
