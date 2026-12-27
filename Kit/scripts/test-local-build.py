@@ -93,7 +93,8 @@ def make_fixture(dest: Path, work: Path) -> Path:
         shutil.copy2(dylib, version / name)
         plist(version / "Resources/Info.plist", {
             "CFBundleIdentifier": f"{BUNDLE_ID}.{name}", "CFBundleExecutable": name, "CFBundleName": name,
-            "CFBundlePackageType": "FMWK", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1"})
+            "CFBundlePackageType": "FMWK", "CFBundleShortVersionString": "1.0", "CFBundleVersion": "1",
+            **({"TeamId": "$(DEVELOPMENT_TEAM)"} if name == "CPU" else {})})
         if name == "Kit":
             (version / "Libraries").mkdir()
             shutil.copy2(dylib, version / "Libraries/libNested.dylib")
@@ -164,6 +165,9 @@ class LocalPackageTests(unittest.TestCase):
         self.assertEqual(info.get("CFBundleVersion"), APP_BUILD)
         self.assertNotIn("SMPrivilegedExecutables", info)
         self.assertEqual(info.get("TeamId"), "")
+        for name in FRAMEWORKS:
+            framework_info = plist(packaged / "Contents/Frameworks" / f"{name}.framework/Versions/Current/Resources/Info.plist")
+            self.assertIn(framework_info.get("TeamId"), (None, ""), name)
         for rel in ("Contents/PlugIns", "Contents/Library/LaunchServices", "Contents/Library/LaunchDaemons"):
             self.assertFalse((packaged / rel).exists() or (packaged / rel).is_symlink(), rel)
 

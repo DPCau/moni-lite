@@ -191,11 +191,17 @@ def strip_components(app: Path) -> None:
                 pass
     info_path = app / "Contents" / "Info.plist"
     require(not info_path.is_symlink() and info_path.is_file(), "app Contents/Info.plist is not a regular file")
-    info = read_plist(info_path)
-    info.pop("SMPrivilegedExecutables", None)
-    if info.get("TeamId") not in (None, ""):
-        info["TeamId"] = ""
-    write_plist(info_path, info)
+    for path in walk(app):
+        if path.name != "Info.plist":
+            continue
+        relative = path.relative_to(app)
+        require(not path.is_symlink() and path.is_file(), f"Info.plist is not a regular file: {relative}")
+        info = read_plist(path)
+        if path == info_path:
+            info.pop("SMPrivilegedExecutables", None)
+        if info.get("TeamId") not in (None, ""):
+            info["TeamId"] = ""
+        write_plist(path, info)
 
 
 def verify_layout(app: Path) -> None:
