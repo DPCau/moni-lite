@@ -11,11 +11,11 @@
 
 <p align="center"><a href="README.en.md">English</a></p>
 
-> **v0.1.0 首发预览**
+> **Moni Lite 预览版 · macOS 12+**
 >
-> [发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) · [MoniLite.zip](https://github.com/DPCau/moni-lite/releases/download/v0.1.0/MoniLite.zip) · [SHA256SUMS](https://github.com/DPCau/moni-lite/releases/download/v0.1.0/SHA256SUMS)
+> [Releases 列表](https://github.com/DPCau/moni-lite/releases) · [源码仓库](https://github.com/DPCau/moni-lite) · [问题反馈](https://github.com/DPCau/moni-lite/issues)
 >
-> 此版本使用 ad-hoc 签名，未经 Apple 公证。架构和测试范围见发布说明。
+> v0.2.0 起支持[应用内更新](#in-app-updates)。预览包为 ad-hoc 签名，未经 Apple 公证。
 
 ## 界面预览
 
@@ -23,21 +23,33 @@
 
 截图来自 v0.1.0 本地预览包（`build/local/MoniLite.app`）的深色模式设置向导；它展示首次设置界面，不是菜单栏实时监控截图。
 
-## 安装 v0.1.0 预览
+## 安装与首次手动升级
 
-1. 从 [v0.1.0 发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) 下载 `MoniLite.zip` 和 `SHA256SUMS`，放到同一目录。
+1. 打开 [Releases 列表](https://github.com/DPCau/moni-lite/releases)，选择已公开的预览版本，将 `MoniLite.zip` 和 `SHA256SUMS` 下载到同一目录。v0.2.0 起的 `MoniLite.zip.sig` 由更新器自动下载和验证。
 2. 在下载目录中执行校验命令，确认输出为 `MoniLite.zip: OK` 后再继续：
 
    ```bash
    shasum -a 256 -c SHA256SUMS
    ```
 
-3. 解压 `MoniLite.zip`，把 `MoniLite.app` 拖到 `/Applications` 或 `~/Applications`。
+3. 解压 `MoniLite.zip`，把 `MoniLite.app` 拖到 `/Applications` 或 `~/Applications`。建议保留在这两个目录之一，以便 v0.2.0 及以后在应用内安装更新。
 4. 从“应用程序”打开 Moni Lite。安装不需要终端脚本，也不需要执行 Remote 授权。
 
-**系统安全提示：** 本预览包使用 ad-hoc 签名，未经 Apple 公证。首次打开可能提示“无法验证开发者”或类似警告；这只是 Gatekeeper 对未公证应用的提示，不代表应用已被判定为恶意软件。仅在确认来源为本仓库发布页且哈希一致时，按系统实际提示前往 **系统设置 → 隐私与安全性** 允许本次打开。不要全局关闭 Gatekeeper，不要用 `xattr` 移除隔离属性，也不要使用 `sudo` 强制安装。若系统提示应用“已损坏”或“包含恶意软件”，或系统不提供允许打开选项，请停止并删除该文件。
+**系统安全提示：** 预览包使用 ad-hoc 签名，未经 Apple 公证。首次打开可能提示“无法验证开发者”或类似警告；这只是 Gatekeeper 对未公证应用的提示，不代表应用已被判定为恶意软件。仅在确认来源为本仓库发布页且哈希一致时，按系统实际提示前往 **系统设置 → 隐私与安全性** 允许本次打开。不要全局关闭 Gatekeeper，不要用 `xattr` 移除隔离属性，也不要使用 `sudo` 强制安装。若系统提示应用“已损坏”或“包含恶意软件”，或系统不提供允许打开选项，请停止并删除该文件。
 
-当前仍无应用级自动更新：Moni Lite v0.1.0 不包含应用更新器，不会自动检查、下载或安装新版本；新版本需回到[发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0)手动确认并校验下载。
+**如果你正在使用 v0.1.0：** 旧版没有更新器。请先退出旧版，按上述步骤手动升级到 v0.2.0 或更新版本一次。
+
+<a id="in-app-updates"></a>
+
+## 应用内更新（v0.2.0 预览版起）
+
+1. 打开设置，点击 **检查更新**。应用会显示新版本、大小和更新说明，不会打开浏览器。预览版也会检查预发布版本。
+2. 点击 **下载更新**。应用用内置公钥验证 Ed25519 发布签名，核对 ZIP 大小和 SHA-256，再检查应用标识、版本、系统要求、架构和代码签名。下载可取消，未通过校验的包不能安装。
+3. 点击 **安装并重新启动**，确认后应用才会退出并替换自身。安装进程会再次验证更新包。若新版明确启动失败，会尝试恢复并重新打开上一版；若启动状态不明，则保留备份。
+
+将 `MoniLite.app` 直接放在可写的 `/Applications` 或 `~/Applications` 下。若应用在下载目录、只读卷、符号链接路径中，或系统不允许原地替换，可用 **在访达中显示** 找到已验证的副本，手动安装。
+
+独立发布签名只证明更新来自项目发布密钥，不等于 Apple 公证。预览版仍可能触发 macOS 安全提示。更新器保留文件隔离信息，不使用管理员权限或特权 Helper。
 
 ## 当前范围与限制
 
@@ -55,7 +67,7 @@
 
 ### Fan control
 
-v0.1.0 预览包没有特权 SMC Helper，风扇数据只读，不能调整转速或模式。上游遗留的风扇控制功能不在本预览验证或支持范围内。
+预览包没有特权 SMC Helper，风扇数据只读，不能调整转速或模式。上游遗留的风扇控制功能不在本预览验证或支持范围内。
 
 ### 为什么没有桌面小组件？
 
@@ -73,9 +85,9 @@ v0.1.0 预览包没有特权 SMC Helper，风扇数据只读，不能调整转�
 
 关闭不需要的模块即可减少周期读取；传感器和蓝牙通常比基础 CPU/内存模块更重。项目不提供未经实测的统一能耗或性能承诺。
 
-### 为什么没有自动更新？
+### 会在后台自动安装更新吗？
 
-当前仍无应用级自动更新：v0.1.0 已移除上游更新器，不会自动检查、下载或安装新版本。请手动查看 [v0.1.0 发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) 并校验 `SHA256SUMS`。未来若实现应用级自动更新，建议分阶段推进：先完成签名/公证与可验证发布链路，再考虑只检查并提示更新，最后才评估由用户明确确认后的下载与安装；这些能力在 v0.1.0 均未实现。
+不会。只有点击 **检查更新** 后才会请求版本信息；安装前还需要确认。见[应用内更新](#in-app-updates)。
 
 ### 如何反馈？
 
@@ -88,8 +100,10 @@ v0.1.0 预览包没有特权 SMC Helper，风扇数据只读，不能调整转�
 | 途径 | 用途 | 是否需要 Apple 开发者身份 | 结果与边界 |
 | --- | --- | --- | --- |
 | `make local` | 本机自用、离线验收 | 否 | 在临时副本中构建，输出 `build/local/MoniLite.app` 与 `build/local/MoniLite.zip`；ad-hoc 签名，移除特权 SMC Helper 和 Widgets 扩展，因此风扇只读且无桌面小组件。 |
-| GitHub `vX.Y.Z` 标签 | 预览版发布 | 否 | 在 macOS 上运行 `make local`，校验解压后的应用，创建含 ZIP 和 `SHA256SUMS` 的预发布草稿，审核后公开。 |
+| GitHub `vX.Y.Z` 标签 | 预览版发布 | 否 | 在 macOS 上运行 `make local`，校验解压后的应用和 ZIP，创建仅含 `MoniLite.zip` 与 `SHA256SUMS` 的**未公开预发布草稿**。工作流不生成更新签名，也不自动公开；维护者需按[发布流程](docs/releasing.md)核验草稿、用现有钥匙串签署并验签，上传独立的 `MoniLite.zip.sig` 后再公开。 |
 | `make release DEVELOPMENT_TEAM=...` | 维护者正式签名与公证流程 | 是，需要 10 位 Team ID、Developer ID 和公证凭据 | 会递增 build number、归档、导出、公证、装订并生成 DMG；仅在有效 Team 配置下启用相应 Helper/Widgets 能力。普通用户安装预览包不需要运行此目标。 |
+
+草稿包核验、现有钥匙串 Ed25519 签署/验签、替换 CI 默认草稿说明、上传 `MoniLite.zip.sig` 与公开前检查见 [docs/releasing.md](docs/releasing.md)。未上传独立签名前不要公开 release，否则应用内更新会拒绝该版本。
 
 应用部署目标为 macOS 12 及以上。编译需要安装完整的 Xcode 26 或更新版（含 Icon Composer），仅有 Command Line Tools 不够。`make` 和 `make build` 等同于 `make local`：
 
@@ -103,13 +117,14 @@ make local
 
 ## 网络与隐私
 
-Moni Lite 自身不包含遥测、分析或自动更新请求，也不会访问上游更新服务。源码中保留的外部连接及用途如下：
+Moni Lite 自身不包含遥测、分析、后台更新轮询或上游更新服务调用。源码中保留的外部连接及用途如下：
 
+- **应用内更新**（仅用户点击“检查更新”后）：通过 HTTPS 访问公开 GitHub Releases API，以及同一 release 的 `MoniLite.zip`、`SHA256SUMS` 和 `MoniLite.zip.sig` 地址；校验允许域名与重定向后的最终 URL，并在本地用内置 Ed25519 公钥验证独立发布签名。不会后台轮询。
 - **网络模块**：`https://ip.mac-stats.com` 用于查询公网 IPv4/IPv6，属于旧有外部服务；`https://captive.apple.com` 是默认联网检测地址。
 - **Remote 模块**（默认关闭）：只有用户显式登录并授权后才可能连接 `https://api.system-stats.com`、`https://oauth.system-stats.com`、`wss://broker.system-stats.com:8084/mqtt` 和 `https://app.system-stats.com`。授权后它会向 System Stats 上传系统指标；若再显式开启远程控制，还可接收睡眠、重启、按键等指令。服务端标识仍沿用 `stats/<device-uuid>/...` 主题与 `stats` OAuth client ID。
 - **Remote 授权不是安装入口**：手动下载、解压并拖入“应用程序”即可使用本地监控，不需要登录 System Stats，也不需要运行任何 Remote 授权脚本。手动安装不会自动启用 Remote。
 
-如果不需要公网 IP、联网检测或 Remote，可使用网络过滤工具阻止对应主机。Moni Lite 不会要求你为本地监控提供 System Stats 账号。
+如果不需要应用内更新、公网 IP、联网检测或 Remote，可使用网络过滤工具阻止对应主机。Moni Lite 不会要求你为本地监控提供 System Stats 账号。
 
 ## 卸载
 

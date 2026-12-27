@@ -52,6 +52,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var popupHotKeys: PopupHotKeys?
     
     static func main() {
+        UpdateInstaller.runWorkerIfRequested()
         let launchStart = Date()
         let app = NSApplication.shared
         let delegate = AppDelegate()
@@ -83,6 +84,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         info("Moni Lite started in \((startingPoint.timeIntervalSinceNow * -1).rounded(toPlaces: 4)) seconds")
         self.startTS = Date()
+        if CommandLine.arguments.contains(UpdateInstaller.rolledBackFlag) {
+            let message = "The new version could not start. Moni Lite restored the previous version. You can retry or install the verified app manually."
+            showAlert(localizedString("Update failed"), localizedString(message), .warning)
+        }
     }
     
     func applicationWillTerminate(_ aNotification: Notification) {

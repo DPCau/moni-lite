@@ -58,6 +58,17 @@ jobs:
       - name: Build and package local app
         run: make local
 
+      - name: Test updater SwiftPM XCTest gate
+        env:
+          EXPECTED_VERSION: ${{ inputs.expected_version || '' }}
+        run: |
+          set -euo pipefail
+          updater_args=(--archive build/local/MoniLite.zip)
+          if [ -n "$EXPECTED_VERSION" ]; then
+            updater_args+=(--expected-version "$EXPECTED_VERSION")
+          fi
+          bash Kit/scripts/test-updater.sh "${updater_args[@]}"
+
       - name: Verify unpacked local package
         env:
           EXPECTED_VERSION: ${{ inputs.expected_version || '' }}
@@ -74,6 +85,11 @@ jobs:
           app="$unpack/MoniLite.app"
           test -d "$app"
           test -f "$app/Contents/Info.plist"
+          channel="$(/usr/libexec/PlistBuddy -c 'Print :MoniLiteUpdateChannel' "$app/Contents/Info.plist")"
+          [ "$channel" = "preview" ]
+          public_key="$(/usr/libexec/PlistBuddy -c 'Print :MoniLiteUpdatePublicKey' "$app/Contents/Info.plist")"
+          [ "$public_key" = "$(/usr/libexec/PlistBuddy -c 'Print :MoniLiteUpdatePublicKey' 'Stats/Supporting Files/Info.plist')" ]
+          [ "$(printf '%s' "$public_key" | base64 -D | wc -c | tr -d ' ')" = "32" ]
 
           codesign --verify --deep --strict --verbose=2 "$app"
           signature="$(codesign -dv --verbose=4 "$app" 2>&1)"

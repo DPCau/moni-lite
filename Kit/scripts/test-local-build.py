@@ -15,7 +15,7 @@ SCRIPTS = REPO / "Kit" / "scripts"
 LOCAL_PACKAGE, BUILD_LOCAL = SCRIPTS / "local_package.py", SCRIPTS / "build_local.py"
 APP_ENT, LAUNCH_ENT = REPO / "Stats/Supporting Files/Stats.entitlements", REPO / "LaunchAtLogin/LaunchAtLogin.entitlements"
 APP, ZIP, BUNDLE_ID = "MoniLite.app", "MoniLite.zip", "com.dpcau.monilite"
-APP_VERSION, APP_BUILD = "0.1.0", "1"
+APP_VERSION, APP_BUILD = "0.2.0", "2"
 LAUNCH_REL, INFO_PATH = "Contents/Library/LoginItems/LaunchAtLogin.app", "Contents/Info.plist"
 FRAMEWORKS = ("Battery", "Bluetooth", "CPU", "Clock", "Disk", "GPU", "Kit", "Net", "RAM", "Remote", "Sensors")
 PNG, VERSION_PLIST = b"\x89PNG\r\n\x1a\n" + b"fake-png", REPO / "Stats/Supporting Files/Info.plist"
@@ -163,6 +163,7 @@ class LocalPackageTests(unittest.TestCase):
         info = plist(packaged / INFO_PATH)
         self.assertEqual(info.get("CFBundleShortVersionString"), APP_VERSION)
         self.assertEqual(info.get("CFBundleVersion"), APP_BUILD)
+        self.assertEqual(info.get("MoniLiteUpdateChannel"), "preview")
         self.assertNotIn("SMPrivilegedExecutables", info)
         self.assertEqual(info.get("TeamId"), "")
         for name in FRAMEWORKS:

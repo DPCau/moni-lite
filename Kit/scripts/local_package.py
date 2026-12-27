@@ -199,6 +199,7 @@ def strip_components(app: Path) -> None:
         info = read_plist(path)
         if path == info_path:
             info.pop("SMPrivilegedExecutables", None)
+            info["MoniLiteUpdateChannel"] = "preview"
         if info.get("TeamId") not in (None, ""):
             info["TeamId"] = ""
         write_plist(path, info)
