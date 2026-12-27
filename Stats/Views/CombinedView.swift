@@ -28,6 +28,11 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
     private var separator: Bool {
         Store.shared.bool(key: "CombinedModules_separator", defaultValue: false)
     }
+    private var minimumWidth: CGFloat {
+        let mode = Store.shared.string(key: CombinedMinimumWidth.modeKey, defaultValue: CombinedMinimumWidth.defaultMode.rawValue)
+        let custom = Store.shared.int(key: CombinedMinimumWidth.customWidthKey, defaultValue: CombinedMinimumWidth.defaultCustomWidth)
+        return CombinedMinimumWidth.width(mode: mode, customWidth: custom)
+    }
     
     private var activeModules: [Module] {
         modules.filter({ $0.enabled }).sorted(by: { $0.combinedPosition < $1.combinedPosition })
@@ -135,21 +140,26 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
         }
         
         let visibleModules = self.activeModules.filter({ !$0.menuBar.activeWidgets.isEmpty })
-        var w: CGFloat = 0
-        visibleModules.enumerated().forEach { (i, m) in
-            if i != 0 {
-                w += self.spacing
-                if self.separator {
-                    self.view.addSubview(SeparatorLineView(frame: NSRect(x: w, y: 3, width: 1, height: Constants.Widget.height-6)))
-                    w += 3 + self.spacing
-                }
-            }
-            self.view.addSubview(m.menuBar.view)
-            m.menuBar.view.setFrameOrigin(NSPoint(x: w, y: 0))
-            w += m.menuBar.view.frame.width
+        let layout = self.widgetLayout(visibleModules)
+        layout.separators.forEach { (frame: CGRect) in
+            self.view.addSubview(SeparatorLineView(frame: frame))
         }
-        self.view.setFrameSize(NSSize(width: w, height: self.view.frame.height))
-        self.menuBarItem?.length = w
+        visibleModules.enumerated().forEach { (i, m) in
+            self.view.addSubview(m.menuBar.view)
+            m.menuBar.view.setFrameOrigin(NSPoint(x: layout.modules[i].contentFrame.minX, y: 0))
+        }
+        self.view.setFrameSize(NSSize(width: layout.totalWidth, height: self.view.frame.height))
+        self.menuBarItem?.length = layout.totalWidth
+    }
+    
+    private func widgetLayout(_ visibleModules: [Module]) -> CombinedModulesLayout {
+        return CombinedLayout.layout(
+            naturalWidths: visibleModules.map({ $0.menuBar.view.frame.width }),
+            minimumWidth: self.minimumWidth,
+            spacing: self.spacing,
+            separator: self.separator,
+            height: self.view.frame.height
+        )
     }
     
     private func updateSummary() {
@@ -216,7 +226,9 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
         guard let window = self.menuBarItem?.button?.window else { return }
         let location = self.view.convert(window.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil)
         let visibleModules = self.activeModules.filter({ !$0.menuBar.activeWidgets.isEmpty })
-        guard let module = visibleModules.last(where: { $0.menuBar.view.frame.minX <= location.x }) ?? visibleModules.first else { return }
+        let layout = self.widgetLayout(visibleModules)
+        guard let index = layout.moduleIndex(atX: location.x) else { return }
+        let module = visibleModules[index]
         
         var userInfo: [String: Any] = [
             "module": module.name,

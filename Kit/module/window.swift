@@ -85,7 +85,6 @@ open class Window: NSStackView {
     private var config: module_c
     private var widgets: [SWidget]
     
-    private var widgetSelector: NSView?
     private var segmentedControl: NSSegmentedControl?
     private var tabView: NSTabView?
     
@@ -166,7 +165,6 @@ open class Window: NSStackView {
         
         self.previewView?.widthAnchor.constraint(equalTo: self.widthAnchor).isActive = true
         self.segmentedControl?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
-        self.widgetSelector?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
         self.moduleSettings?.widthAnchor.constraint(equalTo: self.widthAnchor, constant: -(Constants.Settings.margin*2)).isActive = true
     }
     
@@ -281,20 +279,6 @@ open class Window: NSStackView {
             bottom: Constants.Settings.margin,
             right: Constants.Settings.margin
         )
-        
-        if self.config.name == "Remote" {
-            let widgetSelector = WidgetSelectorView(module: self.config.name, widgets: self.widgets, stateCallback: self.loadWidget)
-            self.widgetSelector = widgetSelector
-            
-            view.addArrangedSubview(widgetSelector)
-            
-            if let settingsView = self.moduleSettings {
-                settingsView.load(widgets: self.widgets.filter { $0.isActive }.map { $0.type })
-                view.addArrangedSubview(settingsView)
-            }
-            
-            return view
-        }
         
         var labels: [String] = [
             localizedString("Module"),

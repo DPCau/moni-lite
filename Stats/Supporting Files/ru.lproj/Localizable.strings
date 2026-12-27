@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Все настройки приложения будут сброшены, и приложение будет перезапущено. Вы уверены, что хотите это сделать?";
-"Deregister text" = "Компьютер будет удален из System Stats, и вы выйдете из системы. Вы уверены, что хотите это сделать?";
 
 // Settings
 "Open Activity Monitor" = "Открыть Мониторинг системы";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Открыть календарь";
 "Toggle the module" = "Переключить модуль";
 "Preview is unavailable while module is disabled." = "Предварительный просмотр недоступен, пока модуль отключён.";
-"Open System Stats" = "Открыть System Stats";
 "Close module settings" = "Закрыть настройки модуля"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Удерживайте Option или Shift либо обе клавиши.";
 "Combined details" = "Комбинированные детали";
 "Spacing" = "Интервал";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Выбрать файл";
 "Stress tests" = "Стресс-тесты";
 "Keep the menubar items position" = "Сохранять расположение элементов строки меню"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Бирюзовый";
 "Indigo" = "Индиго";
 
-// System Stats
-"Authorization" = "Авторизация"; // qwen3.8:27b
-"Identificator" = "Идентификатор"; // qwen3.8:27b
-"Plan" = "План"; // qwen3.8:27b
-"Monitoring" = "Мониторинг"; // qwen3.8:27b
-"Modules" = "Модули";
 "Control" = "Управление"; // qwen3.8:27b
-"Sign in" = "Войти"; // qwen3.8:27b
-"Sign out" = "Выйти"; // qwen3.8:27b
-"Deregister" = "Отменить регистрацию"; // qwen3.8:27b
-"Hosts" = "Хосты"; // qwen3.8:27b
-"Machines" = "Устройства"; // qwen3.8:27b
-"No hosts yet" = "Пока нет хостов"; // qwen3.8:27b
-"No machines yet" = "Пока нет машин"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Уведомлять, когда устройство отключается или достигает порога"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Не рекомендуется включать удалённое управление, если вы не знаете, что делаете."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Живые метрики CPU, RAM, диска и сети"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Войдите в System Stats, чтобы увидеть ваши устройства"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Мониторинг HTTP, ICMP и пользовательских конечных точек"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Мониторинг и управление вашими Mac из любого места. Войдите в свой аккаунт System Stats, чтобы увидеть все свои устройства и хосты в одном месте."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

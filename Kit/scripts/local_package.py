@@ -22,7 +22,7 @@ from pathlib import Path
 
 APP, ZIP = "MoniLite.app", "MoniLite.zip"
 BUNDLE_ID, LAUNCH_ID = "com.dpcau.monilite", "com.dpcau.monilite.LaunchAtLogin"
-FRAMEWORKS = ("Battery", "Bluetooth", "CPU", "Clock", "Disk", "GPU", "Kit", "Net", "RAM", "Remote", "Sensors")
+FRAMEWORKS = ("Battery", "Bluetooth", "CPU", "Clock", "Disk", "GPU", "Kit", "Net", "RAM", "Sensors")
 REMOVED = ("Contents/PlugIns/WidgetsExtension.appex",
            "Contents/Library/LaunchServices/com.dpcau.monilite.SMC.Helper",
            "Contents/Library/LaunchDaemons/com.dpcau.monilite.SMC.Helper.plist")

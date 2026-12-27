@@ -63,10 +63,6 @@ for app in "/Applications/MoniLite.app" "$HOME/Applications/MoniLite.app"; do
 done
 
 echo "Removing application data and preferences..."
-echo "Removing the System Stats authorization..."
-run_as_user security delete-generic-password -s "${AGENT_LABEL}.remote" -a credentials 2>/dev/null || true
-run_as_user security delete-generic-password -s "${AGENT_LABEL}.remote" -a access_token 2>/dev/null || true
-run_as_user security delete-generic-password -s "${AGENT_LABEL}.remote" -a refresh_token 2>/dev/null || true
 rm -rf "$HOME/Library/Application Support/MoniLite"
 rm -rf "$HOME/Library/Containers/com.dpcau.monilite.Widgets"
 rm -rf "$HOME/Library/Group Containers/"*.com.dpcau.monilite.widgets

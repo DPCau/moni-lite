@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "அனைத்து பயன்பாட்டு அமைப்புகளும் மீட்டமைக்கப்பட்டு, பயன்பாடு மறுதொடக்கம் செய்யப்படும். இதைச் செய்ய விரும்புகிறீர்களா?";
-"Deregister text" = "இந்த இயந்திரம் System Stats-இல் பதிவுநீக்கம் செய்யப்பட்டு, நீங்கள் வெளியேற்றப்படுவீர்கள். இதைச் செய்ய விரும்புகிறீர்களா?";
 
 // Settings
 "Open Activity Monitor" = "Activity Monitor-ஐத் திற";
@@ -139,7 +138,6 @@
 "Open Calendar" = "நாட்காட்டியைத் திற";
 "Toggle the module" = "தொகுதியை மாற்று";
 "Preview is unavailable while module is disabled." = "தொகுதி முடக்கப்பட்டிருக்கும் போது முன்னோட்டம் கிடைக்காது.";
-"Open System Stats" = "System Stats-ஐத் திற";
 "Close module settings" = "தொகுதி அமைப்புகளை மூடு"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Option அல்லது Shift அல்லது இரண்டையும் அழுத்திப் பிடிக்கவும்.";
 "Combined details" = "ஒன்றிணைக்கப்பட்ட விவரங்கள்";
 "Spacing" = "விடைவெளி";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "கோப்பைத் தேர்ந்தெடு";
 "Stress tests" = "சுமை சோதனைகள்";
 "Keep the menubar items position" = "மெனுவார் பொருட்களின் நிலையை வைத்திருக்க"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "பச்சைநீலம்"; // qwen3.8:27b
 "Indigo" = "இண்டிகோ"; // qwen3.8:27b
 
-// System Stats
-"Authorization" = "அங்கீகாரம்"; // qwen3.8:27b
-"Identificator" = "அடையாளம்"; // qwen3.8:27b
-"Plan" = "திட்டம்"; // qwen3.8:27b
-"Monitoring" = "கண்காணிப்பு"; // qwen3.8:27b
-"Modules" = "தொகுதிகள்";
 "Control" = "கட்டுப்பாடு"; // qwen3.8:27b
-"Sign in" = "உள்நுழைய"; // qwen3.8:27b
-"Sign out" = "வெளியேறு"; // qwen3.8:27b
-"Deregister" = "பதிவு நீக்கு"; // qwen3.8:27b
-"Hosts" = "ஹோஸ்ட்கள்"; // qwen3.8:27b
-"Machines" = "கருவிகள்"; // qwen3.8:27b
-"No hosts yet" = "இன்னும் ஹோஸ்ட்கள் இல்லை"; // qwen3.8:27b
-"No machines yet" = "இன்னும் எந்த இயந்திரமும் இல்லை"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "ஒரு சாதனம் ஆஃப்லைனாகும்போது அல்லது ஒரு வரம்பை அடையும்போது அறிவிப்பு பெறுங்கள்"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "நீங்கள் என்ன செய்கிறீர்கள் என்று தெரியாதவரை, தூர கட்டுப்பாட்டை இயக்குவது பரிந்துரைக்கப்படுவதில்லை."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "நேரலை CPU, RAM, டிஸ்க் மற்றும் நெட்வொர்க் அளவீடுகள்"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "System Stats இல் உள்நுழைந்து உங்கள் சாதனங்களைக் காணவும்"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "HTTP, ICMP மற்றும் தனிப்பயன் எண்ட்பாய்ண்டுகளை கண்காணிக்கவும்"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "எங்கிருந்தாலும் உங்கள் Macs-ஐ கண்காணிக்கவும் மற்றும் கட்டுப்படுத்தவும். உங்கள் அனைத்து சாதனங்களையும் ஹோஸ்ட்களையும் ஒரே இடத்தில் காண, உங்கள் System Stats கணக்கில் உள்நுழையவும்."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

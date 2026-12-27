@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "アプリの設定をすべてリセットし、アプリを再起動します。本当に続けますか？";
-"Deregister text" = "このコンピュータはSystem Statsから登録解除され、ログアウトされます。本当に実行しますか？"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "アクティビティモニタを開く";
@@ -139,7 +138,6 @@
 "Open Calendar" = "カレンダーを開く";
 "Toggle the module" = "モジュールの切り替え";
 "Preview is unavailable while module is disabled." = "モジュールが無効になっている間はプレビューを表示できません。";
-"Open System Stats" = "System Statsを開く"; // gemma4:31b
 "Close module settings" = "モジュール設定を閉じる"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Option または Shift、または両方を押し続けます。";
 "Combined details" = "統合された詳細"; // translategemma:4b
 "Spacing" = "間隔"; // translategemma:4b
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "ファイルを選択"; // gemma4:31b
 "Stress tests" = "ストレステスト"; // translategemma:4b
 "Keep the menubar items position" = "メニューバー項目の位置を保持する"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "ティール";
 "Indigo" = "インディゴ";
 
-// System Stats
-"Authorization" = "認証"; // qwen3.8:27b
-"Identificator" = "識別子"; // qwen3.8:27b
-"Plan" = "プラン"; // qwen3.8:27b
-"Monitoring" = "監視"; // qwen3.8:27b
-"Modules" = "モジュール";
 "Control" = "コントロール"; // qwen3.8:27b
-"Sign in" = "サインイン"; // qwen3.8:27b
-"Sign out" = "サインアウト"; // qwen3.8:27b
-"Deregister" = "登録解除"; // qwen3.8:27b
-"Hosts" = "ホスト"; // qwen3.8:27b
-"Machines" = "マシン"; // qwen3.8:27b
-"No hosts yet" = "まだホストがありません"; // qwen3.8:27b
-"No machines yet" = "まだマシンがありません"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "デバイスがオフラインになったり、しきい値に達したりしたときに通知する"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "操作に十分な知識がある場合を除き、リモートコントロールを有効にすることは推奨されません。"; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "リアルタイム CPU、RAM、ディスク、ネットワークメトリクス"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "System Stats にログインして、お使いのデバイスを確認"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "HTTP、ICMPおよびカスタムエンドポイントの監視"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "どこからでも Mac を監視・制御できます。System Stats アカウントにサインインすると、すべてのデバイスとホストを一箇所で確認できます。"; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "應用程式的所有設定將會重置，並會重新打開此應用程式。您確定要這樣做嗎？";
-"Deregister text" = "這台電腦將從 System Stats 取消註冊，且您將被登出。您確定要這樣做嗎？"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "打開活動監視器";
@@ -139,7 +138,6 @@
 "Open Calendar" = "打開「行事曆」";
 "Toggle the module" = "切換為模組顯示";
 "Preview is unavailable while module is disabled." = "模組停用時無法預覽。";
-"Open System Stats" = "開啟 System Stats"; // gemma4:31b
 "Close module settings" = "關閉模組設定"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "按住 Option 或 Shift，或同時按住兩者。";
 "Combined details" = "合併詳細資訊";
 "Spacing" = "間距";
+"Minimum width" = "最小寬度";
+"Custom minimum width" = "自訂最小寬度";
+"Compact (48 pt)" = "緊湊 (48 pt)";
+"Comfortable (64 pt)" = "舒適 (64 pt)";
+"Spacious (80 pt)" = "寬鬆 (80 pt)";
+"Wide (96 pt)" = "寬 (96 pt)";
+"Custom" = "自訂";
 "Choose file" = "選擇檔案";
 "Stress tests" = "壓力測試";
 "Keep the menubar items position" = "保持選單列項目的位置"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "藍綠色";
 "Indigo" = "靛色";
 
-// System Stats
-"Authorization" = "授權"; // qwen3.8:27b
-"Identificator" = "識別碼"; // qwen3.8:27b
-"Plan" = "方案"; // qwen3.8:27b
-"Monitoring" = "監控"; // qwen3.8:27b
-"Modules" = "模組";
 "Control" = "控制"; // qwen3.8:27b
-"Sign in" = "登入"; // qwen3.8:27b
-"Sign out" = "登出"; // qwen3.8:27b
-"Deregister" = "取消註冊"; // qwen3.8:27b
-"Hosts" = "主機"; // qwen3.8:27b
-"Machines" = "機器"; // qwen3.8:27b
-"No hosts yet" = "尚無主機"; // qwen3.8:27b
-"No machines yet" = "尚無機器"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "當裝置離線或達到閾值時，取得通知"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "不建議啟用遠端控制除非您知道自己在做什麼。"; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "即時 CPU、RAM、磁碟與網路指標"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "登入 System Stats 以查看您的裝置"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "監控 HTTP、ICMP 及自訂端點"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "從任何地方監控並控制您的 Mac。登入您的 System Stats 帳戶，即可在同一處查看所有裝置和主機。"; // qwen3.8:27b
 "Check for Updates" = "檢查更新";
 "Download update" = "下載更新";
 "Show in Finder" = "在 Finder 中顯示";

@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Tutte le impostazioni saranno resettate e l'applicazione sarà riavviata. Sei sicuro di volerlo fare?";
-"Deregister text" = "Il computer verrà deregistrato da System Stats e verrai disconnesso. Sei sicuro di volerlo fare?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Apri Monitoraggio Attività";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Apri Calendario";
 "Toggle the module" = "Commuta il modulo"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "L'anteprima non è disponibile quando il modulo è disabilitato.";
-"Open System Stats" = "Apri System Stats"; // gemma4:31b
 "Close module settings" = "Chiudi impostazioni del modulo"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Tieni premuto Option o Shift, o entrambi.";
 "Combined details" = "Dettagli combinati";
 "Spacing" = "Spazio";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Scegli file"; // gemma4:31b
 "Stress tests" = "Test di stress"; // translategemma:4b
 "Keep the menubar items position" = "Mantieni la posizione degli elementi della barra dei menu"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Verde acqua";
 "Indigo" = "Indaco";
 
-// System Stats
-"Authorization" = "Autorizzazione"; // qwen3.8:27b
-"Identificator" = "Identificatore"; // qwen3.8:27b
-"Plan" = "Piano"; // qwen3.8:27b
-"Monitoring" = "Monitoraggio"; // qwen3.8:27b
-"Modules" = "Moduli";
 "Control" = "Controllo"; // qwen3.8:27b
-"Sign in" = "Accedi"; // qwen3.8:27b
-"Sign out" = "Esci"; // qwen3.8:27b
-"Deregister" = "Deregistra"; // qwen3.8:27b
-"Hosts" = "Host"; // qwen3.8:27b
-"Machines" = "Macchine"; // qwen3.8:27b
-"No hosts yet" = "Ancora nessun host"; // qwen3.8:27b
-"No machines yet" = "Ancora nessuna macchina"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Ricevi una notifica quando un dispositivo è offline o raggiunge una soglia"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Non è consigliabile abilitare il controllo remoto a meno che tu non sappia cosa stai facendo."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Metriche in tempo reale di CPU, RAM, disco e rete"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Accedi a System Stats per vedere i tuoi dispositivi"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Monitora endpoint HTTP, ICMP e personalizzati"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Monitora e controlla i tuoi Mac da qualsiasi luogo. Accedi al tuo account System Stats per vedere tutti i tuoi dispositivi e host in un unico posto."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

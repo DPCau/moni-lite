@@ -64,6 +64,7 @@ identifier_name:
     - AppleSiliconSensorsList
     - FanValues
     - CombinedModulesSpacings
+    - CombinedModulesMinimumWidths
     - BatteryInfo
     - PublicIPAddressRefreshIntervals
     - _values
@@ -72,12 +73,6 @@ identifier_name:
     - PreviewRanges
     - SpeedPictogramColor
     - SensorsWidgetValue
-    - access_token
-    - refresh_token
-    - device_code
-    - user_code
-    - verification_uri_complete
-    - expires_in
     - NetworkSpeedUnitAuto
     - NetworkSpeedUnits
 

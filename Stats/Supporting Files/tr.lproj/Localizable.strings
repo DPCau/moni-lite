@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Tüm uygulama ayarları sıfırlanacak ve uygulama yeniden başlatılacak. Bunu yapmak istediğinizden emin misiniz?";
-"Deregister text" = "Bu bilgisayarın System Stats kaydı silinecek ve oturumunuz kapatılacak. Bunu yapmak istediğinizden emin misiniz?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Etkinlik Monitörü'nü aç";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Takvimi aç";
 "Toggle the module" = "Modülü aç/kapat";
 "Preview is unavailable while module is disabled." = "Modül devre dışıyken önizleme kullanılamaz.";
-"Open System Stats" = "System Stats'ı aç"; // gemma4:31b
 "Close module settings" = "Modül ayarlarını kapat"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Option veya Shift tuşunu ya da her ikisini basılı tutun.";
 "Combined details" = "Birleşik ayrıntılar";
 "Spacing" = "Aralık";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Dosya seç";
 "Stress tests" = "Stres testleri";
 "Keep the menubar items position" = "Menü çubuğu öğelerinin konumunu koru"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Deniz mavisi";
 "Indigo" = "Çivit mavisi";
 
-// System Stats
-"Authorization" = "Yetkilendirme"; // qwen3.8:27b
-"Identificator" = "Kimlik"; // qwen3.8:27b
-"Plan" = "Plan";
-"Monitoring" = "İzleme"; // qwen3.8:27b
-"Modules" = "Modüller";
 "Control" = "Kontrol"; // qwen3.8:27b
-"Sign in" = "Oturum aç"; // qwen3.8:27b
-"Sign out" = "Oturumu kapat"; // qwen3.8:27b
-"Deregister" = "Kaydı Sil"; // qwen3.8:27b
-"Hosts" = "Hostlar"; // qwen3.8:27b
-"Machines" = "Makinalar"; // qwen3.8:27b
-"No hosts yet" = "Henüz host yok"; // qwen3.8:27b
-"No machines yet" = "Henüz bilgisayar yok"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Bir cihaz çevrimdışı olduğunda veya bir eşiğe ulaştığında bildirim alın"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Ne yaptığınızı bilmiyorsanız, uzaktan kontrolü etkinleştirmek önerilmez."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Canlı CPU, RAM, disk ve ağ metrikleri"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Cihazlarınızı görmek için System Stats'a giriş yapın"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "HTTP, ICMP ve özel uç noktaları izle"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Mac'lerinizi her yerden izleyin ve yönetin. Tüm cihazlarınızı ve ana bilgisayarlarınızı tek bir yerde görmek için System Stats hesabınıza giriş yapın."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

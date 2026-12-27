@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Alle innstillinger vil bli nullstilt og applikasjonen vil starte på nytt. Er du sikker på at du vil gjøre dette?";
-"Deregister text" = "Maskinen vil bli avregistrert fra System Stats, og du vil bli logget ut. Er du sikker på at du vil gjøre dette?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Åpne Aktivitetsmonitor";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Åpne kalender"; // translategemma:4b
 "Toggle the module" = "Veksle modulen"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "Forhåndsvisning er ikke tilgjengelig mens modulen er deaktivert.";
-"Open System Stats" = "Åpne System Stats"; // gemma4:31b
 "Close module settings" = "Lukk modulinnstillinger"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Hold inne Option eller Shift, eller begge.";
 "Combined details" = "Kombinerte detaljer"; // gemma4:31b
 "Spacing" = "Mellomrom";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Velg fil"; // translategemma:4b
 "Stress tests" = "Stresstester"; // gemma4:31b
 "Keep the menubar items position" = "Behold posisjonen til menylinjeelementene"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Blågrønn";
 "Indigo" = "Indigo";
 
-// System Stats
-"Authorization" = "Autorisasjon"; // qwen3.8:27b
-"Identificator" = "Identifikator"; // qwen3.8:27b
-"Plan" = "Plan";
-"Monitoring" = "Overvåking"; // qwen3.8:27b
-"Modules" = "Moduler";
 "Control" = "Kontroll"; // qwen3.8:27b
-"Sign in" = "Logg inn"; // qwen3.8:27b
-"Sign out" = "Logg ut"; // qwen3.8:27b
-"Deregister" = "Avregistrer"; // qwen3.8:27b
-"Hosts" = "Verts"; // qwen3.8:27b
-"Machines" = "Maskiner"; // qwen3.8:27b
-"No hosts yet" = "Ingen verts ennå"; // qwen3.8:27b
-"No machines yet" = "Ingen maskiner ennå"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Få varsel når en enhet går offline eller når en terskel nås"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Det anbefales ikke å aktivere fjernkontroll med mindre du vet hva du gjør."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Sanntids CPU-, RAM-, disk- og nettverksmålinger"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Logg inn i System Stats for å se enhetene dine"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Overvåk HTTP, ICMP og eigne sluttpunkt"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Overvåk og kontroller Macene dine fra hvor som helst. Logg inn på System Stats-kontoen din for å se alle enhetene og vertene dine på ett sted."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

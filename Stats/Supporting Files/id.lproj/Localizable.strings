@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Semua pengaturan aplikasi akan diatur ulang, dan aplikasi akan mengulang kembali. Anda yakin untuk melakukan ini?";
-"Deregister text" = "Komputer akan dideregistrasi dari System Stats dan Anda akan keluar. Apakah Anda yakin ingin melakukan ini?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Buka Monitor Aktivitas";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Buka Kalender"; // translategemma:4b
 "Toggle the module" = "Alihkan modul"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "Pratinjau tidak tersedia saat modul dinonaktifkan.";
-"Open System Stats" = "Buka System Stats"; // gemma4:31b
 "Close module settings" = "Tutup pengaturan modul"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Tahan Option atau Shift, atau keduanya.";
 "Combined details" = "Detail gabungan"; // gemma4:31b
 "Spacing" = "Jarak"; // translategemma:4b
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Pilih file"; // translategemma:4b
 "Stress tests" = "Uji stres"; // gemma4:31b
 "Keep the menubar items position" = "Pertahankan posisi item menubar"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Toska"; // gemma4:31b
 "Indigo" = "Indigo";
 
-// System Stats
-"Authorization" = "Otorisasi"; // qwen3.8:27b
-"Identificator" = "Identifikator"; // qwen3.8:27b
-"Plan" = "Rencana"; // qwen3.8:27b
-"Monitoring" = "Pemantauan"; // qwen3.8:27b
-"Modules" = "Modul";
 "Control" = "Kontrol"; // qwen3.8:27b
-"Sign in" = "Masuk"; // qwen3.8:27b
-"Sign out" = "Keluar"; // qwen3.8:27b
-"Deregister" = "Batalkan pendaftaran"; // qwen3.8:27b
-"Hosts" = "Host"; // qwen3.8:27b
-"Machines" = "Mesin"; // qwen3.8:27b
-"No hosts yet" = "Belum ada host"; // qwen3.8:27b
-"No machines yet" = "Belum ada mesin"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Dapatkan notifikasi ketika perangkat offline atau mencapai ambang batas"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Tidak disarankan untuk mengaktifkan kontrol jarak jauh kecuali Anda tahu apa yang Anda lakukan."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Metrik langsung CPU, RAM, disk, dan jaringan"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Masuk ke System Stats untuk melihat perangkat Anda"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Pantau HTTP, ICMP dan endpoint kustom"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Pantau dan kendalikan Mac Anda dari mana saja. Masuk ke akun System Stats Anda untuk melihat semua perangkat dan host Anda di satu tempat."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

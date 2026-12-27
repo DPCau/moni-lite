@@ -19,7 +19,6 @@ import Sensors
 import GPU
 import Bluetooth
 import Clock
-import Remote
 
 var modules: [Module] = [
     CPU(),
@@ -30,8 +29,7 @@ var modules: [Module] = [
     Network(),
     Battery(),
     Bluetooth(),
-    Clock(),
-    Remote()
+    Clock()
 ]
 
 @main
@@ -94,7 +92,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         self.popupHotKeys = nil
         modules.forEach{ $0.terminate() }
         DB.shared.flush()
-        SystemStats.shared.terminate()
     }
     
     func applicationDidUpdate(_ notification: Notification) {

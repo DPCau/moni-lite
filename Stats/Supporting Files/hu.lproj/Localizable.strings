@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Minden alkalmazásbeállítás alaphelyzetbe fog állni, és az alkalmazás újra fog indulni. Biztosan ezt szeretné?";
-"Deregister text" = "A gépet törlik a System Stats regisztrációjából, és kijelentkeztetik. Biztosan szeretné ezt megtenni?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Tevékenységfigyelő megnyitása";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Naptár megnyitása"; // gemma4:31b
 "Toggle the module" = "Kapcsolja a modult"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "Az előnézet nem érhető el, amíg a modul ki van kapcsolva.";
-"Open System Stats" = "System Stats megnyitása"; // gemma4:31b
 "Close module settings" = "Modulbeállítások bezárása"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Tartsa lenyomva az Option vagy a Shift billentyűt, vagy mindkettőt.";
 "Combined details" = "Kombinált részletek"; // gemma4:31b
 "Spacing" = "Helyköz";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Fájl választása"; // gemma4:31b
 "Stress tests" = "Terhelési tesztek"; // gemma4:31b
 "Keep the menubar items position" = "Menüsáv-elemek pozíciójának megtartása"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Zöldeskék";
 "Indigo" = "Indigó";
 
-// System Stats
-"Authorization" = "Hitelesítés"; // qwen3.8:27b
-"Identificator" = "Azonosító"; // qwen3.8:27b
-"Plan" = "Csomag"; // qwen3.8:27b
-"Monitoring" = "Figyelés"; // qwen3.8:27b
-"Modules" = "Modulok";
 "Control" = "Vezérlés"; // qwen3.8:27b
-"Sign in" = "Bejelentkezés"; // qwen3.8:27b
-"Sign out" = "Kijelentkezés"; // qwen3.8:27b
-"Deregister" = "Regisztráció törlése"; // qwen3.8:27b
-"Hosts" = "Hostok"; // qwen3.8:27b
-"Machines" = "Gépek"; // qwen3.8:27b
-"No hosts yet" = "Még nincs host"; // qwen3.8:27b
-"No machines yet" = "Még nincsenek gépek"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Értesítést kapsz, amikor egy eszköz offline lesz vagy eléri a küszöbértéket"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Nem ajánlott a távvezérlés engedélyezése, hacsak nem tudod, mit csinálsz."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Élő CPU, RAM, lemez és hálózati metrikák"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Bejelentkezés a System Stats-ba az eszközöid megtekintéséhez"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "HTTP, ICMP és egyedi végpontok figyelése"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Kövesd nyomon és irányítsd a Macjeidet bárhol. Jelentkezz be a System Stats fiókodba, hogy egy helyen lásd az összes eszközödet és hostodat."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";
