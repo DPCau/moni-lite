@@ -135,13 +135,19 @@ def png(path: Path) -> bool:
 
 
 def check_symlinks(app: Path) -> None:
-    """Staged symlinks may only point inside their own versioned framework."""
+    """Surviving staged symlinks may only point inside their own versioned framework."""
     frameworks = app.resolve() / "Contents" / "Frameworks"
     allowed = [frameworks / f"{name}.framework" for name in FRAMEWORKS]
+    removed = [Path(relative) for relative in REMOVED]
     for path in walk(app):
         if not path.is_symlink():
             continue
         relative, target = path.relative_to(app), os.readlink(path)
+        # Embedded extensions and helpers are deleted before signing. Xcode's real
+        # WidgetsExtension contains nested framework symlinks, so validate every
+        # surviving link after stripping instead of rejecting removed content.
+        if any(inside(relative, root) for root in removed):
+            continue
         require(not os.path.isabs(target), f"absolute symlink is not allowed: {relative} -> {target}")
         try:
             parent, resolved = path.parent.resolve(), (path.parent / target).resolve(strict=False)

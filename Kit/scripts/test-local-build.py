@@ -83,6 +83,10 @@ def make_fixture(dest: Path, work: Path) -> Path:
         path = app / "Contents" / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
+    widget_fw = app / "Contents/PlugIns/WidgetsExtension.appex/Contents/Frameworks/Net.framework"
+    (widget_fw / "Versions/A").mkdir(parents=True)
+    os.symlink("A", widget_fw / "Versions/Current")
+    os.symlink("Versions/Current/Net", widget_fw / "Net")
     for name in FRAMEWORKS:
         fw, version = app / "Contents/Frameworks" / f"{name}.framework", app / "Contents/Frameworks" / f"{name}.framework/Versions/A"
         (version / "Resources").mkdir(parents=True)
@@ -221,6 +225,8 @@ class LocalPackageTests(unittest.TestCase):
             ("absolute-symlink", "absolute symlink is not allowed", lambda a: os.symlink("/etc/hosts", a / "Contents/Resources/escape")),
             ("framework-escape", "symlink must stay inside its versioned framework",
              lambda a: (a / "Contents/Frameworks/Kit.framework/Versions/Current").unlink() or os.symlink("../../../../..", a / "Contents/Frameworks/Kit.framework/Versions/Current")),
+            ("stripped-parent-symlink", "symlink must stay inside its versioned framework",
+             lambda a: shutil.rmtree(a / "Contents/PlugIns") or os.symlink("../Resources", a / "Contents/PlugIns")),
             ("outside-symlink", "symlink must stay inside its versioned framework",
              lambda a: os.symlink("Info.plist", a / "Contents/Resources/escape")),
         ]
