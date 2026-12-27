@@ -1,163 +1,169 @@
-# Stats
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/moni-lite-mark-dark.svg">
+    <img src="docs/moni-lite-mark-light.svg" width="132" alt="Moni Lite">
+  </picture>
+</p>
 
-<a href="https://github.com/exelban/stats/releases"><p align="center"><img src="https://cdn.mac-stats.com/assets/icon.png" width="120"></p></a>
+<h1 align="center">Moni Lite</h1>
 
-[![Stats](https://cdn.mac-stats.com/assets/images/menus.png)](https://github.com/exelban/stats/releases)
-[![Stats](https://cdn.mac-stats.com/assets/images/popups.png)](https://github.com/exelban/stats/releases)
+<p align="center">在 Mac 菜单栏查看 CPU、内存、网速和传感器读数。</p>
 
-macOS system monitor in your menu bar
+<p align="center"><a href="README.en.md">English</a></p>
 
-## Installation
-### Manual
-You can download the latest version [here](https://github.com/exelban/stats/releases/latest/download/Stats.dmg).
-This will download a file called `Stats.dmg`. Open it and move the app to the application folder.
+> **v0.1.0 首发预览**
+>
+> [发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) · [MoniLite.zip](https://github.com/DPCau/moni-lite/releases/download/v0.1.0/MoniLite.zip) · [SHA256SUMS](https://github.com/DPCau/moni-lite/releases/download/v0.1.0/SHA256SUMS)
+>
+> 此版本使用临时签名，未经 Apple 公证。架构和测试范围见发布说明。
 
-### Homebrew
-To install it using Homebrew, open the Terminal app and type:
-```bash
-brew install stats
-```
+## 安装 v0.1.0 预览
 
-### Headless (SSH)
-To install Stats remotely over SSH and set it up as a remote monitoring agent, run:
-```bash
-curl -fsSL https://cdn.mac-stats.com/install.sh | bash
-```
-The script installs the app, enables the Remote module and prints a URL with an authorization code - open it on any device and sign in to your System Stats account to authorize the machine. After that Stats starts streaming metrics to your account and is registered to launch automatically at login and restart if it stops.
-The Mac needs an active user session (a locked screen is fine) to run the app; on a fully headless machine Stats will start at the next login.
+1. 从 [v0.1.0 发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) 下载 `MoniLite.zip` 和 `SHA256SUMS`，放到同一目录。
+2. 在下载目录中执行校验命令，确认输出为 `MoniLite.zip: OK` 后再继续：
 
-### Uninstall
-Run the uninstall script bundled with the app (requires administrator privileges to remove the SMC helper):
-```bash
-sh /Applications/Stats.app/Contents/Resources/Scripts/uninstall.sh
-```
+   ```bash
+   shasum -a 256 -c SHA256SUMS
+   ```
 
-### Legacy version
-Legacy version for older systems could be found [here](https://mac-stats.com/downloads).
+3. 解压 `MoniLite.zip`，把 `MoniLite.app` 拖到 `/Applications` 或 `~/Applications`。
+4. 从“应用程序”打开 Moni Lite。安装不需要终端脚本，也不需要在 Remote 中授权。
 
-## Requirements
-Stats is supported on macOS 12 (Monterey) and newer.
-Beta versions of macOS are not supported - only stable releases.
+**系统安全提示：** 本预览包使用 ad-hoc 本地签名，未经 Apple 公证。首次打开可能提示“无法验证开发者”或类似警告；这只是 Gatekeeper 对未公证应用的提示，不代表应用已被判定为恶意软件。仅在确认来源为本仓库发布页且哈希一致时，按系统实际提示前往 **系统设置 → 隐私与安全性** 允许本次打开。不要全局关闭 Gatekeeper，不要用 `xattr` 移除隔离属性，也不要使用 `sudo` 强制安装。若系统提示应用“已损坏”或“包含恶意软件”，或系统不提供允许打开选项，请停止并删除该文件。
 
-## Features
-Stats is an application that allows you to monitor your macOS system.
+Moni Lite 不包含自动更新器；新版本需要回到发布页手动确认和下载。
 
- - CPU utilization
- - GPU utilization
- - Memory usage
- - Disk utilization
- - Network usage
- - Battery level
- - Fan's control (not maintained)
- - Sensors information (Temperature/Voltage/Power)
- - Bluetooth devices
- - Multiple time zone clock
+## 当前范围与限制
+
+- 菜单栏监视：CPU、GPU、内存、磁盘、网络、电池、蓝牙、传感器和时钟。
+- 可查看设备提供的风扇读数。预览包不包含特权 SMC Helper，不支持调速。
+- 不含桌面小组件。菜单栏 2×2 布局还在规划中，本版未提供。
+- 面向 macOS 正式版，暂不支持测试版。
+- 本项目不承诺特定机型、传感器或性能表现；不同 Mac 的 SMC 键位和可用模块可能不同。
 
 ## FAQs
 
-### How do you change the order of the menu bar icons?
-macOS decides the order of the menu bar items not `Stats` - it may change after the first reboot after installing Stats.
+### 首次打开提示“无法验证开发者”怎么办？
 
-To change the order of any menu bar icon - macOS Mojave (version 10.14) and up.
-
-1. Hold down ⌘ (command key).
-2. Drag the icon to the desired position on the menu bar.
-3. Release ⌘ (command key)
-
-### Stats icons do not appear in the menu bar
-macOS 26 introduced a new privacy control under System Settings → Menu Bar. Apps must be explicitly allowed there to display menu bar items. If Stats is running with at least one module active and one widget enabled, but none of its icons show up in the menu bar, this is almost certainly the cause. More details you can find [here](https://github.com/exelban/stats/issues/3120).
-
-**Solution:** open **System Settings → Menu Bar** and toggle **Stats** ON.
-
-### Desktop widgets not showing the data
-Due to a problem with high data load in the system process (`chronod`) responsible for communication between the app and widgets, communication is disabled by default on the Stats side. To enable it, the `macOS widgets` option must be enabled in the Stats settings. More details you can find [here](https://github.com/exelban/stats/issues/2733).
-
-**Solution:** open **Stats Settings** and toggle **macOS widgets** ON.
-
-### Wi-Fi network name shows Unknown
-macOS requires Location Services permission to read the Wi-Fi network name. If access for Stats is disabled, the network name may show as `Unknown` without a permission popup.
-
-**Solution:** open **System Settings → Privacy & Security → Location Services**, make sure Location Services is enabled, and toggle **Stats** ON. Then quit and reopen Stats.
-
-### How to reduce energy impact or CPU usage of Stats?
-Stats tries to be efficient as it's possible. But reading some data periodically is not a cheap task. Each module has its own "price". So, if you want to reduce energy impact from the Stats you need to disable some Stats modules. The most inefficient modules are Sensors and Bluetooth. Disabling these modules could reduce CPU usage and power efficiency by up to 50% in some cases.
+先核对下载来源和 SHA-256。确认受信任后，按 macOS 提示在 **系统设置 → 隐私与安全性** 中允许本次打开；不要关闭系统安全机制。若提示“已损坏”或“包含恶意软件”，不要绕过。
 
 ### Fan control
-Fan control is in legacy mode. It does not receive any updates or fixes. It's not dropped from the app just because in the old Macs it works pretty acceptable. I'm open to accepting fixed or improvements (via PR) for this feature in case someone would like to help with that. But have no option and time to provide support for this feature.
 
-### Sensors show incorrect CPU/GPU core count
-CPU/GPU sensors are simply thermal zones (sensors) on the CPU/GPU. They have no relation to the number of cores or specific cores.
-For example, a CPU is typically divided into two clusters: efficiency and performance. Each cluster contains multiple temperature sensors, and Stats simply displays these sensors. However, "CPU Efficient Core 1" does not represent the temperature of a single efficient core—it only indicates one of the temperature sensors within the efficiency core cluster.
-Additionally, with each new SoC, Apple changes the sensor keys. As a result, it takes time to determine which SMC values correspond to the appropriate sensors. If anyone knows how to accurately match the sensors for Apple Silicon, please contact me.
+v0.1.0 预览包没有特权 SMC Helper，风扇数据只读，不能调整转速或模式。上游遗留的风扇控制功能不在本预览验证或支持范围内。
 
-### App crash – what to do?
-First, ensure that you are using the latest version of Stats. There is a high chance that a fix preventing the crash has already been released. If you are already running the latest version, search both [open and closed issues](https://github.com/exelban/stats/issues?q=is%3Aissue). If the crash has already been reported, add new diagnostic information to the existing issue when comments are open instead of opening a duplicate. Otherwise, use the [bug report form](https://github.com/exelban/stats/issues/new?template=bug_report.yml) and include your Mac model, chip, macOS version and build, Stats version, steps to reproduce, and the complete crash report from Console.
+### 为什么没有桌面小组件？
 
-### Why my issue was closed without any response?
-Most probably because it's a duplicated issue and there is an answer to the question, report, or proposition. Please use a search by closed issues to get an answer.
-So, if your issue was closed without any response, most probably it already has a response.
+桌面小组件需要 Apple Team ID 和 App Group。本预览包不包含相应扩展和权限。
 
-### External API
-Stats does not collect any telemetry or analytics. The only external requests it makes are to the following APIs:
+### 菜单栏图标不显示
 
-- https://api.mac-stats.com – For update checks
-- https://ip.mac-stats.com – For retrieving the public IPv4 and IPv6 addresses
-- https://api.github.com – Fallback for update checks
+较新的 macOS 提供“菜单栏”隐私控制。请在 **系统设置 → 菜单栏** 中允许 Moni Lite，并确认至少启用了一个模块和对应图标。
 
-If you have concerns about these requests, you can block these servers with a network filtering app such as Little Snitch. This disables update checks and prevents the Network module from displaying your public IP address.
+### Wi-Fi 名称显示 Unknown
 
-### How to contribute to the project?
-If you want to develop a new feature, or you've found something that doesn't work, the first step is to open an issue so the feature or problem can be discussed. Pull requests should only be opened for existing issues and after discussion; otherwise, they may be closed automatically. There are a few cases where this can be skipped: language changes, and contributors who have already made significant contributions and whose implementations align well with the project.
+读取 Wi-Fi 名称需要“定位服务”权限。请在 **系统设置 → 隐私与安全性 → 定位服务** 中允许 Moni Lite 访问后重新启动应用。
 
-## Open source, but not open contribution
-Stats is an open-source project: the full source code is available under the MIT license, and you are free to read it, learn from it, fork it, and build your own version of the app.
+### 如何减少资源占用？
 
-However, it is not an open-contribution project. Stats is developed and maintained by a single person, and keeping the project stable and coherent takes priority over accepting every proposed change. Reviewing external code, testing it across different Macs and macOS versions, and maintaining it afterward often takes more time than writing it in the first place.
+关闭不需要的模块即可减少周期读取；传感器和蓝牙通常比基础 CPU/内存模块更重。项目不提供未经实测的统一能耗或性能承诺。
 
-For that reason, unsolicited pull requests are generally not accepted and may be closed without review. If you want to change or add something, please open an issue first so it can be discussed. The exceptions are translations and language fixes, which are always welcome, and contributions from people who have already made significant contributions to the project.
+### 为什么没有自动更新？
 
-The best ways to support the project are reporting bugs, improving translations, and proposing ideas through issues.
+Moni Lite 不包含上游更新器，不会自动检查、下载或安装新版本。请手动查看 [发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) 与 `SHA256SUMS`。
 
-## Supported languages
+### 如何反馈？
+
+先在 [已有议题](https://github.com/DPCau/moni-lite/issues?q=is%3Aissue) 中搜索。新问题请使用 [Bug 报告模板](https://github.com/DPCau/moni-lite/issues/new?template=bug_report.yml)，附上 Moni Lite 版本或提交、macOS 版本、Mac 型号与芯片、复现步骤。上传日志或崩溃报告前，请删去个人信息和凭据。
+
+## Building from source
+
+普通用户可直接下载预览包。如需自行构建，请按用途选择：
+
+| 途径 | 用途 | 是否需要 Apple 开发者身份 | 结果与边界 |
+| --- | --- | --- | --- |
+| `make local` | 本机自用、离线验收 | 否 | 在临时副本中构建，输出 `build/local/MoniLite.app` 与 `build/local/MoniLite.zip`；ad-hoc 签名，移除特权 SMC Helper 和 Widgets 扩展，因此风扇只读且无桌面小组件。 |
+| GitHub `vX.Y.Z` 标签 | 预览版发布 | 否 | 在 macOS 上运行 `make local`，校验解压后的应用，创建含 ZIP 和 `SHA256SUMS` 的预发布草稿，审核后公开。 |
+| `make release DEVELOPMENT_TEAM=...` | 维护者正式签名与公证流程 | 是，需要 10 位 Team ID、Developer ID 和公证凭据 | 会递增 build number、归档、导出、公证、装订并生成 DMG；仅在有效 Team 配置下启用相应 Helper/Widgets 能力。普通用户安装预览包不需要运行此目标。 |
+
+应用部署目标为 macOS 12 及以上。编译需要安装完整的 Xcode 26 或更新版（含 Icon Composer），仅有 Command Line Tools 不够。`make` 和 `make build` 等同于 `make local`：
+
+```bash
+git clone https://github.com/DPCau/moni-lite.git
+cd moni-lite
+make local
+```
+
+内部 Xcode 工程、scheme 与 target 仍名为 `Stats`；对外产物和显示名称为 `MoniLite.app` 与 **Moni Lite**。`make local` 不会安装、启动应用，也不会启用 Remote 或为你修改系统设置。
+
+## 网络与隐私
+
+Moni Lite 自身不包含遥测、分析或自动更新请求，也不会访问上游更新服务。源码中保留的外部连接及用途如下：
+
+- **网络模块**：`https://ip.mac-stats.com` 用于查询公网 IPv4/IPv6，属于旧有外部服务；`https://captive.apple.com` 是默认联网检测地址。
+- **Remote 模块**（默认关闭）：只有用户显式登录并授权后才可能连接 `https://api.system-stats.com`、`https://oauth.system-stats.com`、`wss://broker.system-stats.com:8084/mqtt`、`https://app.system-stats.com` 和 `https://www.system-stats.com`。授权后它会向 System Stats 上传系统指标；若再显式开启远程控制，还可接收睡眠、重启、按键等指令。服务端标识仍沿用 `stats/<device-uuid>/...` 主题与 `stats` OAuth client ID。
+- **Remote 授权不是安装入口**：手动下载、解压并拖入“应用程序”即可使用本地监控，不需要登录 System Stats，也不需要运行任何 Remote 授权脚本。手动安装不会自动启用 Remote。
+
+如果不需要公网 IP、联网检测或 Remote，可使用网络过滤工具阻止对应主机。Moni Lite 不会要求你为本地监控提供 System Stats 账号。
+
+## 卸载
+
+退出 Moni Lite，将 `/Applications/MoniLite.app` 或 `~/Applications/MoniLite.app` 移到废纸篓即可。只做过手动安装时，不会存在特权 SMC Helper 或系统级 LaunchDaemon。
+
+如果曾自行启用可选 Remote 登录项，可另行删除 `~/Library/LaunchAgents/com.dpcau.monilite.plist` 及其登录钥匙串中的 System Stats 凭据；这与安装或卸载预览包本身无关。
+
+## 致谢与许可证
+
+Moni Lite 基于 Serhiy Mytrovtsiy 的 [Stats](https://github.com/exelban/stats)（原版权 © 2019），由 [DPCau](https://github.com/DPCau) 和贡献者独立维护，保留 [MIT 许可证](LICENSE)。
+
+应用包内随附以下许可证文本：
+
+- `Contents/Resources/Licenses/LICENSE` — Moni Lite / Stats 的 MIT 许可证；
+- `Contents/Resources/Licenses/LICENSE.txt` — LevelDB BSD 许可证；
+- `Contents/Resources/Licenses/Snappy-LICENSE.txt` — Snappy BSD 许可证。
+
+### 原 Stats 译者与语言贡献者
+
+感谢继承自 Stats 的翻译与校对工作。你可以继续通过议题改进现有翻译或补充新语言。
+
+<details>
+<summary>查看译者与语言贡献者</summary>
+
 - English
 - Polski
 - Українська
 - Русский
-- 中文 (简体) (thanks to [chenguokai](https://github.com/chenguokai), [Tai-Zhou](https://github.com/Tai-Zhou), and [Jerry](https://github.com/Jerry23011))
-- Türkçe (thanks to [yusufozgul](https://github.com/yusufozgul) and [setanarut](https://github.com/setanarut))
-- 한국어 (thanks to [escapeanaemia](https://github.com/escapeanaemia) and [iamhslee](https://github.com/iamhslee))
-- German (thanks to [natterstefan](https://github.com/natterstefan) and [aneitel](https://github.com/aneitel))
-- 中文 (繁體) (thanks to [iamch15542](https://github.com/iamch15542) and [jrthsr700tmax](https://github.com/jrthsr700tmax))
-- Spanish (thanks to [jcconca](https://github.com/jcconca))
-- Vietnamese (thanks to [HXD.VN](https://github.com/xuandung38))
-- French (thanks to [RomainLt](https://github.com/RomainLt))
-- Italian (thanks to [gmcinalli](https://github.com/gmcinalli))
-- Portuguese (Brazil) (thanks to [marcelochaves95](https://github.com/marcelochaves95) and [pedroserigatto](https://github.com/pedroserigatto))
-- Norwegian Bokmål (thanks to [rubjo](https://github.com/rubjo))
-- 日本語 (thanks to [treastrain](https://github.com/treastrain))
-- Portuguese (Portugal) (thanks to [AdamModus](https://github.com/AdamModus))
-- Czech (thanks to [mpl75](https://github.com/mpl75))
-- Magyar (thanks to [moriczr](https://github.com/moriczr))
-- Bulgarian (thanks to [zbrox](https://github.com/zbrox))
-- Romanian (thanks to [razluta](https://github.com/razluta))
-- Dutch (thanks to [ngohungphuc](https://github.com/ngohungphuc))
-- Hrvatski (thanks to [milotype](https://github.com/milotype))
-- Danish (thanks to [casperes1996](https://github.com/casperes1996) and [aleksanderbl29](https://github.com/aleksanderbl29))
-- Catalan (thanks to [davidalonso](https://github.com/davidalonso))
-- Indonesian (thanks to [yooody](https://github.com/yooody))
-- Hebrew (thanks to [BadSugar](https://github.com/BadSugar))
-- Slovenian (thanks to [zigapovhe](https://github.com/zigapovhe))
-- Greek (thanks to [sudoxcess](https://github.com/sudoxcess) and [vaionicle](https://github.com/vaionicle))
-- Persian (thanks to [ShawnAlisson](https://github.com/ShawnAlisson))
-- Slovenský (thanks to [martinbernat](https://github.com/martinbernat))
-- Thai (thanks to [apiphoomchu](https://github.com/apiphoomchu))
-- Estonian (thanks to [postylem](https://github.com/postylem))
-- Hindi (thanks to [patiljignesh](https://github.com/patiljignesh))
-- Finnish (thanks to [eightscrow](https://github.com/eightscrow))
-- Bengali (thanks to [adnan29979](https://github.com/adnan29979))
-- Tamil (thanks to [sabapathy7](https://github.com/sabapathy7))
+- 中文（简体）：[chenguokai](https://github.com/chenguokai)、[Tai-Zhou](https://github.com/Tai-Zhou)、[Jerry](https://github.com/Jerry23011)
+- Türkçe：[yusufozgul](https://github.com/yusufozgul)、[setanarut](https://github.com/setanarut)
+- 한국어：[escapeanaemia](https://github.com/escapeanaemia)、[iamhslee](https://github.com/iamhslee)
+- Deutsch：[natterstefan](https://github.com/natterstefan)、[aneitel](https://github.com/aneitel)
+- 中文（繁體）：[iamch15542](https://github.com/iamch15542)、[jrthsr700tmax](https://github.com/jrthsr700tmax)
+- Español：[jcconca](https://github.com/jcconca)
+- Tiếng Việt：[HXD.VN](https://github.com/xuandung38)
+- Français：[RomainLt](https://github.com/RomainLt)
+- Italiano：[gmcinalli](https://github.com/gmcinalli)
+- Português (Brasil)：[marcelochaves95](https://github.com/marcelochaves95)、[pedroserigatto](https://github.com/pedroserigatto)
+- Norsk bokmål：[rubjo](https://github.com/rubjo)
+- 日本語：[treastrain](https://github.com/treastrain)
+- Português (Portugal)：[AdamModus](https://github.com/AdamModus)
+- Čeština：[mpl75](https://github.com/mpl75)
+- Magyar：[moriczr](https://github.com/moriczr)
+- Български：[zbrox](https://github.com/zbrox)
+- Română：[razluta](https://github.com/razluta)
+- Nederlands：[ngohungphuc](https://github.com/ngohungphuc)
+- Hrvatski：[milotype](https://github.com/milotype)
+- Dansk：[casperes1996](https://github.com/casperes1996)、[aleksanderbl29](https://github.com/aleksanderbl29)
+- Català：[davidalonso](https://github.com/davidalonso)
+- Bahasa Indonesia：[yooody](https://github.com/yooody)
+- עברית：[BadSugar](https://github.com/BadSugar)
+- Slovenščina：[zigapovhe](https://github.com/zigapovhe)
+- Ελληνικά：[sudoxcess](https://github.com/sudoxcess)、[vaionicle](https://github.com/vaionicle)
+- فارسی：[ShawnAlisson](https://github.com/ShawnAlisson)
+- Slovenčina：[martinbernat](https://github.com/martinbernat)
+- ไทย：[apiphoomchu](https://github.com/apiphoomchu)
+- Eesti：[postylem](https://github.com/postylem)
+- हिन्दी：[patiljignesh](https://github.com/patiljignesh)
+- Suomi：[eightscrow](https://github.com/eightscrow)
+- বাংলা：[adnan29979](https://github.com/adnan29979)
+- தமிழ்：[sabapathy7](https://github.com/sabapathy7)
 
-You can help by adding a new language or improving the existing translation.
-
-## License
-[MIT License](https://github.com/exelban/stats/blob/master/LICENSE)
+</details>
