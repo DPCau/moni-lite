@@ -334,7 +334,8 @@ class BuildLocalTests(unittest.TestCase):
         proc = self.build(out)
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
         args = Path(str(self.log) + ".args").read_text().splitlines()
-        for wanted in ("-scheme", "Stats", "-configuration", "Release", "-derivedDataPath", "build", "CODE_SIGNING_ALLOWED=NO",
+        for wanted in ("-scheme", "Stats", "-configuration", "Release", "-derivedDataPath", "build",
+                       "ONLY_ACTIVE_ARCH=NO", "ARCHS=arm64 x86_64", "CODE_SIGNING_ALLOWED=NO",
                        "CODE_SIGNING_ALLOWED[sdk=macosx*]=NO", "CODE_SIGNING_REQUIRED=NO", "CODE_SIGNING_REQUIRED[sdk=macosx*]=NO",
                        "CODE_SIGN_IDENTITY=", "CODE_SIGN_STYLE=Manual", "CODE_SIGN_ENTITLEMENTS=", "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]=",
                        "DEVELOPMENT_TEAM=", "DEVELOPMENT_TEAM[sdk=macosx*]=", "PROVISIONING_PROFILE_SPECIFIER=",

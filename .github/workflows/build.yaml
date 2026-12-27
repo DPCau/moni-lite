@@ -32,10 +32,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
-    env:
-      # The runner defaults to Xcode 16; Icon Composer and Swift syntax require Xcode 26.
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    runs-on: macos-26-intel
     timeout-minutes: 60
     permissions:
       contents: read
@@ -120,7 +117,13 @@ jobs:
           binary="$app/Contents/MacOS/MoniLite"
           test -x "$binary"
           archs="$(lipo -archs "$binary")"
-          test -n "$archs"
+          # Do not publish a host-only binary, including in bundled frameworks.
+          lipo "$binary" -verify_arch arm64 x86_64
+          lipo "$app/Contents/Resources/smc" -verify_arch arm64 x86_64
+          lipo "$app/Contents/Library/LoginItems/LaunchAtLogin.app/Contents/MacOS/LaunchAtLogin" -verify_arch arm64 x86_64
+          for framework in "$app"/Contents/Frameworks/*.framework; do
+            lipo "$framework/$(basename "$framework" .framework)" -verify_arch arm64 x86_64
+          done
 
           echo "Bundle identifier: $bundle_id"
           echo "Version: $version (build $build)"

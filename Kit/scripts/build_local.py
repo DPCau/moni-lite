@@ -21,6 +21,8 @@ APP_NAME = "MoniLite.app"
 IGNORED_COPY_NAMES = (".git", ".agents", ".DS_Store", "__pycache__", "build", "DerivedData", "Pods",
                       "Carthage", "create-dmg", "leveldb-source", "web", "*.xcarchive", "*.dmg", "dSYMs.zip")
 XCODE_SETTINGS = (
+    # A Release package must support both Mac architectures, regardless of the build host.
+    "ONLY_ACTIVE_ARCH=NO", "ARCHS=arm64 x86_64",
     "CODE_SIGNING_ALLOWED=NO", "CODE_SIGNING_ALLOWED[sdk=macosx*]=NO",
     "CODE_SIGNING_REQUIRED=NO", "CODE_SIGNING_REQUIRED[sdk=macosx*]=NO",
     "CODE_SIGN_IDENTITY=", "CODE_SIGN_IDENTITY[sdk=macosx*]=",
