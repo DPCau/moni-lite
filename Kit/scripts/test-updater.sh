@@ -87,7 +87,8 @@ tmp_base="${TMPDIR:-/tmp}"
 tmp_base="${tmp_base%/}"
 sandbox="$(mktemp -d "${tmp_base}/${sandbox_prefix}.XXXXXX")"
 cleanup() {
-    rm -rf "$sandbox"
+    # Never recurse into a filesystem mounted by the toolchain.
+    /bin/rm -rfx "$sandbox"
 }
 trap cleanup EXIT
 
@@ -97,7 +98,7 @@ test_root="$package_root/Tests"
 mkdir -p \
     "$source_root" \
     "$test_root" \
-    "$sandbox/home" \
+    "$sandbox/security" \
     "$sandbox/tmp" \
     "$sandbox/cache" \
     "$sandbox/config" \
@@ -173,9 +174,9 @@ let package = Package(
 )
 EOF
 
+# Do not redirect the account home: Xcode may mount its read-only Metal
+# toolchain below ~/Library/Developer. Isolate the SwiftPM paths instead.
 run_environment=(
-    "HOME=$sandbox/home"
-    "CFFIXED_USER_HOME=$sandbox/home"
     "TMPDIR=$sandbox/tmp"
     "XDG_CACHE_HOME=$sandbox/cache"
     "XDG_CONFIG_HOME=$sandbox/config"
@@ -270,7 +271,12 @@ if ! xcrun --find xctest >/dev/null 2>&1; then
 fi
 
 echo "==> Running native XCTest via SwiftPM: swift test"
-env "${run_environment[@]}" swift test --package-path "$package_root"
+env "${run_environment[@]}" swift test \
+    --package-path "$package_root" \
+    --scratch-path "$sandbox/swift-build" \
+    --cache-path "$sandbox/cache" \
+    --config-path "$sandbox/config" \
+    --security-path "$sandbox/security"
 
 if [[ -n "$sandbox_archive" ]]; then
     echo "==> Production package verifier XCTest passed for $resolved_version"
