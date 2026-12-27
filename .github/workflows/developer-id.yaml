@@ -1,0 +1,217 @@
+name: developer-id
+
+on:
+  workflow_dispatch:
+    inputs:
+      notarize:
+        description: Submit the Developer ID signed app to Apple notarization and staple it
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: developer-id-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  signed-package:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+
+    steps:
+      - name: Validate signing configuration
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CERTIFICATE: ${{ secrets.DISTRIBUTION_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          NOTARIZE: ${{ inputs.notarize }}
+        run: |
+          set -euo pipefail
+          test -n "$TEAM_ID" || { echo "ERROR: APPLE_TEAM_ID secret is missing" >&2; exit 1; }
+          printf '%s\n' "$TEAM_ID" | grep -Eq '^[A-Za-z0-9]{10}$' || {
+            echo "ERROR: APPLE_TEAM_ID must be a 10-character alphanumeric Apple Team ID" >&2
+            exit 1
+          }
+          test -n "$CERTIFICATE" || { echo "ERROR: DISTRIBUTION_CERTIFICATE secret is missing" >&2; exit 1; }
+          test -n "$CERTIFICATE_PASSWORD" || { echo "ERROR: DISTRIBUTION_CERTIFICATE_PASSWORD secret is missing" >&2; exit 1; }
+          if [ "$NOTARIZE" = "true" ]; then
+            test -n "$APPLE_ID" || { echo "ERROR: APPLE_ID secret is missing" >&2; exit 1; }
+            test -n "$APP_SPECIFIC_PASSWORD" || { echo "ERROR: APPLE_APP_SPECIFIC_PASSWORD secret is missing" >&2; exit 1; }
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Show build toolchain
+        run: |
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          sw_vers
+          uname -m
+          python3 --version
+
+      - name: Import Developer ID certificate
+        uses: Apple-Actions/import-codesign-certs@288b8ec97b82c66b6f2a6baaf7acc8dfbcbe331c # v7
+        with:
+          p12-file-base64: ${{ secrets.DISTRIBUTION_CERTIFICATE }}
+          p12-password: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
+
+      - name: Archive Developer ID app
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project Stats.xcodeproj \
+            -scheme Stats \
+            -configuration Release \
+            -destination 'platform=macOS' \
+            -archivePath build/MoniLite.xcarchive \
+            archive \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            "DEVELOPMENT_TEAM[sdk=macosx*]=$TEAM_ID"
+
+      - name: Export Developer ID app
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          cp exportOptions.plist build/exportOptions.plist
+          /usr/libexec/PlistBuddy -c "Add :teamID string $TEAM_ID" build/exportOptions.plist
+          xcodebuild \
+            -exportArchive \
+            -exportOptionsPlist build/exportOptions.plist \
+            -archivePath build/MoniLite.xcarchive \
+            -exportPath build
+          test -d build/MoniLite.app
+          ditto -c -k --keepParent build/MoniLite.app build/MoniLite.zip
+
+      - name: Notarize Developer ID app
+        if: inputs.notarize == true
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: |
+          set -euo pipefail
+          xcrun notarytool submit build/MoniLite.zip \
+            --apple-id "$APPLE_ID" \
+            --team-id "$TEAM_ID" \
+            --password "$APP_SPECIFIC_PASSWORD" \
+            --wait
+
+      - name: Staple notarization ticket
+        if: inputs.notarize == true
+        run: |
+          set -euo pipefail
+          xcrun stapler staple build/MoniLite.app
+          xcrun stapler validate build/MoniLite.app
+
+      - name: Verify Developer ID package
+        env:
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          NOTARIZE: ${{ inputs.notarize }}
+        run: |
+          set -euo pipefail
+          app=build/MoniLite.app
+          test -d "$app"
+
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --verify --strict --verbose=2 "$app/Contents/PlugIns/WidgetsExtension.appex"
+          python3 -B Kit/scripts/verify-team-binding.py --app "$app" --expected-team "$TEAM_ID"
+
+          signature="$(codesign -dv --verbose=4 "$app" 2>&1)"
+          printf '%s\n' "$signature"
+          grep -Fxq "TeamIdentifier=$TEAM_ID" <<<"$signature"
+          if grep -Fq 'Signature=adhoc' <<<"$signature"; then
+            echo "ERROR: Developer ID package is ad-hoc signed" >&2
+            exit 1
+          fi
+          grep -Fq 'Authority=Developer ID Application' <<<"$signature"
+
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+          widget_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/PlugIns/WidgetsExtension.appex/Contents/Info.plist")"
+          widget_build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/PlugIns/WidgetsExtension.appex/Contents/Info.plist")"
+
+          [ "$bundle_id" = "com.dpcau.monilite" ]
+          printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'
+          printf '%s\n' "$build" | grep -Eq '^[1-9][0-9]*$'
+          [ "$version" = "$widget_version" ]
+          [ "$build" = "$widget_build" ]
+
+          for file in \
+            "Contents/Resources/Licenses/LICENSE" \
+            "Contents/Resources/Licenses/LICENSE.txt" \
+            "Contents/Resources/Licenses/Snappy-LICENSE.txt"; do
+            test -f "$app/$file" || {
+              echo "ERROR: bundled license is missing: $file" >&2
+              exit 1
+            }
+          done
+
+          if [ "$NOTARIZE" = "true" ]; then
+            spctl -a -t exec -vvv "$app"
+          fi
+
+          echo "Bundle identifier: $bundle_id"
+          echo "Version: $version (build $build)"
+          echo "Widget version: $widget_version (build $widget_build)"
+          echo "Developer ID team: $TEAM_ID"
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "## Moni Lite Developer ID build"
+              echo
+              echo "- Bundle identifier: \`$bundle_id\`"
+              echo "- Version: \`$version\` (build \`$build\`)"
+              echo "- Notarized and stapled: \`$NOTARIZE\`"
+              echo "- Published: no (manual artifact only)"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Create final artifacts
+        run: |
+          set -euo pipefail
+          rm -f build/MoniLite.zip build/MoniLite.dmg
+          ditto -c -k --keepParent build/MoniLite.app build/MoniLite.zip
+
+          rm -rf build/dmg
+          mkdir -p build/dmg
+          ditto build/MoniLite.app build/dmg/MoniLite.app
+          ln -s /Applications build/dmg/Applications
+          hdiutil create \
+            -volname "Moni Lite" \
+            -srcfolder build/dmg \
+            -ov \
+            -format UDZO \
+            build/MoniLite.dmg
+
+          (
+            cd build
+            shasum -a 256 MoniLite.zip > SHA256SUMS
+            shasum -a 256 MoniLite.dmg >> SHA256SUMS
+            shasum -a 256 -c SHA256SUMS
+          )
+          cat build/SHA256SUMS
+
+      - name: Upload Developer ID artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: monilite-developer-id
+          path: |
+            build/MoniLite.zip
+            build/MoniLite.dmg
+            build/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7

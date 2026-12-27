@@ -7,27 +7,153 @@ on:
   pull_request:
     branches:
       - master
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      expected_version:
+        description: Exact CFBundleShortVersionString expected in the built app
+        required: true
+        type: string
+      artifact_name:
+        description: Name of the uploaded workflow artifact
+        required: false
+        type: string
+        default: monilite-local
 
+permissions:
+  contents: read
+
+# Keep this group distinct from the release caller's `release-...` group.
+# Reusable workflow concurrency is evaluated in the caller's context, and
+# matching groups can otherwise cancel one another.
 concurrency:
-  group: build-${{ github.ref }}
+  group: build-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
 
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Check release tag
-        if: github.event_name == 'push'
-        id: release
+      - name: Show build toolchain
         run: |
-          if [ -n "$(git tag --points-at HEAD --list 'v*')" ]; then
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          xcode-select -p
+          xcodebuild -version
+          sw_vers
+          uname -m
+          python3 --version
+
+      - name: Run local build regression tests
+        run: make test-local
+
+      - name: Build and package local app
+        run: make local
+
+      - name: Verify unpacked local package
+        env:
+          EXPECTED_VERSION: ${{ inputs.expected_version || '' }}
+        run: |
+          set -euo pipefail
+          zip="build/local/MoniLite.zip"
+          test -f "$zip"
+          test -s "$zip"
+
+          unpack="$(mktemp -d "${RUNNER_TEMP:-/tmp}/monilite-unpack.XXXXXX")"
+          trap 'rm -rf "$unpack"' EXIT
+          ditto -x -k "$zip" "$unpack"
+
+          app="$unpack/MoniLite.app"
+          test -d "$app"
+          test -f "$app/Contents/Info.plist"
+
+          codesign --verify --deep --strict --verbose=2 "$app"
+          signature="$(codesign -dv --verbose=4 "$app" 2>&1)"
+          printf '%s\n' "$signature"
+          grep -Fxq 'Signature=adhoc' <<<"$signature"
+          grep -Fxq 'TeamIdentifier=not set' <<<"$signature"
+          if grep -Eq '^Authority=' <<<"$signature"; then
+            echo "ERROR: expected an ad-hoc signature, but a signing authority is present" >&2
+            exit 1
           fi
 
-      - run: xcodebuild -scheme Stats -destination 'platform=macOS' -configuration Release archive CODE_SIGNING_ALLOWED=NO
-        if: steps.release.outputs.skip != 'true'
+          bundle_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")"
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
+          build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+          [ "$bundle_id" = "com.dpcau.monilite" ] || {
+            echo "ERROR: unexpected bundle identifier: $bundle_id" >&2
+            exit 1
+          }
+          grep -Fxq "Identifier=${bundle_id}" <<<"$signature"
+          test -n "$version"
+          if grep -Fq '$(' <<<"$version"; then
+            echo "ERROR: unresolved CFBundleShortVersionString: $version" >&2
+            exit 1
+          fi
+          grep -Eq '^[1-9][0-9]*$' <<<"$build" || {
+            echo "ERROR: CFBundleVersion is not a positive integer: $build" >&2
+            exit 1
+          }
+
+          if [ -n "$EXPECTED_VERSION" ]; then
+            grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' <<<"$EXPECTED_VERSION" || {
+              echo "ERROR: invalid expected release version: $EXPECTED_VERSION" >&2
+              exit 1
+            }
+            [ "$version" = "$EXPECTED_VERSION" ] || {
+              echo "ERROR: built app version $version does not match expected release version $EXPECTED_VERSION" >&2
+              exit 1
+            }
+          fi
+
+          binary="$app/Contents/MacOS/MoniLite"
+          test -x "$binary"
+          archs="$(lipo -archs "$binary")"
+          test -n "$archs"
+
+          echo "Bundle identifier: $bundle_id"
+          echo "Version: $version (build $build)"
+          if [ -n "$EXPECTED_VERSION" ]; then
+            echo "Expected release version: $EXPECTED_VERSION"
+          fi
+          echo "App architecture(s): $archs"
+
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo "## Moni Lite local build"
+              echo
+              echo "- Bundle identifier: \`$bundle_id\`"
+              echo "- Version: \`$version\` (build \`$build\`)"
+              echo "- App architecture(s): \`$archs\`"
+              echo "- Runner architecture: \`$(uname -m)\`"
+              echo "- Signature: ad-hoc (verified after unzip)"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Create and verify SHA256SUMS
+        run: |
+          set -euo pipefail
+          (
+            cd build/local
+            shasum -a 256 MoniLite.zip > SHA256SUMS
+            shasum -a 256 -c SHA256SUMS
+          )
+          cat build/local/SHA256SUMS
+
+      - name: Upload local package artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ inputs.artifact_name || 'monilite-local' }}
+          path: |
+            build/local/MoniLite.zip
+            build/local/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
