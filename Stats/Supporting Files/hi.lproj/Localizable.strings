@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "सभी एप्लिकेशन सेटिंग्स रीसेट हो जाएंगी और एप्लिकेशन को पुनरारंभ किया जाएगा। क्या आप वाकई ऐसा करना चाहते हैं?";
-"Deregister text" = "मशीन को System Stats से डीरजिस्टर कर दिया जाएगा और आप लॉग आउट हो जाएंगे। क्या आप वाकई ऐसा करना चाहते हैं?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "ओपन एक्टिविटी मॉनिटर";
@@ -139,7 +138,6 @@
 "Open Calendar" = "कैलेंडर खोलें"; // translategemma:4b
 "Toggle the module" = "मॉड्यूल को टॉगल करें"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "मॉड्यूल अक्षम होने पर पूर्वावलोकन उपलब्ध नहीं है।";
-"Open System Stats" = "System Stats खोलें"; // gemma4:31b
 "Close module settings" = "मॉड्यूल सेटिंग्स बंद करें"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Option या Shift, या दोनों दबाए रखें।";
 "Combined details" = "संयुक्त विवरण"; // translategemma:4b
 "Spacing" = "स्पेसिंग";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "फ़ाइल चुनें"; // translategemma:4b
 "Stress tests" = "तनाव परीक्षण"; // translategemma:4b
 "Keep the menubar items position" = "मेनबार आइटमों की स्थिति बनाए रखें"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "टील";
 "Indigo" = "इंडिगो";
 
-// System Stats
-"Authorization" = "प्रमाणीकरण"; // qwen3.8:27b
-"Identificator" = "पहचानकर्ता"; // qwen3.8:27b
-"Plan" = "योजना"; // qwen3.8:27b
-"Monitoring" = "निगरानी"; // qwen3.8:27b
-"Modules" = "मॉड्यूल";
 "Control" = "नियंत्रण"; // qwen3.8:27b
-"Sign in" = "साइन इन करें"; // qwen3.8:27b
-"Sign out" = "साइन आउट"; // qwen3.8:27b
-"Deregister" = "अपंजीकृत करें"; // qwen3.8:27b
-"Hosts" = "होस्ट"; // qwen3.8:27b
-"Machines" = "मशीनें"; // qwen3.8:27b
-"No hosts yet" = "अभी तक कोई होस्ट नहीं"; // qwen3.8:27b
-"No machines yet" = "अभी तक कोई मशीन नहीं"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "जब कोई डिवाइस ऑफलाइन हो जाए या किसी सीमा को पार कर जाए तो सूचना प्राप्त करें"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "यदि आप यह नहीं जानते कि आप क्या कर रहे हैं, तो रिमोट कंट्रोल सक्षम करने की अनुशंसा नहीं की जाती।"; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "लाइव CPU, RAM, डिस्क और नेटवर्क मेट्रिक्स"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "अपने डिवाइस देखने के लिए System Stats में लॉगिन करें"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "HTTP, ICMP और कस्टम एंडपॉइंट की निगरानी करें"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "कहीं भी अपने Macs को मॉनिटर करें और नियंत्रित करें। अपने सभी devices और hosts को एक जगह देखने के लिए अपने System Stats खाते में साइन इन करें।"; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

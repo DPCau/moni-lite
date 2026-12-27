@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "All application settings will be reset and the application will be restarted. Are you sure you want to do this?";
-"Deregister text" = "The machine will be deregistered from System Stats and you will be logged out. Are you sure you want to do this?";
 
 // Settings
 "Open Activity Monitor" = "Open Activity Monitor";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Open Calendar";
 "Toggle the module" = "Toggle the module";
 "Preview is unavailable while module is disabled." = "Preview is unavailable while module is disabled.";
-"Open System Stats" = "Open System Stats";
 "Close module settings" = "Close module settings";
 
 // Application settings
@@ -166,6 +164,13 @@
 "Alternate details on click" = "Alternate details on click";
 "Hold Option or Shift, or both." = "Hold Option or Shift, or both.";
 "Spacing" = "Spacing";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Choose file";
 "Stress tests" = "Stress tests";
 "Keep the menubar items position" = "Keep the menubar items position";
@@ -544,26 +549,7 @@
 "Teal" = "Teal";
 "Indigo" = "Indigo";
 
-// System Stats
-"Authorization" = "Authorization";
-"Identificator" = "Identificator";
-"Plan" = "Plan";
-"Monitoring" = "Monitoring";
-"Modules" = "Modules";
 "Control" = "Control";
-"Sign in" = "Sign in";
-"Sign out" = "Sign out";
-"Deregister" = "Deregister";
-"Hosts" = "Hosts";
-"Machines" = "Machines";
-"No hosts yet" = "No hosts yet";
-"No machines yet" = "No machines yet";
-"Get notified when a device goes offline or hits a threshold" = "Get notified when a device goes offline or hits a threshold";
-"It is not recommended to enable remote control unless you know what you are doing." = "It is not recommended to enable remote control unless you know what you are doing.";
-"Live CPU, RAM, disk and network metrics" = "Live CPU, RAM, disk and network metrics";
-"Login to System Stats to see your devices" = "Login to System Stats to see your devices";
-"Monitor HTTP, ICMP and custom endpoints" = "Monitor HTTP, ICMP and custom endpoints";
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place.";
 
 // Application updates
 "Check for Updates" = "Check for Updates";

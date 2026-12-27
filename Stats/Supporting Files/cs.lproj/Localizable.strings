@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Všechna nastavení aplikace budou resetována a aplikace bude restartována. Jste si jisti, že to chcete udělat?";
-"Deregister text" = "Počítač bude odregistrován ze System Stats a vy budete odhlášeni. Jste si jisti, že to chcete udělat?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Otevřít Monitor aktivity";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Otevřít kalendář"; // translategemma:4b
 "Toggle the module" = "Přepnout modul"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "Náhled není k dispozici, když je modul zakázán.";
-"Open System Stats" = "Otevřít System Stats"; // gemma4:31b
 "Close module settings" = "Zavřít nastavení modulu"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Podržte Option nebo Shift, případně obě klávesy.";
 "Combined details" = "Kombinované detaily"; // gemma4:31b
 "Spacing" = "Odsazení";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Vybrat soubor"; // gemma4:31b
 "Stress tests" = "Stresové testy"; // gemma4:31b
 "Keep the menubar items position" = "Zachovat pozici položek lišty menu"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Šedozelená";
 "Indigo" = "Indigo";
 
-// System Stats
-"Authorization" = "Autorizace"; // qwen3.8:27b
-"Identificator" = "Identifikátor"; // qwen3.8:27b
-"Plan" = "Plán"; // qwen3.8:27b
-"Monitoring" = "Monitorování"; // qwen3.8:27b
-"Modules" = "Moduly";
 "Control" = "Ovládání"; // qwen3.8:27b
-"Sign in" = "Přihlásit se"; // qwen3.8:27b
-"Sign out" = "Odhlásit se"; // qwen3.8:27b
-"Deregister" = "Odregistrovat"; // qwen3.8:27b
-"Hosts" = "Hostitelé"; // qwen3.8:27b
-"Machines" = "Stroje"; // qwen3.8:27b
-"No hosts yet" = "Zatím žádné hostitele"; // qwen3.8:27b
-"No machines yet" = "Zatím žádné počítače"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Získejte oznámení, když zařízení přestane být online nebo dosáhne prahu"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Nedoporučuje se povolit dálkové ovládání, pokud nevíte, co děláte."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Živé metriky CPU, RAM, disku a sítě"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Přihlaste se do System Stats, abyste viděli svá zařízení"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Sledovat HTTP, ICMP a vlastní koncové body"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Sledujte a ovládejte své Macs kdekoli. Přihlaste se ke svému účtu System Stats a zobrazte si všechna svá zařízení a hostitele na jednom místě."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

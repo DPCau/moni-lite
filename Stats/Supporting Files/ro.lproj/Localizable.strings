@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Toate setările aplicației vor fi resetate și aplicația va fi repornită. Sunteți sigur că doriți să faceți acest lucru?"; // gemma4:31b
-"Deregister text" = "Calculatorul va fi dezînregistrat din System Stats și veți fi deconectat. Sunteți sigur că doriți să faceți acest lucru?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Deschide Monitorul de Activitate";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Deschide calendarul"; // translategemma:4b
 "Toggle the module" = "Comută modulul"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "Previzualizarea nu este disponibilă cât timp modulul este dezactivat.";
-"Open System Stats" = "Deschide System Stats"; // gemma4:31b
 "Close module settings" = "Închide setările modulului"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Țineți apăsat Option sau Shift, sau ambele.";
 "Combined details" = "Detalii combinate"; // translategemma:4b
 "Spacing" = "Spațiere"; // gemma4:31b
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Alegeți fișierul"; // gemma4:31b
 "Stress tests" = "Teste de stres"; // translategemma:4b
 "Keep the menubar items position" = "Păstrează poziția elementelor din bara de meniu"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Turcoaz"; // gemma4:31b
 "Indigo" = "Indigou"; // gemma4:31b-it-qat
 
-// System Stats
-"Authorization" = "Autorizare"; // qwen3.8:27b
-"Identificator" = "Identificator";
-"Plan" = "Plan";
-"Monitoring" = "Monitorizare"; // qwen3.8:27b
-"Modules" = "Module";
 "Control" = "Control";
-"Sign in" = "Autentificare"; // qwen3.8:27b
-"Sign out" = "Deconectare"; // qwen3.8:27b
-"Deregister" = "Deregistrare"; // qwen3.8:27b
-"Hosts" = "Gazde"; // qwen3.8:27b
-"Machines" = "Mașini"; // qwen3.8:27b
-"No hosts yet" = "Nicio gazdă încă"; // qwen3.8:27b
-"No machines yet" = "Nicio mașină încă"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Primești o notificare când un dispozitiv devine offline sau atinge un prag"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Nu este recomandat să activați controlul la distanță dacă nu știți ce faceți."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Metrici în direct pentru CPU, RAM, disc și rețea"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Conectați-vă la System Stats pentru a vă vedea dispozitivele"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Monitorizează HTTP, ICMP și puncte de acces personalizate"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Monitorizați și controlați Mac-urile dvs. de oriunde. Conectați-vă la contul dvs. System Stats pentru a vă vedea toate dispozitivele și gazdele într-un singur loc."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

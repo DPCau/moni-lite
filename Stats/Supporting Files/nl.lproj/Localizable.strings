@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Alle applicatie instellingen worden gereset en de applicatie wordt opnieuw opgestart. Weet je zeker dat je dit wilt doen?";
-"Deregister text" = "De computer wordt afgemeld bij System Stats en je wordt uitgelogd. Weet je zeker dat je dit wilt doen?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Open Activiteitenweergave";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Open kalender";
 "Toggle the module" = "Activeer/deactiveer de module";
 "Preview is unavailable while module is disabled." = "Het voorbeeld is niet beschikbaar zolang de module is uitgeschakeld.";
-"Open System Stats" = "Systeemstatistieken openen"; // qwen3.8:27b
 "Close module settings" = "Moduleinstellingen sluiten"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Houd Option of Shift ingedrukt, of beide.";
 "Combined details" = "Gecombineerde details";
 "Spacing" = "Afstand"; // gemma4:31b
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Kies bestand"; // translategemma:4b
 "Stress tests" = "Stresstests"; // gemma4:26b
 "Keep the menubar items position" = "Behoud de positie van de menubalk-items"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Turkoois";
 "Indigo" = "Indigo";
 
-// System Stats
-"Authorization" = "Autorisatie"; // qwen3.8:27b
-"Identificator" = "Identificeerder"; // qwen3.8:27b
-"Plan" = "Plan";
-"Monitoring" = "Monitoring";
-"Modules" = "Modules";
 "Control" = "Bediening"; // qwen3.8:27b
-"Sign in" = "Inloggen"; // qwen3.8:27b
-"Sign out" = "Afmelden"; // qwen3.8:27b
-"Deregister" = "Afmelden"; // qwen3.8:27b
-"Hosts" = "Hosts";
-"Machines" = "Machines";
-"No hosts yet" = "Nog geen hosts"; // qwen3.8:27b
-"No machines yet" = "Nog geen machines"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Wordt ingelicht wanneer een apparaat offline gaat of een drempelwaarde bereikt"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Het wordt niet aanbevolen om afstandsbediening in te schakelen, tenzij u weet wat u doet."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Live CPU-, RAM-, schijf- en netwerkmetrieken"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Log in op System Stats om je apparaten te zien"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Bewaken HTTP-, ICMP- en aangepaste endpoints"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Monitor en beheer je Macs overal. Log in op je System Stats-account om al je apparaten en hosts op één plek te zien."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

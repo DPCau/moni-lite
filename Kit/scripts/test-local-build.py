@@ -7,7 +7,7 @@ ditto and unzip. xcodebuild is a PATH stub and the Makefile is only exercised wi
 """
 from __future__ import annotations
 
-import hashlib, json, os, plistlib, shlex, shutil, subprocess, sys, tempfile, unittest
+import hashlib, json, os, plistlib, re, shlex, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -15,9 +15,9 @@ SCRIPTS = REPO / "Kit" / "scripts"
 LOCAL_PACKAGE, BUILD_LOCAL = SCRIPTS / "local_package.py", SCRIPTS / "build_local.py"
 APP_ENT, LAUNCH_ENT = REPO / "Stats/Supporting Files/Stats.entitlements", REPO / "LaunchAtLogin/LaunchAtLogin.entitlements"
 APP, ZIP, BUNDLE_ID = "MoniLite.app", "MoniLite.zip", "com.dpcau.monilite"
-APP_VERSION, APP_BUILD = "0.2.0", "2"
+APP_VERSION, APP_BUILD = "0.2.1", "3"
 LAUNCH_REL, INFO_PATH = "Contents/Library/LoginItems/LaunchAtLogin.app", "Contents/Info.plist"
-FRAMEWORKS = ("Battery", "Bluetooth", "CPU", "Clock", "Disk", "GPU", "Kit", "Net", "RAM", "Remote", "Sensors")
+FRAMEWORKS = ("Battery", "Bluetooth", "CPU", "Clock", "Disk", "GPU", "Kit", "Net", "RAM", "Sensors")
 PNG, VERSION_PLIST = b"\x89PNG\r\n\x1a\n" + b"fake-png", REPO / "Stats/Supporting Files/Info.plist"
 WIDGET_VERSION_PLIST = REPO / "Widgets/Supporting Files/Info.plist"
 
@@ -521,6 +521,172 @@ class MakefileTests(unittest.TestCase):
                    "create-dmg", "Zipping dSYMs...", "open ")
         positions = [pipeline.index(marker) for marker in markers]
         self.assertEqual(positions, sorted(positions), pipeline)
+
+
+class RemoteRemovalStaticTests(unittest.TestCase):
+    """Static regressions for removing Remote/System Stats without removing local Net."""
+
+    REMOTE_KEYS = frozenset({
+        "Authorization",
+        "Deregister",
+        "Deregister text",
+        "Get notified when a device goes offline or hits a threshold",
+        "Hosts",
+        "Identificator",
+        "It is not recommended to enable remote control unless you know what you are doing.",
+        "Live CPU, RAM, disk and network metrics",
+        "Login to System Stats to see your devices",
+        "Machines",
+        "Modules",
+        "Monitor HTTP, ICMP and custom endpoints",
+        "Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place.",
+        "Monitoring",
+        "No hosts yet",
+        "No machines yet",
+        "Open System Stats",
+        "Plan",
+        "Sign in",
+        "Sign out",
+    })
+    MINIMUM_WIDTH_KEYS = frozenset({
+        "Automatic",
+        "Minimum width",
+        "Custom minimum width",
+        "Compact (48 pt)",
+        "Comfortable (64 pt)",
+        "Spacious (80 pt)",
+        "Wide (96 pt)",
+        "Custom",
+    })
+    REMOTE_SOURCE_PATTERN = re.compile(
+        r"SystemStats|RemoteType|RemoteAuth|openSystemStats|remoteLoginSuccess|"
+        r"remoteState|remoteAuthenticated|TokenResponse|DeviceResponse|remote_id|"
+        r"access_token|refresh_token|device_code|user_code|verification_uri|"
+        r"deregister|func\s+remote\s*\(|\.remote\b|\bimport\s+Remote\b|"
+        r"\bRemote\s*\(|\bMQTT\b|\bOAuth\b|\bWebSocket\b|"
+        r"system-stats\.com|\bSystem\s+Stats\b",
+        re.IGNORECASE,
+    )
+    REMOTE_DOC_PATTERN = re.compile(
+        r"\bremote\b|\bremotely\b|\bSystem\s+Stats\b|system-stats\.com|"
+        r"\bMQTT\b|\bOAuth\b|\bWebSocket\b|access_token|refresh_token|"
+        r"device_code|user_code|verification_uri|deregister",
+        re.IGNORECASE,
+    )
+    LOCALIZABLE_KEY_PATTERN = re.compile(r'^\s*"((?:[^"\\]|\\.)*)"\s*=')
+
+    def production_text_files(self):
+        suffixes = {".swift", ".plist", ".json", ".entitlements"}
+        skip_parts = {"build", ".build", "DerivedData", "Pods", "xcloc", "xcarchive"}
+        for root_name in ("Stats", "Kit", "Modules", "Widgets", "SMC", "LaunchAtLogin"):
+            root = REPO / root_name
+            if not root.is_dir():
+                continue
+            for path in sorted(root.rglob("*")):
+                if not path.is_file() or path.suffix not in suffixes:
+                    continue
+                parts = path.relative_to(REPO).parts
+                if any(part in skip_parts or part.endswith(".lproj") for part in parts):
+                    continue
+                yield path
+
+    def read_remote_frameworks(self, path):
+        match = re.search(r"^FRAMEWORKS\s*=\s*\((.*)\)\s*$", path.read_text(), re.MULTILINE)
+        self.assertIsNotNone(match, f"FRAMEWORKS declaration not found in {path}")
+        frameworks = match.group(1)
+        self.assertNotIn('"Remote"', frameworks, path)
+        self.assertIn('"Net"', frameworks, path)
+
+    def test_app_delegate_and_sources_have_no_remote_implementation(self):
+        delegate = (REPO / "Stats/AppDelegate.swift").read_text()
+        self.assertIn("import Net", delegate)
+        self.assertIn("Network()", delegate)
+        for forbidden in ("import Remote", "Remote()", "SystemStats"):
+            self.assertNotIn(forbidden, delegate)
+
+        network = (REPO / "Modules/Net/main.swift").read_text()
+        self.assertIn("public class Network: Module", network)
+
+        for removed in ("Modules/Remote", "Kit/plugins/SystemStats.swift", "Kit/scripts/install.sh"):
+            self.assertFalse((REPO / removed).exists(), f"removed Remote path still exists: {removed}")
+
+        for path in self.production_text_files():
+            try:
+                source = path.read_text()
+            except UnicodeDecodeError:
+                continue
+            match = self.REMOTE_SOURCE_PATTERN.search(source)
+            self.assertIsNone(
+                match,
+                f"{path.relative_to(REPO)} still contains Remote/System Stats marker {match.group(0) if match else ''!r}",
+            )
+
+    def test_project_scripts_and_docs_remove_remote_and_keep_network_and_layout(self):
+        project = (REPO / "Stats.xcodeproj/project.pbxproj").read_text()
+        for forbidden in ("Remote.framework", 'PBXNativeTarget "Remote"', "Modules/Remote", "SystemStats.swift"):
+            self.assertNotIn(forbidden, project)
+        self.assertIsNone(re.search(r"(?<![A-Za-z])install\.sh\b", project))
+        for required in (
+            "Net.framework",
+            'PBXNativeTarget "Net"',
+            "Modules/Net/Info.plist",
+            "/* CombinedLayout.swift in Sources */",
+            "/* Tests/CombinedLayout.swift in Sources */",
+        ):
+            self.assertIn(required, project)
+        self.assertTrue((REPO / "Kit/CombinedLayout.swift").is_file())
+        self.assertTrue((REPO / "Tests/CombinedLayout.swift").is_file())
+        self.assertIn("case combined = 10", (REPO / "Kit/constants.swift").read_text())
+
+        self.read_remote_frameworks(SCRIPTS / "local_package.py")
+        self.read_remote_frameworks(Path(__file__).resolve())
+
+        uninstall = (SCRIPTS / "uninstall.sh").read_text()
+        for forbidden in (".remote", "System Stats", "delete-generic-password"):
+            self.assertNotIn(forbidden, uninstall)
+
+        for relative in ("README.md", "README.en.md", "Makefile", ".swiftlint.yml"):
+            match = self.REMOTE_DOC_PATTERN.search((REPO / relative).read_text())
+            self.assertIsNone(
+                match,
+                f"{relative} still contains Remote/System Stats marker {match.group(0) if match else ''!r}",
+            )
+
+    def test_localizations_remove_remote_keys_and_include_width_fallbacks(self):
+        localization_dir = REPO / "Stats/Supporting Files"
+        files = sorted(localization_dir.glob("*.lproj/Localizable.strings"))
+        self.assertEqual(len(files), 41)
+
+        for path in files:
+            lines = path.read_text().splitlines()
+            keys = {m.group(1) for line in lines if (m := self.LOCALIZABLE_KEY_PATTERN.match(line))}
+            self.assertFalse(any(line.strip() == "// System Stats" for line in lines), path)
+            self.assertEqual(keys & self.REMOTE_KEYS, set(), f"Remote keys remain in {path}")
+            self.assertTrue(self.MINIMUM_WIDTH_KEYS <= keys, f"Missing minimum-width keys in {path}")
+            self.assertIn("Control", keys, f"Sensors control label was removed from {path}")
+
+        zh_hans = (localization_dir / "zh-Hans.lproj/Localizable.strings").read_text()
+        zh_hant = (localization_dir / "zh-Hant.lproj/Localizable.strings").read_text()
+        for line in (
+            '"Minimum width" = "最小宽度";',
+            '"Custom minimum width" = "自定义最小宽度";',
+            '"Compact (48 pt)" = "紧凑 (48 pt)";',
+            '"Comfortable (64 pt)" = "舒适 (64 pt)";',
+            '"Spacious (80 pt)" = "宽松 (80 pt)";',
+            '"Wide (96 pt)" = "宽 (96 pt)";',
+            '"Custom" = "自定义";',
+        ):
+            self.assertIn(line, zh_hans)
+        for line in (
+            '"Minimum width" = "最小寬度";',
+            '"Custom minimum width" = "自訂最小寬度";',
+            '"Compact (48 pt)" = "緊湊 (48 pt)";',
+            '"Comfortable (64 pt)" = "舒適 (64 pt)";',
+            '"Spacious (80 pt)" = "寬鬆 (80 pt)";',
+            '"Wide (96 pt)" = "寬 (96 pt)";',
+            '"Custom" = "自訂";',
+        ):
+            self.assertIn(line, zh_hant)
 
 
 if __name__ == "__main__":

@@ -78,6 +78,15 @@ public let CombinedModulesSpacings: [KeyValue_t] = [
     KeyValue_t(key: "8", value: "8", additional: 8)
 ]
 
+public let CombinedModulesMinimumWidths: [KeyValue_t] = [
+    KeyValue_t(key: CombinedMinimumWidthMode.automatic.rawValue, value: "Automatic"),
+    KeyValue_t(key: CombinedMinimumWidthMode.compact.rawValue, value: "Compact (48 pt)"),
+    KeyValue_t(key: CombinedMinimumWidthMode.comfortable.rawValue, value: "Comfortable (64 pt)"),
+    KeyValue_t(key: CombinedMinimumWidthMode.spacious.rawValue, value: "Spacious (80 pt)"),
+    KeyValue_t(key: CombinedMinimumWidthMode.wide.rawValue, value: "Wide (96 pt)"),
+    KeyValue_t(key: CombinedMinimumWidthMode.custom.rawValue, value: "Custom")
+]
+
 public let PublicIPAddressRefreshIntervals: [KeyValue_t] = [
     KeyValue_t(key: "never", value: "Never"),
     KeyValue_t(key: "separator", value: "separator"),
@@ -315,9 +324,6 @@ public extension Notification.Name {
     static let pause = Notification.Name("pause")
     static let toggleFanControl = Notification.Name("toggleFanControl")
     static let combinedModulesPopup = Notification.Name("combinedModulesPopup")
-    static let remoteLoginSuccess = Notification.Name("remoteLoginSuccess")
-    static let remoteState = Notification.Name("remoteState")
-    static let remoteAuthenticated = Notification.Name("remoteAuthenticated")
     static let openWindow = Notification.Name("openWindow")
 }
 
@@ -481,18 +487,6 @@ public enum RAMPressure: String, Codable {
             self = .normal
         }
     }
-}
-
-public struct TokenResponse: Codable {
-    public let access_token: String
-    public let refresh_token: String
-}
-
-public struct DeviceResponse: Codable {
-    public let device_code: String
-    public let user_code: String
-    public let verification_uri_complete: URL
-    public let interval: Int?
 }
 
 public enum CombinedModulesWidget: String {

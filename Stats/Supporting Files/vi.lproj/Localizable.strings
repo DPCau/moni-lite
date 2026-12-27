@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Tất cả cài đặt ứng dụng sẽ được đặt lại và ứng dụng sẽ khởi động lại. Bạn có chắc chắn muốn thực hiện không?";
-"Deregister text" = "Máy tính sẽ được hủy đăng ký khỏi System Stats và bạn sẽ bị đăng xuất. Bạn có chắc chắn muốn thực hiện việc này không?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Mở Activity Monitor";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Mở Lịch";
 "Toggle the module" = "Bật/tắt module";
 "Preview is unavailable while module is disabled." = "Không thể xem trước khi mô-đun bị tắt.";
-"Open System Stats" = "Mở System Stats"; // gemma4:31b
 "Close module settings" = "Đóng cài đặt mô-đun"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Giữ Option hoặc Shift, hoặc cả hai.";
 "Combined details" = "Chi tiết kết hợp";
 "Spacing" = "Khoảng cách";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Chọn tập tin";
 "Stress tests" = "Kiểm tra áp lực";
 "Keep the menubar items position" = "Giữ vị trí các mục thanh menu"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Xanh lục lam";
 "Indigo" = "Chàm";
 
-// System Stats
-"Authorization" = "Xác thực"; // qwen3.8:27b
-"Identificator" = "Định danh"; // qwen3.8:27b
-"Plan" = "Gói"; // qwen3.8:27b
-"Monitoring" = "Giám sát"; // qwen3.8:27b
-"Modules" = "Mô-đun";
 "Control" = "Điều khiển"; // qwen3.8:27b
-"Sign in" = "Đăng nhập"; // qwen3.8:27b
-"Sign out" = "Đăng xuất"; // qwen3.8:27b
-"Deregister" = "Hủy đăng ký"; // qwen3.8:27b
-"Hosts" = "Máy chủ"; // qwen3.8:27b
-"Machines" = "Máy"; // qwen3.8:27b
-"No hosts yet" = "Chưa có host nào"; // qwen3.8:27b
-"No machines yet" = "Chưa có máy nào"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Nhận thông báo khi thiết bị ngoại tuyến hoặc chạm ngưỡng"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Không khuyến nghị bật điều khiển từ xa trừ khi bạn biết mình đang làm gì."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Chỉ số CPU, RAM, ổ đĩa và mạng thời gian thực"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Đăng nhập vào System Stats để xem các thiết bị của bạn"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Giám sát HTTP, ICMP và điểm cuối tùy chỉnh"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Giám sát và điều khiển các Mac của bạn từ bất kỳ đâu. Đăng nhập vào tài khoản System Stats của bạn để xem tất cả thiết bị và máy chủ của bạn ở một nơi."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

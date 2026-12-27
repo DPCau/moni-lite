@@ -33,7 +33,7 @@ This screenshot shows the English Setup welcome screen from the v0.1.0 local pre
    ```
 
 3. Unzip `MoniLite.zip`, then move `MoniLite.app` to `/Applications` or `~/Applications`. Keep it in one of those locations to enable in-app updates from v0.2.0 onward.
-4. Open Moni Lite from Applications. No terminal script or Remote authorization is needed.
+4. Open Moni Lite from Applications. No terminal script or additional authorization is needed.
 
 **Security note:** Preview packages are ad-hoc signed and not notarized by Apple. Gatekeeper may show an unidentified-developer warning on first launch. That warning is not a malware verdict. Only if you trust this repository's release page and the SHA-256 matches should you allow the app from **System Settings → Privacy & Security** using the option your macOS version provides. Do not disable Gatekeeper globally, strip quarantine with `xattr`, or force installation with `sudo`. If macOS reports that the app is damaged or contains malware, or offers no way to allow it, stop and remove it.
 
@@ -85,6 +85,10 @@ Reading the Wi-Fi name requires Location Services access. Allow Moni Lite under 
 
 Disable modules you do not need. Sensors and Bluetooth generally cost more than basic CPU or memory monitoring. The project does not make unmeasured energy or performance claims.
 
+### How can I make combined modules less cramped?
+
+Open Settings and choose a value under **Combined modules → Minimum width**. **Comfortable (64 pt)** or **Spacious (80 pt)** gives each module more room. **Automatic** keeps each module's natural width, while **Custom** accepts 32–160 pt. The value is a minimum for each module column, so existing content is never compressed and expanded columns center their content.
+
 ### Does Moni Lite install updates in the background?
 
 No. It contacts the update service only when you click **Check for Updates** and asks you to confirm before installing. See [In-app updates](#in-app-updates).
@@ -113,7 +117,7 @@ cd moni-lite
 make local
 ```
 
-The internal Xcode project, scheme, and target remain named `Stats`; public products are `MoniLite.app` and **Moni Lite**. `make local` does not install or launch the app, enable Remote, or change system settings.
+The internal Xcode project, scheme, and target remain named `Stats`; public products are `MoniLite.app` and **Moni Lite**. `make local` does not install or launch the app or change system settings.
 
 ## Network access and privacy
 
@@ -121,16 +125,12 @@ Moni Lite itself has no telemetry, analytics, background update polling, or upst
 
 - **In-app updates** (only after the user clicks **Check for Updates**): access the public GitHub Releases API and the same release's `MoniLite.zip`, `SHA256SUMS`, and `MoniLite.zip.sig` URLs over HTTPS, validating allowed domains and the final URL after redirects and verifying the independent release signature locally with the pinned Ed25519 public key; there is no background polling.
 - **Network module**: `https://ip.mac-stats.com` looks up the public IPv4/IPv6 address through a legacy external service; `https://captive.apple.com` is the default connectivity probe.
-- **Remote module** (off by default): only after an explicit user login and authorization may it connect to `https://api.system-stats.com`, `https://oauth.system-stats.com`, `wss://broker.system-stats.com:8084/mqtt`, and `https://app.system-stats.com`. If authorized, it can upload system metrics to System Stats; if remote control is also enabled explicitly, it can receive commands such as sleep, restart, and key presses. Server-side identifiers still use the `stats/<device-uuid>/...` topic prefix and the `stats` OAuth client ID.
-- **Remote authorization is not an installation entry**: manual download, unzip, and drag-to-Applications provides local monitoring without a System Stats account or any Remote authorization script. Manual installation does not enable Remote.
 
-You can block these hosts with a network filter if you do not want in-app updates, public-IP lookup, connectivity checks, or Remote.
+You can block these hosts with a network filter if you do not want in-app updates, public-IP lookup, or connectivity checks.
 
 ## Uninstall
 
 Quit Moni Lite and move `/Applications/MoniLite.app` or `~/Applications/MoniLite.app` to the Trash. A manual installation does not create a privileged SMC helper or system LaunchDaemon.
-
-If you separately enabled the optional Remote login item, remove `~/Library/LaunchAgents/com.dpcau.monilite.plist` and its System Stats credentials from your login keychain. This is unrelated to installing or removing the preview itself.
 
 ## Credits and license
 

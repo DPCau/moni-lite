@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "تمام تنظیمات اپلیکیشن ریست خواهد شد و اپ دوباره راه‌اندازی خواهد شد، آیا از این کار مطمئنید؟";
-"Deregister text" = "دستگاه از System Stats لغو ثبت خواهد شد و شما خارج خواهید شد. آیا مطمئن هستید که می‌خواهید این کار را انجام دهید؟"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "باز کردن نظارت فعالیت‌ها";
@@ -139,7 +138,6 @@
 "Open Calendar" = "باز کردن تقویم"; // translategemma:4b
 "Toggle the module" = "تغییر وضعیت ماژول"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "تا زمانی که ماژول غیرفعال است، پیش‌نمایش در دسترس نیست.";
-"Open System Stats" = "باز کردن System Stats"; // gemma4:31b
 "Close module settings" = "بستن تنظیمات ماژول"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Option یا Shift یا هر دو را نگه دارید.";
 "Combined details" = "جزئیات ترکیبی"; // translategemma:4b
 "Spacing" = "فاصله"; // translategemma:4b
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "انتخاب فایل"; // gemma4:31b
 "Stress tests" = "تست‌های استرس"; // gemma4:31b
 "Keep the menubar items position" = "حفظ جایگاه عناصر نوار منو"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "کله غازی";
 "Indigo" = "نیلی";
 
-// System Stats
-"Authorization" = "احراز هویت";
-"Identificator" = "شناسه"; // qwen3.8:27b
-"Plan" = "طرح اشتراک";
-"Monitoring" = "پایش"; // qwen3.8:27b
-"Modules" = "ماژول‌ها";
 "Control" = "کنترل"; // qwen3.8:27b
-"Sign in" = "ورود"; // qwen3.8:27b
-"Sign out" = "خروج"; // qwen3.8:27b
-"Deregister" = "لغو ثبت"; // qwen3.8:27b
-"Hosts" = "میزبان‌ها"; // qwen3.8:27b
-"Machines" = "دستگاه‌ها"; // qwen3.8:27b
-"No hosts yet" = "هنوز میزبانی وجود ندارد"; // qwen3.8:27b
-"No machines yet" = "هنوز دستگاهی وجود ندارد"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "خبردار شوید وقتی دستگاهی آفلاین شود یا به آستانه برسد"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "توصیه نمی‌شود که کنترل از راه دور را فعال کنید مگر اینکه بدانید چه کاری انجام می‌دهید."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "شاخص‌های زنده CPU، RAM، دیسک و شبکه"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "برای مشاهده دستگاه‌های خود به System Stats وارد شوید"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "پایش HTTP، ICMP و نقاط پایانی سفارشی"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Mac‌های خود را از هر جایی پایش و کنترل کنید. برای مشاهده همه دستگاه‌ها و میزبان‌های خود در یک مکان، وارد حساب System Stats خود شوید."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

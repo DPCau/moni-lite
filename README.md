@@ -33,7 +33,7 @@
    ```
 
 3. 解压 `MoniLite.zip`，把 `MoniLite.app` 拖到 `/Applications` 或 `~/Applications`。建议保留在这两个目录之一，以便 v0.2.0 及以后在应用内安装更新。
-4. 从“应用程序”打开 Moni Lite。安装不需要终端脚本，也不需要执行 Remote 授权。
+4. 从“应用程序”打开 Moni Lite。安装不需要终端脚本或额外授权。
 
 **系统安全提示：** 预览包使用 ad-hoc 签名，未经 Apple 公证。首次打开可能提示“无法验证开发者”或类似警告；这只是 Gatekeeper 对未公证应用的提示，不代表应用已被判定为恶意软件。仅在确认来源为本仓库发布页且哈希一致时，按系统实际提示前往 **系统设置 → 隐私与安全性** 允许本次打开。不要全局关闭 Gatekeeper，不要用 `xattr` 移除隔离属性，也不要使用 `sudo` 强制安装。若系统提示应用“已损坏”或“包含恶意软件”，或系统不提供允许打开选项，请停止并删除该文件。
 
@@ -85,6 +85,10 @@
 
 关闭不需要的模块即可减少周期读取；传感器和蓝牙通常比基础 CPU/内存模块更重。项目不提供未经实测的统一能耗或性能承诺。
 
+### 合并模块显示拥挤怎么办？
+
+打开设置中的“合并模块”，将“最小宽度”设为“舒适 (64 pt)”或“宽松 (80 pt)”。“自动”会使用每个模块的自然宽度，“自定义”支持 32–160 pt。这个数值是每个模块列的最小宽度，不会压缩原有内容，扩展后的内容会居中显示。
+
 ### 会在后台自动安装更新吗？
 
 不会。只有点击 **检查更新** 后才会请求版本信息；安装前还需要确认。见[应用内更新](#in-app-updates)。
@@ -113,7 +117,7 @@ cd moni-lite
 make local
 ```
 
-内部 Xcode 工程、scheme 与 target 仍名为 `Stats`；对外产物和显示名称为 `MoniLite.app` 与 **Moni Lite**。`make local` 不会安装、启动应用，也不会启用 Remote 或为你修改系统设置。
+内部 Xcode 工程、scheme 与 target 仍名为 `Stats`；对外产物和显示名称为 `MoniLite.app` 与 **Moni Lite**。`make local` 不会安装、启动应用或为你修改系统设置。
 
 ## 网络与隐私
 
@@ -121,16 +125,12 @@ Moni Lite 自身不包含遥测、分析、后台更新轮询或上游更新服�
 
 - **应用内更新**（仅用户点击“检查更新”后）：通过 HTTPS 访问公开 GitHub Releases API，以及同一 release 的 `MoniLite.zip`、`SHA256SUMS` 和 `MoniLite.zip.sig` 地址；校验允许域名与重定向后的最终 URL，并在本地用内置 Ed25519 公钥验证独立发布签名。不会后台轮询。
 - **网络模块**：`https://ip.mac-stats.com` 用于查询公网 IPv4/IPv6，属于旧有外部服务；`https://captive.apple.com` 是默认联网检测地址。
-- **Remote 模块**（默认关闭）：只有用户显式登录并授权后才可能连接 `https://api.system-stats.com`、`https://oauth.system-stats.com`、`wss://broker.system-stats.com:8084/mqtt` 和 `https://app.system-stats.com`。授权后它会向 System Stats 上传系统指标；若再显式开启远程控制，还可接收睡眠、重启、按键等指令。服务端标识仍沿用 `stats/<device-uuid>/...` 主题与 `stats` OAuth client ID。
-- **Remote 授权不是安装入口**：手动下载、解压并拖入“应用程序”即可使用本地监控，不需要登录 System Stats，也不需要运行任何 Remote 授权脚本。手动安装不会自动启用 Remote。
 
-如果不需要应用内更新、公网 IP、联网检测或 Remote，可使用网络过滤工具阻止对应主机。Moni Lite 不会要求你为本地监控提供 System Stats 账号。
+如果不需要应用内更新、公网 IP 或联网检测，可使用网络过滤工具阻止对应主机。
 
 ## 卸载
 
 退出 Moni Lite，将 `/Applications/MoniLite.app` 或 `~/Applications/MoniLite.app` 移到废纸篓即可。只做过手动安装时，不会存在特权 SMC Helper 或系统级 LaunchDaemon。
-
-如果曾自行启用可选 Remote 登录项，可另行删除 `~/Library/LaunchAgents/com.dpcau.monilite.plist` 及其登录钥匙串中的 System Stats 凭据；这与安装或卸载预览包本身无关。
 
 ## 致谢与许可证
 

@@ -30,7 +30,7 @@ WIDGET_PATH = $(BUILD_PATH)/$(APP).app/Contents/PlugIns/WidgetsExtension.appex
 # extension, ad-hoc sign the remaining code and write build/local/MoniLite.app
 # + MoniLite.zip.
 local:
-	@echo "==> make local / make build: ad-hoc signed local package (no Developer ID, certificate, Team ID, notarization, Remote, or Finder)"
+	@echo "==> make local / make build: ad-hoc signed local package (no Developer ID, certificate, Team ID, notarization, or Finder)"
 	$(PYTHON) -B "$(CURDIR)/Kit/scripts/build_local.py" --repo-root "$(CURDIR)" --output-dir "$(LOCAL_BUILD_PATH)"
 
 # `make build` was the signed release pipeline before; it is now an alias for

@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "모든 애플리케이션 설정이 재설정되고 다시 시작됩니다. 계속 진행하시겠습니까?";
-"Deregister text" = "기기가 System Stats에서 등록 해제되며 로그아웃됩니다. 정말로 진행하시겠습니까?"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "활동 모니터 열기";
@@ -139,7 +138,6 @@
 "Open Calendar" = "캘린더 열기";
 "Toggle the module" = "모듈 전환";
 "Preview is unavailable while module is disabled." = "모듈이 비활성화되어 있는 동안에는 미리보기를 사용할 수 없습니다.";
-"Open System Stats" = "System Stats 열기"; // gemma4:31b
 "Close module settings" = "모듈 설정 닫기"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Option 또는 Shift 키, 또는 두 키를 모두 길게 누르세요.";
 "Combined details" = "전체 세부 정보";
 "Spacing" = "간격";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "파일 선택";
 "Stress tests" = "스트레스 테스트 진행하기";
 "Keep the menubar items position" = "메뉴바 항목 위치 유지"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "암청색";
 "Indigo" = "남색";
 
-// System Stats
-"Authorization" = "인가"; // qwen3.8:27b
-"Identificator" = "식별자"; // qwen3.8:27b
-"Plan" = "플랜"; // qwen3.8:27b
-"Monitoring" = "모니터링"; // qwen3.8:27b
-"Modules" = "모듈";
 "Control" = "제어"; // qwen3.8:27b
-"Sign in" = "로그인"; // qwen3.8:27b
-"Sign out" = "로그아웃"; // qwen3.8:27b
-"Deregister" = "등록 해제"; // qwen3.8:27b
-"Hosts" = "호스트"; // qwen3.8:27b
-"Machines" = "머신"; // qwen3.8:27b
-"No hosts yet" = "아직 호스트가 없습니다"; // qwen3.8:27b
-"No machines yet" = "아직 머신이 없습니다"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "장치가 오프라인 상태가 되거나 임계값에 도달하면 알림을 받습니다"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "무엇을 하는지 알지 못한다면 원격 제어를 활성화하지 않는 것이 좋습니다."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "실시간 CPU, RAM, 디스크 및 네트워크 지표"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "System Stats에 로그인하여 기기를 확인하세요"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "HTTP, ICMP 및 사용자 정의 엔드포인트 모니터링"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "어디서나 Mac을 모니터링하고 제어하세요. System Stats 계정에 로그인하여 모든 기기와 호스트를 한 곳에서 확인하세요."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";

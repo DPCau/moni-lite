@@ -127,7 +127,6 @@
 
 // Alerts
 "Reset settings text" = "Όλες οι ρυθμίσεις της εφαρμογής θα αρχικοποιηθούν και η εφαρμογή θα επανεκκινηθεί. Είστε σίγουροι;";
-"Deregister text" = "Ο υπολογιστής θα απαγραφεί από το System Stats και θα αποσυνδεθείτε. Είστε σίγουροι ότι θέλετε να το κάνετε αυτό;"; // gemma4:31b-it-qat
 
 // Settings
 "Open Activity Monitor" = "Άνοιγμα Παρακολούθησης Δραστηριότητας";
@@ -139,7 +138,6 @@
 "Open Calendar" = "Άνοιγμα Ημερολογίου"; // translategemma:4b
 "Toggle the module" = "Εναλλαγή της μονάδας"; // gemma4:31b
 "Preview is unavailable while module is disabled." = "Η προεπισκόπηση δεν είναι διαθέσιμη όσο η μονάδα είναι απενεργοποιημένη.";
-"Open System Stats" = "Άνοιξε το System Stats"; // gemma4:31b
 "Close module settings" = "Κλείσιμο ρυθμίσεων μονάδας"; // qwen3.8:27b
 
 // Application settings
@@ -166,6 +164,13 @@
 "Hold Option or Shift, or both." = "Κρατήστε πατημένο το Option ή το Shift, ή και τα δύο.";
 "Combined details" = "Συνδυασμένες λεπτομέρειες"; // gemma4:31b
 "Spacing" = "Κενό";
+"Minimum width" = "Minimum width";
+"Custom minimum width" = "Custom minimum width";
+"Compact (48 pt)" = "Compact (48 pt)";
+"Comfortable (64 pt)" = "Comfortable (64 pt)";
+"Spacious (80 pt)" = "Spacious (80 pt)";
+"Wide (96 pt)" = "Wide (96 pt)";
+"Custom" = "Custom";
 "Choose file" = "Επιλογή αρχείου"; // gemma4:31b
 "Stress tests" = "Δοκιμές καταπόνησης"; // gemma4:31b
 "Keep the menubar items position" = "Διατήρηση της θέσης των στοιχείων της μπάρας μενού"; // qwen3.8:27b
@@ -544,26 +549,7 @@
 "Teal" = "Γαλαζοπράσινο";
 "Indigo" = "Βαθύ μπλε";
 
-// System Stats
-"Authorization" = "Εξουσιοδότηση"; // qwen3.8:27b
-"Identificator" = "Αναγνωριστικό"; // qwen3.8:27b
-"Plan" = "Σχέδιο"; // qwen3.8:27b
-"Monitoring" = "Παρακολούθηση"; // qwen3.8:27b
-"Modules" = "Ενότητες";
 "Control" = "Έλεγχος"; // qwen3.8:27b
-"Sign in" = "Σύνδεση"; // qwen3.8:27b
-"Sign out" = "Αποσύνδεση"; // qwen3.8:27b
-"Deregister" = "Αποεγγραφή"; // qwen3.8:27b
-"Hosts" = "Ξενιστές"; // qwen3.8:27b
-"Machines" = "Μηχανές"; // qwen3.8:27b
-"No hosts yet" = "Δεν υπάρχουν ακόμα ξενιστές"; // qwen3.8:27b
-"No machines yet" = "Καμία μηχανή ακόμα"; // qwen3.8:27b
-"Get notified when a device goes offline or hits a threshold" = "Λάβετε ειδοποίηση όταν μια συσκευή αποσυνδεθεί ή φτάσει ένα όριο"; // qwen3.8:27b
-"It is not recommended to enable remote control unless you know what you are doing." = "Δεν συνιστάται η ενεργοποίηση του απομακρυσμένου ελέγχου εκτός αν γνωρίζετε τι κάνετε."; // qwen3.8:27b
-"Live CPU, RAM, disk and network metrics" = "Ζωντανές μετρήσεις CPU, RAM, δίσκου και δικτύου"; // qwen3.8:27b
-"Login to System Stats to see your devices" = "Συνδεθείτε στο System Stats για να δείτε τις συσκευές σας"; // qwen3.8:27b
-"Monitor HTTP, ICMP and custom endpoints" = "Παρακολούθηση HTTP, ICMP και προσαρμοσμένων τελείων"; // qwen3.8:27b
-"Monitor and control your Macs from anywhere. Sign in to your System Stats account to see all your devices and hosts in one place." = "Παρακολουθείτε και ελέγχετε τα Mac σας από οπουδήποτε. Συνδεθείτε στον λογαριασμό σας System Stats για να δείτε όλες τις συσκευές και τους ξενιστές σας σε ένα σημείο."; // qwen3.8:27b
 "Check for Updates" = "Check for Updates";
 "Download update" = "Download update";
 "Show in Finder" = "Show in Finder";
