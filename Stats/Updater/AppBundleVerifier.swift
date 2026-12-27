@@ -275,13 +275,20 @@ struct AppBundleVerifier {
     }
     
     private func relativePath(of url: URL, under rootURL: URL) throws -> String {
-        let rootPath = rootURL.standardizedFileURL.path
-        let itemPath = url.standardizedFileURL.path
+        // FileManager enumerates the link itself. Standardizing an enumerated
+        // URL can resolve a dangling link before validateSymlink sees its name.
+        // Keep the lexical path here; validateSymlink checks the real target too.
+        let rootPath = rootURL.path
+        let itemPath = url.path
         let prefix = rootPath.hasSuffix("/") ? rootPath : rootPath + "/"
-        guard itemPath.hasPrefix(prefix), itemPath.count > prefix.count else {
+        guard itemPath.hasPrefix(prefix) else { throw BundleVerificationError.unsafeExtractionLayout }
+        let relative = itemPath.dropFirst(prefix.count)
+        guard !relative.isEmpty, relative.split(separator: "/", omittingEmptySubsequences: false).allSatisfy({
+            !$0.isEmpty && $0 != "." && $0 != ".."
+        }) else {
             throw BundleVerificationError.unsafeExtractionLayout
         }
-        return String(itemPath.dropFirst(prefix.count))
+        return String(relative)
     }
     
     private func isPlainDirectory(_ url: URL) throws -> Bool {

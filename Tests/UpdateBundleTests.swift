@@ -93,7 +93,7 @@ final class UpdateBundleAppVerifierTests: XCTestCase {
         try self.assertRejectedSymlink(name: "Absolute", target: "/etc/passwd")
         try self.assertRejectedSymlink(name: "Traversal", target: "Contents/../Info.plist")
         try self.assertRejectedSymlink(name: "Loop", target: "Loop")
-        try self.assertRejectedSymlink(name: "Missing", target: "Missing")
+        try self.assertRejectedSymlink(name: "Missing", target: "DoesNotExist")
     }
     
     func testEnumerationErrorIsRejected() throws {
@@ -180,13 +180,7 @@ final class UpdateBundleAppVerifierTests: XCTestCase {
             file: file,
             line: line
         ) { error in
-            let bundleError = error as? BundleVerificationError
-            XCTAssertTrue(
-                bundleError == .unsafeSymlink(name) || bundleError == .unsafeExtractionLayout,
-                "Expected symlink \(name) to be rejected, got \(error)",
-                file: file,
-                line: line
-            )
+            XCTAssertEqual(error as? BundleVerificationError, .unsafeSymlink(name), file: file, line: line)
         }
     }
 }
