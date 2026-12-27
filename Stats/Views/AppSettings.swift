@@ -13,10 +13,6 @@ import Cocoa
 import Kit
 
 class ApplicationSettings: NSStackView {
-    private var updateIntervalValue: String {
-        Store.shared.string(key: "update-interval", defaultValue: AppUpdateInterval.silent.rawValue)
-    }
-    
     private var temperatureUnitsValue: String {
         get { Store.shared.string(key: "temperature_units", defaultValue: "system") }
         set { Store.shared.set(key: "temperature_units", value: newValue) }
@@ -48,14 +44,8 @@ class ApplicationSettings: NSStackView {
     }
     
     private var systemWidgetsUpdatesState: Bool {
-        get {
-            let userDefaults = UserDefaults(suiteName: "\(Bundle.main.object(forInfoDictionaryKey: "TeamId") as! String).eu.exelban.Stats.widgets")
-            return userDefaults?.bool(forKey: "systemWidgetsUpdates_state") ?? false
-        }
-        set {
-            let userDefaults = UserDefaults(suiteName: "\(Bundle.main.object(forInfoDictionaryKey: "TeamId") as! String).eu.exelban.Stats.widgets")
-            userDefaults?.set(newValue, forKey: "systemWidgetsUpdates_state")
-        }
+        get { AppCapabilities.appGroupDefaults?.bool(forKey: "systemWidgetsUpdates_state") ?? false }
+        set { AppCapabilities.appGroupDefaults?.set(newValue, forKey: "systemWidgetsUpdates_state") }
     }
     
     private var keepMenuBarPosition: Bool {
@@ -68,16 +58,13 @@ class ApplicationSettings: NSStackView {
         set { Store.shared.set(key: "keep_notifications", value: newValue) }
     }
     
-    private var updateSelector: NSPopUpButton?
     private var startAtLoginBtn: NSSwitch?
     private var remoteControlBtn: NSSwitch?
-    private var remoteUpdatesBtn: NSSwitch?
     
     private var combinedModulesView: PreferencesSection?
     private var fanHelperView: PreferencesSection?
     private var remoteView: PreferencesSection?
     
-    private var updateWindow: UpdateWindow?
     private let moduleSelector: ModuleSelectorView = ModuleSelectorView()
     
     private var CPUeButton: NSButton?
@@ -107,18 +94,12 @@ class ApplicationSettings: NSStackView {
         
         scrollView.stackView.addArrangedSubview(self.informationView())
         
-        self.updateSelector = self.selectView(
-            action: #selector(self.toggleUpdateInterval),
-            items: AppUpdateIntervals,
-            selected: self.updateIntervalValue
-        )
         self.startAtLoginBtn = self.switchView(
             action: #selector(self.toggleLaunchAtLogin),
             state: LaunchAtLogin.isEnabled
         )
         
-        scrollView.stackView.addArrangedSubview(PreferencesSection([
-            PreferencesRow(localizedString("Check for updates"), component: self.updateSelector!),
+        var generalRows: [PreferencesRow] = [
             PreferencesRow(localizedString("Temperature"), component: self.selectView(
                 action: #selector(self.toggleTemperatureUnits),
                 items: TemperatureUnits,
@@ -136,12 +117,15 @@ class ApplicationSettings: NSStackView {
             PreferencesRow(localizedString("Keep notifications after recovery"), component: self.switchView(
                 action: #selector(self.toggleKeepNotifications),
                 state: self.keepNotifications
-            )),
-            PreferencesRow("macOS widgets", component: self.switchView(
+            ))
+        ]
+        if AppCapabilities.isDesktopWidgetsAvailable {
+            generalRows.append(PreferencesRow("macOS widgets", component: self.switchView(
                 action: #selector(self.toggleSystemWidgetsUpdatesState),
                 state: self.systemWidgetsUpdatesState
-            ))
-        ]))
+            )))
+        }
+        scrollView.stackView.addArrangedSubview(PreferencesSection(generalRows))
         
         self.combinedModulesView = PreferencesSection([
             PreferencesRow(localizedString("Combined modules"), component: self.switchView(
@@ -184,10 +168,6 @@ class ApplicationSettings: NSStackView {
             action: #selector(self.toggleRemoteControlState),
             state: SystemStats.shared.control
         )
-        self.remoteUpdatesBtn = self.switchView(
-            action: #selector(self.toggleRemoteUpdateState),
-            state: SystemStats.shared.update
-        )
         self.planField = self.textView(SystemStats.shared.plan?.rawValue.capitalized ?? "Free")
         self.remoteView = PreferencesSection(title: "System Stats", [
             PreferencesRow(localizedString("Authorization"), component: self.buttonView(#selector(self.loginToRemote), text: localizedString("Sign in"))),
@@ -201,12 +181,11 @@ class ApplicationSettings: NSStackView {
                 #selector(self.selectRemoteMonitoringModules), text: localizedString("Modules")
             )),
             PreferencesRow(localizedString("Control"), component: self.remoteControlBtn!),
-            PreferencesRow(localizedString("Update"), component: self.remoteUpdatesBtn!),
             PreferencesRow(component: self.buttonView(#selector(self.logoutFromRemote), text: localizedString("Sign out"))),
             PreferencesRow(component: self.buttonView(#selector(self.deregisterFromRemote), text: localizedString("Deregister")))
         ])
         scrollView.stackView.addArrangedSubview(self.remoteView!)
-        for row in 1...8 {
+        for row in 1...7 {
             self.remoteView?.setRowVisibility(row, newState: false)
         }
         
@@ -225,13 +204,15 @@ class ApplicationSettings: NSStackView {
             )
         ]))
         
-        self.fanHelperView = PreferencesSection([
-            PreferencesRow(
-                localizedString("Uninstall fan helper"),
-                component: self.buttonView(#selector(self.uninstallHelper(_:)), text: localizedString("Uninstall"))
-            )
-        ])
-        scrollView.stackView.addArrangedSubview(self.fanHelperView!)
+        if SMCHelper.shared.isSupported {
+            self.fanHelperView = PreferencesSection([
+                PreferencesRow(
+                    localizedString("Uninstall fan helper"),
+                    component: self.buttonView(#selector(self.uninstallHelper(_:)), text: localizedString("Uninstall"))
+                )
+            ])
+            scrollView.stackView.addArrangedSubview(self.fanHelperView!)
+        }
         
         self.addArrangedSubview(scrollView)
         
@@ -264,7 +245,9 @@ class ApplicationSettings: NSStackView {
         scrollView.stackView.addArrangedSubview(PreferencesSection(title: localizedString("Stress tests"), tests))
         #endif
         
-        NotificationCenter.default.addObserver(self, selector: #selector(self.toggleUninstallHelperButton), name: .fanHelperState, object: nil)
+        if SMCHelper.shared.isSupported {
+            NotificationCenter.default.addObserver(self, selector: #selector(self.toggleUninstallHelperButton), name: .fanHelperState, object: nil)
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(self.handleRemoteState), name: .remoteState, object: nil)
     }
     
@@ -280,20 +263,14 @@ class ApplicationSettings: NSStackView {
     internal func viewWillAppear() {
         self.startAtLoginBtn?.state = LaunchAtLogin.isEnabled ? .on : .off
         self.remoteControlBtn?.state = SystemStats.shared.control ? .on : .off
-        self.fanHelperView?.isHidden = !SMCHelper.shared.isInstalled
+        if SMCHelper.shared.isSupported {
+            self.fanHelperView?.isHidden = !SMCHelper.shared.isInstalled
+        } else {
+            self.fanHelperView?.isHidden = true
+        }
         
         self.planField?.stringValue = SystemStats.shared.plan?.rawValue.capitalized ?? "Free"
         self.setRemoteSettings(SystemStats.shared.isAuthorized)
-        
-        var idx = self.updateSelector?.indexOfSelectedItem ?? 0
-        if let items = self.updateSelector?.menu?.items {
-            for (i, item) in items.enumerated() {
-                if let obj = item.representedObject as? String, obj == self.updateIntervalValue {
-                    idx = i
-                }
-            }
-        }
-        self.updateSelector?.selectItem(at: idx)
     }
     
     private func informationView() -> NSView {
@@ -310,12 +287,13 @@ class ApplicationSettings: NSStackView {
         container.yPlacement = .center
         container.xPlacement = .center
         
-        let iconView: NSImageView = NSImageView(image: NSImage(named: NSImage.Name("Stats"))!)
+        let iconImage = NSImage(named: NSImage.Name("MoniLite")) ?? NSWorkspace.shared.icon(forFile: Bundle.main.bundlePath)
+        let iconView: NSImageView = NSImageView(image: iconImage)
         
         let statsName: NSTextField = TextView(frame: NSRect(x: 0, y: 0, width: view.frame.width, height: 22))
         statsName.alignment = .center
         statsName.font = NSFont.systemFont(ofSize: 20, weight: .regular)
-        statsName.stringValue = "Stats"
+        statsName.stringValue = "Moni Lite"
         statsName.isSelectable = true
         
         let versionNumber = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as! String
@@ -328,20 +306,12 @@ class ApplicationSettings: NSStackView {
         statsVersion.isSelectable = true
         statsVersion.toolTip = "\(localizedString("Build number")) \(buildNumber)"
         
-        let updateButton: NSButton = NSButton()
-        updateButton.title = localizedString("Check for update")
-        updateButton.bezelStyle = .rounded
-        updateButton.target = self
-        updateButton.action = #selector(self.updateAction)
-        
         container.addRow(with: [iconView])
         container.addRow(with: [statsName])
         container.addRow(with: [statsVersion])
-        container.addRow(with: [updateButton])
         
         container.row(at: 1).height = 22
         container.row(at: 2).height = 20
-        container.row(at: 3).height = 30
         
         view.addArrangedSubview(container)
         
@@ -349,35 +319,6 @@ class ApplicationSettings: NSStackView {
     }
     
     // MARK: - actions
-    
-    @objc private func updateAction() {
-        updater.check(force: true, completion: { result, error in
-            if error != nil {
-                debug("error updater.check(): \(error!.localizedDescription)")
-                return
-            }
-            
-            guard let version: version_s = result else {
-                debug("download error(): no version found")
-                return
-            }
-            
-            DispatchQueue.main.async(execute: {
-                if self.updateWindow == nil {
-                    let w = UpdateWindow()
-                    w.onClose = { [weak self = self] in self?.updateWindow = nil }
-                    self.updateWindow = w
-                }
-                self.updateWindow?.open(version, settingButton: true)
-                return
-            })
-        })
-    }
-    
-    @objc private func toggleUpdateInterval(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
-        Store.shared.set(key: "update-interval", value: key)
-    }
     
     @objc private func toggleTemperatureUnits(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }
@@ -468,7 +409,7 @@ class ApplicationSettings: NSStackView {
     
     @objc private func exportSettings() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Stats.plist"
+        panel.nameFieldStringValue = "MoniLite.plist"
         panel.showsTagField = false
         panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.modalPanelWindow)))
         panel.begin { (result) in
@@ -494,13 +435,19 @@ class ApplicationSettings: NSStackView {
     }
     
     @objc private func toggleUninstallHelperButton(_ notification: Notification) {
-        guard let state = notification.userInfo?["state"] as? Bool, let v = self.fanHelperView else {
+        guard SMCHelper.shared.isSupported,
+              let state = notification.userInfo?["state"] as? Bool,
+              let v = self.fanHelperView else {
             return
         }
         v.isHidden = !state
     }
     
     @objc private func uninstallHelper(_ sender: NSButton) {
+        guard SMCHelper.shared.isSupported else {
+            sender.isEnabled = true
+            return
+        }
         sender.isEnabled = false
         sender.title = localizedString("Uninstalling…")
         var cancelled = false
@@ -614,9 +561,6 @@ class ApplicationSettings: NSStackView {
             SystemStats.shared.control = false
         }
     }
-    @objc private func toggleRemoteUpdateState(_ sender: NSButton) {
-        SystemStats.shared.update = sender.state == NSControl.StateValue.on
-    }
     
     @objc private func handleRemoteState(_ notification: Notification) {
         guard let auth = notification.userInfo?["auth"] as? Bool else { return }
@@ -646,7 +590,7 @@ class ApplicationSettings: NSStackView {
     
     private func setRemoteSettings(_ auth: Bool) {
         DispatchQueue.main.async {
-            for row in 1...8 {
+            for row in 1...7 {
                 self.remoteView?.setRowVisibility(row, newState: auth)
             }
             self.remoteView?.setRowVisibility(0, newState: !auth)

@@ -5,11 +5,11 @@ Carthage
 build
 xcuserdata
 
-Stats.dmg
-Stats.app
+MoniLite.dmg
+MoniLite.app
 create-dmg
 dSYMs.zip
-Stats.dmg.zip
+MoniLite.dmg.zip
 SMC/smc
 
 Cartfile.resolved

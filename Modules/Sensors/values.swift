@@ -78,7 +78,7 @@ extension Sensor_p {
 }
 
 public class Sensors_List: Codable, RemoteType, HistoryValues {
-    private var queue: DispatchQueue = DispatchQueue(label: "eu.exelban.Stats.Sensors.SynchronizedArray", attributes: .concurrent)
+    private var queue: DispatchQueue = DispatchQueue(label: "com.dpcau.monilite.Sensors.SynchronizedArray", attributes: .concurrent)
     
     private var list: [Sensor_p] = []
     public var sensors: [Sensor_p] {

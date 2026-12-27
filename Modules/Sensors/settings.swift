@@ -42,8 +42,11 @@ internal class Settings: NSStackView, Settings_v {
         
         self.updateIntervalValue = Store.shared.int(key: "\(self.title)_updateInterval", defaultValue: self.updateIntervalValue)
         self.hidState = Store.shared.bool(key: "\(self.title)_hid", defaultValue: self.hidState)
-        self.fanSpeedState = Store.shared.bool(key: "\(self.title)_speed", defaultValue: self.fanSpeedState)
-        self.fansSyncState = Store.shared.bool(key: "\(self.title)_fansSync", defaultValue: self.fansSyncState)
+        let helperSupported = SMCHelper.shared.isSupported
+        if helperSupported {
+            self.fanSpeedState = Store.shared.bool(key: "\(self.title)_speed", defaultValue: self.fanSpeedState)
+            self.fansSyncState = Store.shared.bool(key: "\(self.title)_fansSync", defaultValue: self.fansSyncState)
+        }
         self.unknownSensorsState = Store.shared.bool(key: "\(self.title)_unknown", defaultValue: self.unknownSensorsState)
         self.fanValueState = FanValue(rawValue: Store.shared.string(key: "\(self.title)_fanValue", defaultValue: self.fanValueState.rawValue)) ?? .percentage
         self.selectedSensor = Store.shared.string(key: "\(self.title)_sensor", defaultValue: self.selectedSensor)
@@ -56,21 +59,24 @@ internal class Settings: NSStackView, Settings_v {
             ))
         ]))
         
-        self.addArrangedSubview(PreferencesSection([
+        var fanRows: [PreferencesRow] = [
             PreferencesRow(localizedString("Fan value"), component: self.selectView(
                 action: #selector(self.toggleFanValue),
                 items: FanValues,
                 selected: self.fanValueState.rawValue
-            )),
-            PreferencesRow(localizedString("Save the fan speed"), component: self.switchView(
+            ))
+        ]
+        if helperSupported {
+            fanRows.append(PreferencesRow(localizedString("Save the fan speed"), component: self.switchView(
                 action: #selector(self.toggleSpeedState),
                 state: self.fanSpeedState
-            )),
-            PreferencesRow(localizedString("Synchronize fan's control"), component: self.switchView(
+            )))
+            fanRows.append(PreferencesRow(localizedString("Synchronize fan's control"), component: self.switchView(
                 action: #selector(self.toggleFansSync),
                 state: self.fansSyncState
-            ))
-        ]))
+            )))
+        }
+        self.addArrangedSubview(PreferencesSection(fanRows))
         
         var sensorsRows: [PreferencesRow] = [
             PreferencesRow(localizedString("Show unknown sensors"), component: self.switchView(

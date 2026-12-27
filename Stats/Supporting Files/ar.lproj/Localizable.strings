@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by postylem on 2023/07/26.
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "الرسومات";
 "Close" = "إغلاق";
 "Download" = "تحميل";
-"Install" = "تثبيت";
 "Cancel" = "إلغاء";
 "Unavailable" = "غير متوفر";
 "Yes" = "نعم";
@@ -107,15 +106,15 @@
 "No results" = "لا توجد نتائج"; // gpt-6
 
 // Setup
-"Stats Setup" = "إعدادات الإحصاءات";
+"Moni Lite Setup" = "إعداد Moni Lite";
 "Previous" = "السابق";
 "Previous page" = "الصفحة السابقة";
 "Next" = "التالي";
 "Next page" = "الصفحة التالية";
 "Finish" = "إنهاء";
 "Finish setup" = "إنهاء الإعداد";
-"Welcome to Stats" = "مرحبًا بك في الإحصاءات";
-"welcome_message" = "شكرًا لاستخدام الإحصاءات، أداة مراقبة نظام macOS المجانية ومفتوحة المصدر لشريط القوائم الخاص بك.";
+"Welcome to Moni Lite" = "مرحبًا بك في Moni Lite";
+"welcome_message" = "شكرًا لاستخدام Moni Lite، أداة مراقبة نظام macOS المجانية ومفتوحة المصدر لشريط القوائم الخاص بك.";
 "Select preset" = "اختر الإعداد المسبق"; // gemma4:31b
 "select_preset_message" = "اختر مجموعة أولية من الوحدات. يمكنك تخصيص كل شيء لاحقاً في الإعدادات."; // gemma4:31b
 "Default" = "الافتراضي"; // gemma4:31b
@@ -124,28 +123,15 @@
 "Extended" = "موسع"; // gemma4:31b
 "Start the application automatically when starting your Mac" = "بدء تشغيل التطبيق تلقائيًا عند بدء تشغيل Mac الخاص بك";
 "Do not start the application automatically when starting your Mac" = "عدم بدء تشغيل التطبيق تلقائيًا عند بدء تشغيل Mac الخاص بك";
-"Do everything silently in the background (recommended)" = "قم بعمل كل شيء بصمت في الخلفية (موصى به)";
-"Check for a new version on startup" = "التحقق من وجود إصدار جديد عند التشغيل";
-"Check for a new version every day (once a day)" = "التحقق من وجود إصدار جديد كل يوم (مرة واحدة في اليوم)";
-"Check for a new version every week (once a week)" = "التحقق من وجود إصدار جديد كل أسبوع (مرة واحدة في الأسبوع)";
-"Check for a new version every month (once a month)" = "التحقق من وجود إصدار جديد كل شهر (مرة واحدة في الشهر)";
-"Never check for updates (not recommended)" = "عدم التحقق من وجود تحديثات (غير موصى به)";
 "The configuration is completed" = "تم الانتهاء من التكوين";
-"finish_setup_message" = "كل شيء مُعدّ، الإحصاءات هي أداة مفتوحة المصدر، مجانية وستظل دائمًا كذلك. إذا كنت تستمتع بها يمكنك دعم المشروع، دائمًا محل تقدير!";
 
 // Alerts
-"New version available" = "إصدار جديد متاح";
-"Click to install the new version of Stats" = "انقر لتثبيت الإصدار الجديد من الإحصاءات";
-"Successfully updated" = "تم التحديث بنجاح";
-"Stats was updated to v" = "تم تحديث الإحصاءات إلى الإصدار v%0";
 "Reset settings text" = "سيتم إعادة ضبط جميع إعدادات التطبيق وسيتم إعادة تشغيل التطبيق. هل تريد المتابعة؟";
 "Deregister text" = "سيتم إلغاء تسجيل الجهاز من System Stats وسيتم تسجيل خروجك. هل أنت متأكد أنك تريد القيام بذلك؟"; // gemma4:31b-it-qat
-"Support text" = "شكرًا لك على استخدامك ل Stats! \n\nيستغرق الحفاظ على هذا المشروع مفتوح المصدر وتحسينه وقتًا وموارد. دعمكم يساعدنا على الاستمرار في توفير تطبيق مجاني وموثوق للجميع. كل جزء صغير يساعدنا!";
 
 // Settings
 "Open Activity Monitor" = "فتح مراقب النشاط";
 "Report a bug" = "الإبلاغ عن خطأ";
-"Support the application" = "دعم التطبيق";
 "Close application" = "إغلاق التطبيق";
 "Open application settings" = "فتح إعدادات التطبيق";
 "Open dashboard" = "فتح لوحة التحكم";
@@ -157,21 +143,19 @@
 "Close module settings" = "إغلاق إعدادات الوحدة"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "التحقق من وجود تحديثات";
 "At start" = "عند البدء";
 "Once per day" = "مرة يوميًا";
 "Once per week" = "مرة أسبوعيًا";
 "Once per month" = "مرة شهريًا";
 "Never" = "أبدًا";
-"Check for update" = "التحقق من وجود تحديث";
 "Show icon in dock" = "إظهار الرمز في القائمة";
 "Start at login" = "بدء التشغيل عند تسجيل الدخول";
 "Build number" = "رقم الإصدار";
 "Import settings" = "استيراد الإعدادات"; // translategemma:4b
 "Export settings" = "تصدير الإعدادات"; // gemma4:31b
 "Reset settings" = "إعادة ضبط الإعدادات";
-"Pause the Stats" = "إيقاف الإحصاءات";
-"Resume the Stats" = "استئناف الإحصاءات";
+"Pause Moni Lite" = "إيقاف Moni Lite";
+"Resume Moni Lite" = "استئناف Moni Lite";
 "Combined modules" = "الوحدات المجتمعة";
 "App icon" = "أيقونة التطبيق";
 "Mini bars" = "أشرطة صغيرة";
@@ -201,14 +185,9 @@
 "Display" = "شاشة"; // gemma4:31b
 
 // Update
-"The latest version of Stats installed" = "تم تثبيت أحدث إصدار من الإحصاءات";
-"Downloading..." = "جار التحميل...";
-"Installing..." = "جارٍ التثبيت..."; // qwen3.8:27b
 "Updating..." = "جارٍ التحديث..."; // qwen3.8:27b
-"Stats will restart automatically" = "سيتم إعادة تشغيل Stats تلقائيًا"; // qwen3.8:27b
 "Current version: " = "الإصدار الحالي:  ";
 "Latest version: " = "الإصدار الأحدث:    ";
-"Changelog" = "سجل التغييرات"; // qwen3.8:27b
 
 // Widgets
 "Color" = "لون";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "إلغاء تثبيت مساعد المروحة";
 "Approve in System Settings ▸ Login Items" = "وافق في إعدادات النظام ▸ عناصر تسجيل الدخول"; // gemma4:31b
 "Fan helper needs your approval" = "مساعد المروحة يتطلب موافقتك"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "للتحكم في المراوح، قم بتفعيل Stats في إعدادات النظام ▸ عناصر تسجيل الدخول."; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "للتحكم في المراوح، قم بتفعيل Moni Lite في إعدادات النظام ▸ عناصر تسجيل الدخول."; // gemma4:31b
 "Open Login Items" = "فتح عناصر تسجيل الدخول"; // gemma4:31b
 "Could not enable the fan helper" = "تعذر تفعيل مساعد المروحة"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "افتح إعدادات النظام ▸ عناصر تسجيل الدخول، وتأكد من السماح لـ Stats في الخلفية، ثم حاول مرة أخرى."; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "افتح إعدادات النظام ▸ عناصر تسجيل الدخول، وتأكد من السماح لـ Moni Lite في الخلفية، ثم حاول مرة أخرى."; // gemma4:31b
 "Fan value" = "قيمة المروحة";
 "Turn off fan" = "إيقاف تشغيل المروحة";
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "أنت على وشك إيقاف تشغيل المروحة. هذا ليس إجراءً مُوصى به يمكن أن يتسبب في تلف جهازك، هل تريد بالتأكيد القيام بذلك؟";
@@ -572,7 +551,6 @@
 "Monitoring" = "المراقبة"; // qwen3.8:27b
 "Modules" = "الوحدات";
 "Control" = "التحكم"; // qwen3.8:27b
-"Update" = "تحديث"; // qwen3.8:27b
 "Sign in" = "تسجيل الدخول"; // qwen3.8:27b
 "Sign out" = "تسجيل الخروج"; // qwen3.8:27b
 "Deregister" = "إلغاء التسجيل"; // qwen3.8:27b

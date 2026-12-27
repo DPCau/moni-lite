@@ -1,56 +1,113 @@
-APP = Stats
-BUNDLE_ID = eu.exelban.$(APP)
+APP = MoniLite
+DISPLAY_NAME = Moni Lite
+SCHEME = Stats
+BUNDLE_ID = com.dpcau.monilite
+NOTARY_PROFILE ?= moni-lite-notary
+NOTARY_ID ?=
+# Apple Team ID used to expand the SMPrivilegedExecutables / SMAuthorizedClients team
+# bindings. Left empty by default; `make release` refuses to build a signed, notarized
+# release without it. For an ad-hoc signed local package (no certificate, Developer
+# ID, or Team ID) use `make` / `make local` / `make build`.
+DEVELOPMENT_TEAM ?=
 
+PYTHON ?= python3
 BUILD_PATH = $(PWD)/build
+LOCAL_BUILD_PATH = $(CURDIR)/build/local
 APP_PATH = "$(BUILD_PATH)/$(APP).app"
 ZIP_PATH = "$(BUILD_PATH)/$(APP).zip"
 WIDGET_PATH = "$(BUILD_PATH)/$(APP).app/Contents/PlugIns/WidgetsExtension.appex"
 
-.SILENT: archive notarize sign verify prepare-dmg prepare-dSYM clean next-version check history disk smc leveldb
-.PHONY: build archive notarize sign verify prepare-dmg prepare-dSYM clean next-version check history open smc leveldb test-smc
+.SILENT: archive notarize sign verify require-team prepare-dmg prepare-dSYM clean next-version check history disk smc leveldb
+.PHONY: local build release release-pipeline test-local test-smc archive notarize sign verify require-team prepare-dmg prepare-dSYM clean next-version check history open smc leveldb
 
-build: test-smc clean next-version archive notarize sign verify prepare-dmg prepare-dSYM open
+.DEFAULT_GOAL := local
+.NOTPARALLEL:
+
+# --- LOCAL BUILD (default): ad-hoc signed local package, no Developer ID/Team --- #
+
+# `make` and `make local` run a credential-free Release xcodebuild in an
+# isolated temp source copy, strip the privileged SMC helper and Widgets
+# extension, ad-hoc sign the remaining code and write build/local/MoniLite.app
+# + MoniLite.zip.
+local:
+	@echo "==> make local / make build: ad-hoc signed local package (no Developer ID, certificate, Team ID, notarization, Remote, or Finder)"
+	$(PYTHON) -B "$(CURDIR)/Kit/scripts/build_local.py" --repo-root "$(CURDIR)" --output-dir "$(LOCAL_BUILD_PATH)"
+
+# `make build` was the signed release pipeline before; it is now an alias for
+# `make local`. The signed, notarized release flow lives under `make release`.
+build: local
+
+test-local:
+	$(PYTHON) -B "$(CURDIR)/Kit/scripts/test-local-build.py"
+
+# --- SIGNED RELEASE: requires DEVELOPMENT_TEAM before any version bump --- #
+
+# `require-team` is checked first; only then does release-pipeline bump the
+# build number, archive, notarize, staple, verify and open the output folder.
+release: require-team
+	@$(MAKE) -j1 --no-print-directory release-pipeline DEVELOPMENT_TEAM="$(DEVELOPMENT_TEAM)" NOTARY_PROFILE="$(NOTARY_PROFILE)" NOTARY_ID="$(NOTARY_ID)"
+
+release-pipeline: require-team test-smc clean next-version archive notarize sign verify prepare-dmg prepare-dSYM open
 
 # --- MAIN WORLFLOW FUNCTIONS --- #
 
-archive: test-smc clean
-	osascript -e 'display notification "Exporting application archive..." with title "Build the Stats"'
+require-team:
+	if [ -z "$(DEVELOPMENT_TEAM)" ]; then \
+		echo "ERROR: DEVELOPMENT_TEAM is required for the signed, notarized release flow (make release)."; \
+		echo "       Usage: make release DEVELOPMENT_TEAM=YOURTEAMID"; \
+		echo "       For an ad-hoc signed local package (no certificate or Team ID) run: make local (or make build)"; \
+		exit 1; \
+	fi
+	if ! printf '%s\n' "$(DEVELOPMENT_TEAM)" | grep -Eq '^[A-Za-z0-9]{10}$$'; then \
+		echo "ERROR: DEVELOPMENT_TEAM must be a 10-character alphanumeric Apple Team ID."; \
+		exit 1; \
+	fi
+
+archive: require-team test-smc clean
+	osascript -e 'display notification "Exporting application archive..." with title "Build $(DISPLAY_NAME)"'
 	echo "Exporting application archive..."
 
 	xcodebuild \
-  		-scheme $(APP) \
-  		-destination 'platform=OS X,arch=x86_64' \
-  		-configuration Release archive \
-  		-archivePath $(BUILD_PATH)/$(APP).xcarchive
+		-scheme $(SCHEME) \
+		-destination 'platform=OS X,arch=x86_64' \
+		-configuration Release archive \
+		-archivePath $(BUILD_PATH)/$(APP).xcarchive \
+		DEVELOPMENT_TEAM="$(DEVELOPMENT_TEAM)" \
+		"DEVELOPMENT_TEAM[sdk=macosx*]=$(DEVELOPMENT_TEAM)"
 
 	echo "Application built, starting the export archive..."
 
+	cp "$(PWD)/exportOptions.plist" "$(BUILD_PATH)/exportOptions.plist"
+	/usr/libexec/PlistBuddy -c "Add :teamID string $(DEVELOPMENT_TEAM)" "$(BUILD_PATH)/exportOptions.plist"
+
 	xcodebuild -exportArchive \
-  		-exportOptionsPlist "$(PWD)/exportOptions.plist" \
-  		-archivePath $(BUILD_PATH)/$(APP).xcarchive \
-  		-exportPath $(BUILD_PATH)
+		-exportOptionsPlist "$(BUILD_PATH)/exportOptions.plist" \
+		-archivePath $(BUILD_PATH)/$(APP).xcarchive \
+		-exportPath $(BUILD_PATH)
+
+	python3 -B "$(PWD)/Kit/scripts/verify-team-binding.py" --app $(APP_PATH) --expected-team "$(DEVELOPMENT_TEAM)" || { echo "ERROR: app/helper team binding is invalid"; exit 1; }
 
 	ditto -c -k --keepParent $(APP_PATH) $(ZIP_PATH)
 
 	echo "Project archived successfully"
 
 notarize:
-	osascript -e 'display notification "Submitting app for notarization..." with title "Build the Stats"'
+	osascript -e 'display notification "Submitting app for notarization..." with title "Build $(DISPLAY_NAME)"'
 	echo "Submitting app for notarization..."
 
-	xcrun notarytool submit --keychain-profile "AC_PASSWORD" --wait $(ZIP_PATH)
+	xcrun notarytool submit --keychain-profile "$(NOTARY_PROFILE)" --wait $(ZIP_PATH)
 
-	echo "Stats successfully notarized"
+	echo "$(DISPLAY_NAME) successfully notarized"
 
 sign:
-	osascript -e 'display notification "Stampling the Stats..." with title "Build the Stats"'
+	osascript -e 'display notification "Stapling the $(DISPLAY_NAME)..." with title "Build $(DISPLAY_NAME)"'
 	echo "Going to staple an application..."
 
 	xcrun stapler staple $(APP_PATH)
 	spctl -a -t exec -vvv $(APP_PATH)
 
-	osascript -e 'display notification "Stats successfully stapled" with title "Build the Stats"'
-	echo "Stats successfully stapled"
+	osascript -e 'display notification "$(DISPLAY_NAME) successfully stapled" with title "Build $(DISPLAY_NAME)"'
+	echo "$(DISPLAY_NAME) successfully stapled"
 
 verify:
 	echo "Verifying widget extension..."
@@ -82,19 +139,30 @@ verify:
 
 	echo "Widget extension verified successfully"
 
+	python3 -B "$(PWD)/Kit/scripts/verify-team-binding.py" --app $(APP_PATH) --expected-team "$(DEVELOPMENT_TEAM)" || { echo "ERROR: app/helper team binding is invalid"; exit 1; }
+
+	for f in "Contents/Resources/Licenses/LICENSE" "Contents/Resources/Licenses/LICENSE.txt" "Contents/Resources/Licenses/Snappy-LICENSE.txt"; do \
+		if [ ! -f "$(BUILD_PATH)/$(APP).app/$$f" ]; then \
+			echo "ERROR: bundled license is missing: $$f"; \
+			exit 1; \
+		fi; \
+	done
+
+	echo "Bundled licenses verified successfully"
+
 prepare-dmg:
 	if [ ! -d $(PWD)/create-dmg ]; then \
 	    git clone https://github.com/create-dmg/create-dmg; \
 	fi
 
 	./create-dmg/create-dmg \
-	    --volname $(APP) \
+	    --volname "$(DISPLAY_NAME)" \
 	    --background "./Stats/Supporting Files/background.png" \
 	    --window-pos 200 120 \
 	    --window-size 500 320 \
 	    --icon-size 80 \
-	    --icon "Stats.app" 125 175 \
-	    --hide-extension "Stats.app" \
+	    --icon "$(APP).app" 125 175 \
+	    --hide-extension "$(APP).app" \
 	    --app-drop-link 375 175 \
 	    --no-internet-enable \
 	    $(PWD)/$(APP).dmg \
@@ -104,7 +172,7 @@ prepare-dmg:
 
 prepare-dSYM:
 	echo "Zipping dSYMs..."
-	cd $(BUILD_PATH)/Stats.xcarchive/dSYMs && zip -r $(PWD)/dSYMs.zip .
+	cd $(BUILD_PATH)/$(APP).xcarchive/dSYMs && zip -r $(PWD)/dSYMs.zip .
 	echo "Created zip with dSYMs"
 
 # --- HELPERS --- #
@@ -115,7 +183,7 @@ test-smc:
 clean:
 	rm -rf $(BUILD_PATH)
 	if [ -a $(PWD)/dSYMs.zip ]; then rm $(PWD)/dSYMs.zip; fi;
-	if [ -a $(PWD)/Stats.dmg ]; then rm $(PWD)/Stats.dmg; fi;
+	if [ -a $(PWD)/$(APP).dmg ]; then rm $(PWD)/$(APP).dmg; fi;
 
 next-version:
 	versionNumber=$$(/usr/libexec/PlistBuddy -c "Print CFBundleVersion" "$(PWD)/Stats/Supporting Files/Info.plist") ;\
@@ -125,13 +193,17 @@ next-version:
 	/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $$versionNumber" "$(PWD)/Stats/Supporting Files/Info.plist" ;\
 
 check:
-	xcrun notarytool log 2d0045cc-8f0d-4f4c-ba6f-728895fd064a --keychain-profile "AC_PASSWORD"
+	@if [ -z "$(NOTARY_ID)" ]; then \
+		echo "Set NOTARY_ID=<submission-id> when running make check."; \
+		exit 1; \
+	fi
+	xcrun notarytool log "$(NOTARY_ID)" --keychain-profile "$(NOTARY_PROFILE)"
 
 history:
-	xcrun notarytool history --keychain-profile "AC_PASSWORD"
+	xcrun notarytool history --keychain-profile "$(NOTARY_PROFILE)"
 
 open:
-	osascript -e 'display notification "Stats signed and ready for distribution" with title "Build the Stats"'
+	osascript -e 'display notification "$(DISPLAY_NAME) signed and ready for distribution" with title "Build $(DISPLAY_NAME)"'
 	echo "Opening working folder..."
 	open $(PWD)
 

@@ -58,7 +58,9 @@ internal class Popup: PopupWrapper {
             ))
         ]))
         #if arch(arm64)
-        NotificationCenter.default.addObserver(self, selector: #selector(self.checkFanModesAndResetFtst), name: .checkFanModes, object: nil)
+        if SMCHelper.shared.isSupported {
+            NotificationCenter.default.addObserver(self, selector: #selector(self.checkFanModesAndResetFtst), name: .checkFanModes, object: nil)
+        }
         #endif
     }
     
@@ -91,19 +93,22 @@ internal class Popup: PopupWrapper {
     internal func setup(_ values: [Sensor_p]? = nil, reload: Bool = false) {
         guard let values = reload ? self.sensors : values else { return }
         let fans = values.filter({ $0.type == .fan && $0.popupState })
+        let helperSupported = SMCHelper.shared.isSupported
         if !reload {
             self.sensors = values
             let keys = Set(values.map { $0.key })
             self.chartHistory = self.chartHistory.filter { keys.contains($0.key) }
             if self.settingsLoaded { self.loadSettings() }
         }
-        let keys = Set(fans.filter({ !$0.isComputed }).map { $0.key })
+        let keys = helperSupported ? Set(fans.filter({ !$0.isComputed }).map { $0.key }) : []
         self.fanViews = self.fanViews.filter { keys.contains($0.key) }
-        fans.compactMap { $0 as? Fan }.filter { !$0.isComputed }.forEach { fan in
-            if let view = self.fanViews[fan.key] {
-                if !reload { view.fan = fan }
-            } else {
-                self.fanViews[fan.key] = FanView(fan, width: Constants.Popup.width) {}
+        if helperSupported {
+            fans.compactMap { $0 as? Fan }.filter { !$0.isComputed }.forEach { fan in
+                if let view = self.fanViews[fan.key] {
+                    if !reload { view.fan = fan }
+                } else {
+                    self.fanViews[fan.key] = FanView(fan, width: Constants.Popup.width) {}
+                }
             }
         }
         guard self.contentLoaded else { return }
@@ -116,12 +121,17 @@ internal class Popup: PopupWrapper {
         self.subviews.forEach({ $0.removeFromSuperview() })
         
         if !fans.isEmpty {
-            let separator = SeparatorView(
-                label: localizedString("Fans"),
-                button: PopupButton(toolTip: localizedString("Control"), state: self.fanControlState) { [weak self] in
-                    self?.toggleFanControl()
-                }
-            )
+            let separator: SeparatorView
+            if helperSupported {
+                separator = SeparatorView(
+                    label: localizedString("Fans"),
+                    button: PopupButton(toolTip: localizedString("Control"), state: self.fanControlState) { [weak self] in
+                        self?.toggleFanControl()
+                    }
+                )
+            } else {
+                separator = SeparatorView(label: localizedString("Fans"))
+            }
             separator.widthAnchor.constraint(equalToConstant: Constants.Popup.width).isActive = true
             self.addArrangedSubview(separator)
             
@@ -131,7 +141,14 @@ internal class Popup: PopupWrapper {
             
             fans.forEach { (f: Sensor_p) in
                 if let fan = f as? Fan {
-                    if f.isComputed {
+                    if !helperSupported {
+                        let sensor = FanSpeedView(
+                            fan, width: Constants.Popup.width, format: self.fanValueState,
+                            verticalInset: f.isComputed ? nil : FanSpeedView.verticalInset
+                        )
+                        self.list[fan.key] = sensor
+                        container.addArrangedSubview(sensor)
+                    } else if f.isComputed {
                         let sensor = FanSpeedView(fan, width: Constants.Popup.width, format: self.fanValueState)
                         self.list[fan.key] = sensor
                         container.addArrangedSubview(sensor)
@@ -293,6 +310,7 @@ internal class Popup: PopupWrapper {
     }
     
     @objc private func toggleFanControl() {
+        guard SMCHelper.shared.isSupported else { return }
         self.fanControlState = !self.fanControlState
         NotificationCenter.default.post(name: .toggleFanControl, object: nil, userInfo: ["state": self.fanControlState])
     }
@@ -492,8 +510,8 @@ private class FanSpeedView: NSStackView {
     private let valueField = TextView()
     private let barView = BarChartView(size: 6, horizontal: true)
     
-    init(_ fan: Fan, width: CGFloat, format: FanValue) {
-        let inset = fan.isComputed ? FanSpeedView.verticalInset : 0
+    init(_ fan: Fan, width: CGFloat, format: FanValue, verticalInset: CGFloat? = nil) {
+        let inset = verticalInset ?? (fan.isComputed ? FanSpeedView.verticalInset : 0)
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 16 + 2*inset))
         self.widthAnchor.constraint(equalToConstant: self.frame.width).isActive = true
         self.heightAnchor.constraint(equalToConstant: self.frame.height).isActive = true
@@ -1017,7 +1035,7 @@ internal class FanView: NSStackView {
         
         let alert = NSAlert()
         alert.messageText = localizedString("Fan helper needs your approval")
-        alert.informativeText = localizedString("To control the fans, enable Stats in System Settings ▸ Login Items.")
+        alert.informativeText = localizedString("To control the fans, enable Moni Lite in System Settings ▸ Login Items.")
         alert.addButton(withTitle: localizedString("Open Login Items"))
         alert.addButton(withTitle: localizedString("Cancel"))
         
@@ -1029,7 +1047,7 @@ internal class FanView: NSStackView {
     private func showInstallFailed() {
         let alert = NSAlert()
         alert.messageText = localizedString("Could not enable the fan helper")
-        alert.informativeText = localizedString("Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again.")
+        alert.informativeText = localizedString("Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again.")
         alert.addButton(withTitle: localizedString("Open Login Items"))
         alert.addButton(withTitle: localizedString("Cancel"))
         

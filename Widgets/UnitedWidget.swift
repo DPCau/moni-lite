@@ -41,7 +41,16 @@ public struct United_entry: TimelineEntry {
 public struct Provider: TimelineProvider {
     public typealias Entry = United_entry
     
-    private let userDefaults: UserDefaults? = UserDefaults(suiteName: "\(Bundle.main.object(forInfoDictionaryKey: "TeamId") as! String).eu.exelban.Stats.widgets")
+    private let userDefaults: UserDefaults? = {
+        guard let team = Bundle.main.object(forInfoDictionaryKey: "TeamId") as? String else { return nil }
+        let bytes = Array(team.utf8)
+        guard bytes.count == 10, bytes.allSatisfy({ byte in
+            (byte >= 48 && byte <= 57) || (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122)
+        }) else {
+            return nil
+        }
+        return UserDefaults(suiteName: "\(team).com.dpcau.monilite.widgets")
+    }()
     
     public func placeholder(in context: Context) -> United_entry {
         United_entry()

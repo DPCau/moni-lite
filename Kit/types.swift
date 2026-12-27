@@ -318,7 +318,6 @@ public extension Notification.Name {
     static let remoteLoginSuccess = Notification.Name("remoteLoginSuccess")
     static let remoteState = Notification.Name("remoteState")
     static let remoteAuthenticated = Notification.Name("remoteAuthenticated")
-    static let remoteUpdate = Notification.Name("remoteUpdate")
     static let openWindow = Notification.Name("openWindow")
 }
 
@@ -522,4 +521,107 @@ public enum CombinedModulesWidget: String {
     }
     
     public var isSummaryWidget: Bool { self == .bars || self == .rings || self == .dial }
+}
+
+public enum AppCapabilities {
+    public static let widgetsExtensionRelativePath = "Contents/PlugIns/WidgetsExtension.appex"
+    public static let appGroupSuffix = "com.dpcau.monilite.widgets"
+    public static let smcHelperIdentifier = "com.dpcau.monilite.SMC.Helper"
+    /// Only accepts a fully expanded 10-character ASCII Apple team identifier.
+    public static func validTeamIdentifier(_ value: Any?) -> String? {
+        guard let team = value as? String else { return nil }
+        let bytes = Array(team.utf8)
+        guard bytes.count == 10, bytes.allSatisfy({ byte in
+            (byte >= 48 && byte <= 57) || (byte >= 65 && byte <= 90) || (byte >= 97 && byte <= 122)
+        }) else {
+            return nil
+        }
+        return team
+    }
+    public static func appGroupIdentifier(teamID: Any?) -> String? {
+        guard let team = self.validTeamIdentifier(teamID) else { return nil }
+        return "\(team).\(self.appGroupSuffix)"
+    }
+    public static let appGroupDefaults: UserDefaults? = AppCapabilities.makeAppGroupDefaults(
+        teamID: Bundle.main.object(forInfoDictionaryKey: "TeamId")
+    )
+    public static func appGroupDefaults(teamID: Any?) -> UserDefaults? {
+        self.makeAppGroupDefaults(teamID: teamID)
+    }
+    private static func makeAppGroupDefaults(teamID: Any?) -> UserDefaults? {
+        guard let identifier = self.appGroupIdentifier(teamID: teamID) else { return nil }
+        return UserDefaults(suiteName: identifier)
+    }
+    public static let isDesktopWidgetsAvailable: Bool = AppCapabilities.desktopWidgetsAvailable(
+        teamID: Bundle.main.object(forInfoDictionaryKey: "TeamId"),
+        bundleURL: Bundle.main.bundleURL
+    )
+    public static func isDesktopWidgetsAvailable(
+        teamID: Any?,
+        bundleURL: URL,
+        fileManager: FileManager = .default
+    ) -> Bool {
+        self.desktopWidgetsAvailable(teamID: teamID, bundleURL: bundleURL, fileManager: fileManager)
+    }
+    private static func desktopWidgetsAvailable(
+        teamID: Any?,
+        bundleURL: URL,
+        fileManager: FileManager = .default
+    ) -> Bool {
+        guard self.validTeamIdentifier(teamID) != nil else { return false }
+        let extensionURL = bundleURL.appendingPathComponent(self.widgetsExtensionRelativePath, isDirectory: true)
+        var isDirectory: ObjCBool = false
+        return fileManager.fileExists(atPath: extensionURL.path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+    /// Runtime capability only; system code-signing and XPC authorization remain authoritative.
+    public static let isSMCHelperAvailable: Bool = {
+        let info = Bundle.main.infoDictionary
+        return AppCapabilities.smcHelperAvailable(
+            teamID: info?["TeamId"],
+            bundleInfo: info,
+            bundleURL: Bundle.main.bundleURL
+        )
+    }()
+    public static func isSMCHelperAvailable(
+        teamID: Any?,
+        bundleInfo: [String: Any]?,
+        bundleURL: URL,
+        fileManager: FileManager = .default
+    ) -> Bool {
+        self.smcHelperAvailable(
+            teamID: teamID,
+            bundleInfo: bundleInfo,
+            bundleURL: bundleURL,
+            fileManager: fileManager
+        )
+    }
+    private static func smcHelperAvailable(
+        teamID: Any?,
+        bundleInfo: [String: Any]?,
+        bundleURL: URL,
+        fileManager: FileManager = .default
+    ) -> Bool {
+        guard let team = self.validTeamIdentifier(teamID),
+              self.validTeamIdentifier(bundleInfo?["TeamId"]) == team,
+              let privilegedExecutables = bundleInfo?["SMPrivilegedExecutables"] as? [String: Any],
+              let requirement = privilegedExecutables[self.smcHelperIdentifier] as? String else {
+            return false
+        }
+        let identifierBinding = "identifier \"\(self.smcHelperIdentifier)\""
+        let teamBinding = "certificate leaf[subject.OU] = \"\(team)\""
+        guard requirement.contains(identifierBinding), requirement.contains(teamBinding) else {
+            return false
+        }
+        let helperURL = bundleURL.appendingPathComponent("Contents/Library/LaunchServices/\(self.smcHelperIdentifier)")
+        let smcURL = bundleURL.appendingPathComponent("Contents/Resources/smc")
+        return self.isExecutableFile(helperURL, fileManager: fileManager) &&
+            self.isExecutableFile(smcURL, fileManager: fileManager)
+    }
+    private static func isExecutableFile(_ url: URL, fileManager: FileManager) -> Bool {
+        var isDirectory: ObjCBool = false
+        guard fileManager.fileExists(atPath: url.path, isDirectory: &isDirectory), !isDirectory.boolValue else {
+            return false
+        }
+        return fileManager.isExecutableFile(atPath: url.path)
+    }
 }

@@ -10,6 +10,7 @@
 //
 
 import XCTest
+import AppKit
 import Kit
 
 class KitTests: XCTestCase {
@@ -97,7 +98,6 @@ class KitTests: XCTestCase {
         XCTAssertEqual(TextWidget.parseText("$wifi.channel $wifi.channelWidth").map { $0.value }, ["channelWidth", "channel"])
         XCTAssertEqual(TextWidget.parseText("$upload.total $upload").map { $0.value }, ["total", ""])
     }
-
     func testUnitsGetReadableSpeed_byte() throws {
         XCTAssertEqual(Units(bytes: 0).getReadableSpeed(base: .byte), "0 KB/s")
         XCTAssertEqual(Units(bytes: 999).getReadableSpeed(base: .byte), "0 KB/s")
@@ -146,5 +146,83 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 99_999_000).getReadableSpeed(unit: "MB"), "100.00 MB/s")
         XCTAssertEqual(Units(bytes: 123_450_000).getReadableSpeed(unit: "MB"), "123.45 MB/s")
         XCTAssertEqual(Units(bytes: 1_000_000_000).getReadableSpeed(unit: "KB"), "1000000.00 KB/s")
+    }
+    func testAppCapabilitiesTeamIdentifier() throws {
+        XCTAssertEqual(AppCapabilities.validTeamIdentifier("ABCDE12345"), "ABCDE12345")
+        XCTAssertEqual(AppCapabilities.validTeamIdentifier("a1B2c3D4e5"), "a1B2c3D4e5")
+        XCTAssertNil(AppCapabilities.validTeamIdentifier(nil))
+        XCTAssertNil(AppCapabilities.validTeamIdentifier(""))
+        XCTAssertNil(AppCapabilities.validTeamIdentifier("$(DEVELOPMENT_TEAM)"))
+        XCTAssertNil(AppCapabilities.validTeamIdentifier("ABCDE1234"))
+        XCTAssertNil(AppCapabilities.validTeamIdentifier("ABCDE123456"))
+        XCTAssertNil(AppCapabilities.validTeamIdentifier("ABCDE-1234"))
+        XCTAssertNil(AppCapabilities.validTeamIdentifier("ABCDE 1234"))
+        XCTAssertNil(AppCapabilities.appGroupIdentifier(teamID: nil))
+        XCTAssertNil(AppCapabilities.appGroupIdentifier(teamID: "ABCDE1234"))
+        XCTAssertEqual(AppCapabilities.appGroupIdentifier(teamID: "ABCDE12345"), "ABCDE12345.com.dpcau.monilite.widgets")
+        XCTAssertNil(AppCapabilities.appGroupDefaults(teamID: nil))
+        XCTAssertNil(AppCapabilities.appGroupDefaults(teamID: ""))
+    }
+    func testAppCapabilitiesDesktopWidgetsAvailability() throws {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.appendingPathComponent("MoniLiteCapabilities-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let extensionURL = root.appendingPathComponent(AppCapabilities.widgetsExtensionRelativePath, isDirectory: true)
+        try fileManager.createDirectory(at: extensionURL, withIntermediateDirectories: true)
+        XCTAssertTrue(AppCapabilities.isDesktopWidgetsAvailable(teamID: "ABCDE12345", bundleURL: root))
+        XCTAssertFalse(AppCapabilities.isDesktopWidgetsAvailable(teamID: "", bundleURL: root))
+        XCTAssertFalse(AppCapabilities.isDesktopWidgetsAvailable(teamID: "$(DEVELOPMENT_TEAM)", bundleURL: root))
+        try fileManager.removeItem(at: extensionURL)
+        XCTAssertFalse(AppCapabilities.isDesktopWidgetsAvailable(teamID: "ABCDE12345", bundleURL: root))
+    }
+    func testAppCapabilitiesSMCHelperRequiresTeamBindingAndAssets() throws {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory.appendingPathComponent("MoniLiteCapabilities-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fileManager.removeItem(at: root) }
+        let helperURL = root.appendingPathComponent("Contents/Library/LaunchServices/\(AppCapabilities.smcHelperIdentifier)")
+        let smcURL = root.appendingPathComponent("Contents/Resources/smc")
+        try fileManager.createDirectory(at: helperURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: smcURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        XCTAssertTrue(fileManager.createFile(atPath: helperURL.path, contents: Data()))
+        XCTAssertTrue(fileManager.createFile(atPath: smcURL.path, contents: Data()))
+        try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helperURL.path)
+        try fileManager.setAttributes([.posixPermissions: 0o755], ofItemAtPath: smcURL.path)
+        let team = "ABCDE12345"
+        let requirement = "anchor apple generic and identifier \"\(AppCapabilities.smcHelperIdentifier)\" and certificate leaf[subject.OU] = \"\(team)\""
+        let info: [String: Any] = [
+            "TeamId": team,
+            "SMPrivilegedExecutables": [AppCapabilities.smcHelperIdentifier: requirement]
+        ]
+        XCTAssertTrue(AppCapabilities.isSMCHelperAvailable(teamID: team, bundleInfo: info, bundleURL: root))
+        XCTAssertFalse(AppCapabilities.isSMCHelperAvailable(teamID: "$(DEVELOPMENT_TEAM)", bundleInfo: info, bundleURL: root))
+        XCTAssertFalse(AppCapabilities.isSMCHelperAvailable(teamID: team, bundleInfo: ["TeamId": team], bundleURL: root))
+        let wrongInfo: [String: Any] = [
+            "TeamId": team,
+            "SMPrivilegedExecutables": [AppCapabilities.smcHelperIdentifier: requirement.replacingOccurrences(of: team, with: "ZZZZZ99999")]
+        ]
+        XCTAssertFalse(AppCapabilities.isSMCHelperAvailable(teamID: team, bundleInfo: wrongInfo, bundleURL: root))
+        try fileManager.removeItem(at: helperURL)
+        XCTAssertFalse(AppCapabilities.isSMCHelperAvailable(teamID: team, bundleInfo: info, bundleURL: root))
+    }
+    @MainActor
+    func testMenuBarIconTemplateAndBundleAssets() throws {
+        let icon = AppIcon()
+        XCTAssertNotNil(icon.image)
+        XCTAssertEqual(icon.image?.isTemplate, true)
+        let resourceURL = try XCTUnwrap(Bundle.main.resourceURL)
+        for (name, size) in [("MenuBarIcon.png", 16), ("MenuBarIcon@2x.png", 32)] {
+            let data = try Data(contentsOf: resourceURL.appendingPathComponent(name))
+            let bitmap = try XCTUnwrap(NSBitmapImageRep(data: data), name)
+            XCTAssertEqual(bitmap.pixelsWide, size, name)
+            XCTAssertEqual(bitmap.pixelsHigh, size, name)
+            var visiblePixels = 0
+            for y in 0..<bitmap.pixelsHigh {
+                for x in 0..<bitmap.pixelsWide where (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.1 {
+                    visiblePixels += 1
+                }
+            }
+            XCTAssertGreaterThan(visiblePixels, 0, "\(name) should contain a visible glyph")
+            XCTAssertLessThan(visiblePixels, (bitmap.pixelsWide * bitmap.pixelsHigh) / 2, "\(name) should have a transparent background")
+        }
     }
 }

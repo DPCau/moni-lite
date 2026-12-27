@@ -1,6 +1,6 @@
 //
 //  Localizable.strings
-//  Stats
+//  Moni Lite
 //
 //  Created by Serhiy Mytrovtsiy on 27/08/2020.
 //  Using Swift 5.0.
@@ -37,7 +37,6 @@
 "Graphics" = "顯示卡";
 "Close" = "關閉";
 "Download" = "下載";
-"Install" = "安裝";
 "Cancel" = "取消";
 "Unavailable" = "不可用";
 "Yes" = "是";
@@ -107,45 +106,32 @@
 "No results" = "沒有結果"; // gpt-6
 
 // Setup
-"Stats Setup" = "Stats設定";
+"Moni Lite Setup" = "Moni Lite 設定";
 "Previous" = "上一步";
 "Previous page" = "上一頁";
 "Next" = "下一步";
 "Next page" = "下一頁";
 "Finish" = "完成";
 "Finish setup" = "完成設定";
-"Welcome to Stats" = "歡迎使用Stats";
-"welcome_message" = "感謝您使用Stats！「Stats」是一款讓您在選單列一目瞭然地監看macOS系統資源的開源App。";
+"Welcome to Moni Lite" = "歡迎使用 Moni Lite";
+"welcome_message" = "感謝您使用 Moni Lite！「 Moni Lite」是一款讓您在選單列一目瞭然地監看macOS系統資源的開源App。";
 "Select preset" = "選擇預設"; // gemma4:31b
 "select_preset_message" = "選擇一組初始模組。您稍後可以在「設定」中自訂所有內容。"; // gemma4:31b
 "Default" = "預設"; // gemma4:31b
 "Basic" = "基礎"; // gemma4:31b
 "Recommended" = "推薦"; // gemma4:31b
 "Extended" = "擴展"; // gemma4:31b
-"Start the application automatically when starting your Mac" = "啟動 Mac 時自動打開Stats";
-"Do not start the application automatically when starting your Mac" = "不要在啟動Mac時自動打開Stats";
-"Do everything silently in the background (recommended)" = "在背景寧靜執行（建議）";
-"Check for a new version on startup" = "當 Stats 打開時自動檢查新版本";
-"Check for a new version every day (once a day)" = "每天檢查是否有新版本（1天1次）";
-"Check for a new version every week (once a week)" = "每週檢查是否有新版本（1週1次）";
-"Check for a new version every month (once a month)" = "每月檢查是否有新版本（1個月1次）";
-"Never check for updates (not recommended)" = "不要檢查更新（不建議）";
+"Start the application automatically when starting your Mac" = "啟動 Mac 時自動打開 Moni Lite";
+"Do not start the application automatically when starting your Mac" = "不要在啟動Mac時自動打開 Moni Lite";
 "The configuration is completed" = "組態設定完成！";
-"finish_setup_message" = "所有設定均已大功告成！\n Stats是一款開源且永久免費的工具程式。\n 由衷地感謝您喜歡與愛用Stats，也歡迎您支持這個專案！";
 
 // Alerts
-"New version available" = "有新版本可用";
-"Click to install the new version of Stats" = "安裝Stats的新版本";
-"Successfully updated" = "更新成功";
-"Stats was updated to v" = "Stats已更新到 v%0";
 "Reset settings text" = "應用程式的所有設定將會重置，並會重新打開此應用程式。您確定要這樣做嗎？";
 "Deregister text" = "這台電腦將從 System Stats 取消註冊，且您將被登出。您確定要這樣做嗎？"; // gemma4:31b-it-qat
-"Support text" = "感謝您使用Stats！維護並改進此開放原始碼專案需要花費時間與資源。如果覺得Stats對您有所幫助，歡迎贊助我們。您的一分一毫都帶給我們莫大的幫助！";
 
 // Settings
 "Open Activity Monitor" = "打開活動監視器";
 "Report a bug" = "回報錯誤";
-"Support the application" = "贊助此應用程式";
 "Close application" = "關閉應用程式";
 "Open application settings" = "打開應用程式設定";
 "Open dashboard" = "打開儀表板";
@@ -157,21 +143,19 @@
 "Close module settings" = "關閉模組設定"; // qwen3.8:27b
 
 // Application settings
-"Check for updates" = "檢查更新";
 "At start" = "打開時檢查";
 "Once per day" = "每天1次";
 "Once per week" = "每週1次";
 "Once per month" = "每月1次";
 "Never" = "不檢查更新";
-"Check for update" = "檢查是否有更新";
 "Show icon in dock" = "在Dock上顯示圖示";
 "Start at login" = "登入時打開";
 "Build number" = "組建號碼";
 "Import settings" = "匯入設定";
 "Export settings" = "匯出設定";
 "Reset settings" = "重置設定";
-"Pause the Stats" = "暫停Stats";
-"Resume the Stats" = "恢復Stats";
+"Pause Moni Lite" = "暫停 Moni Lite";
+"Resume Moni Lite" = "恢復 Moni Lite";
 "Combined modules" = "合併模組";
 "App icon" = "應用程式圖示";
 "Mini bars" = "迷你長條圖";
@@ -201,14 +185,9 @@
 "Display" = "顯示器";
 
 // Update
-"The latest version of Stats installed" = "已安裝最新版本";
-"Downloading..." = "下載中⋯";
-"Installing..." = "安裝中..."; // qwen3.8:27b
 "Updating..." = "更新中..."; // qwen3.8:27b
-"Stats will restart automatically" = "Stats 將自動重新啟動"; // qwen3.8:27b
 "Current version: " = "目前版本：";
 "Latest version: " = "最新版本：";
-"Changelog" = "變更記錄"; // qwen3.8:27b
 
 // Widgets
 "Color" = "色彩";
@@ -407,10 +386,10 @@
 "Uninstall fan helper" = "解除安裝風扇輔助程式";
 "Approve in System Settings ▸ Login Items" = "在系統設定 ▸ 登入項目中核准"; // gemma4:31b
 "Fan helper needs your approval" = "風扇輔助工具需要您的核准"; // gemma4:31b
-"To control the fans, enable Stats in System Settings ▸ Login Items." = "若要控制風扇，請在「系統設定」▸「登入項目」中啟用 Stats。"; // gemma4:31b
+"To control the fans, enable Moni Lite in System Settings ▸ Login Items." = "若要控制風扇，請在「系統設定」▸「登入項目」中啟用 Moni Lite。"; // gemma4:31b
 "Open Login Items" = "開啟登入項目"; // gemma4:31b
 "Could not enable the fan helper" = "無法啟用風扇助手"; // gemma4:31b
-"Open System Settings ▸ Login Items, make sure Stats is allowed in the background, then try again." = "開啟「系統設定」▸「登入項目」，確認 Stats 已獲准在背景執行，然後再試一次。"; // gemma4:31b
+"Open System Settings ▸ Login Items, make sure Moni Lite is allowed in the background, then try again." = "開啟「系統設定」▸「登入項目」，確認 Moni Lite 已獲准在背景執行，然後再試一次。"; // gemma4:31b
 "Fan value" = "風扇轉速值";
 "Turn off fan" = "關閉風扇";
 "You are going to turn off the fan. This is not recommended action that can damage your mac, are you sure you want to do that?" = "您似乎要關閉您Mac的風扇。不建議進行此操作，因為這可能會造成Mac的損毀，您確定仍要關閉風扇嗎？";
@@ -572,7 +551,6 @@
 "Monitoring" = "監控"; // qwen3.8:27b
 "Modules" = "模組";
 "Control" = "控制"; // qwen3.8:27b
-"Update" = "更新"; // qwen3.8:27b
 "Sign in" = "登入"; // qwen3.8:27b
 "Sign out" = "登出"; // qwen3.8:27b
 "Deregister" = "取消註冊"; // qwen3.8:27b

@@ -699,7 +699,10 @@ class HelperClientFixture {
     let plistName = "test.helper.plist"
     var connection: FakeHelperClientConnection? = FakeHelperClientConnection()
     var useModernService = true
-    func helperConnection() -> FakeHelperClientConnection? { self.connection }
+    var isSupported = true
+    func helperConnection() -> FakeHelperClientConnection? {
+        self.isSupported ? self.connection : nil
+    }
     func install(completion: @escaping (SMCHelperInstallState) -> Void) {
         FakeHelperEnvironment.current.events.append("install")
         completion(.enabled)
@@ -739,6 +742,31 @@ extension SMCTests {
         self.wait(for: [drained], timeout: 2)
     }
     
+    func testHelperUnsupportedDoesNotTouchServiceOrPrompt() {
+        let client = TestSMCHelper()
+        client.isSupported = false
+        var prompted = false
+        var uninstallResults: [Bool] = []
+        var restoreResults: [Bool] = []
+        var connectionResults: [Bool] = []
+        client.reinstall()
+        client.uninstall(silent: false) { uninstallResults.append($0) }
+        client.uninstall(confirmRemoval: {
+            prompted = true
+            return true
+        }, completion: { uninstallResults.append($0) })
+        let proxy = client.helper { connectionResults.append($0) }
+        client.restoreFanModes { restoreResults.append($0) }
+        XCTAssertNil(proxy)
+        XCTAssertFalse(prompted)
+        XCTAssertEqual(connectionResults, [false])
+        XCTAssertEqual(uninstallResults, [false, false])
+        XCTAssertEqual(restoreResults, [false])
+        XCTAssertTrue(self.helperEnv.requests.isEmpty)
+        XCTAssertTrue(self.helperEnv.events.isEmpty)
+        XCTAssertNil(self.helperEnv.unregisterReply)
+        XCTAssertFalse(client.connection?.invalidated ?? true)
+    }
     func testHelperWaitsForItsFirstConnection() {
         XCTAssertFalse(HelperConnectionState().beginShutdownIfIdle())
     }

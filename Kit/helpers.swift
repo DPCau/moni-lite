@@ -683,6 +683,21 @@ public func syncShell(_ args: String) -> String {
     return output
 }
 
+private struct Version {
+    let number: (major: Int, minor: Int, patch: Int)
+    let beta: Int?
+    init(_ value: String) {
+        let parts = value.replacingOccurrences(of: "v", with: "").condenseWhitespace().components(separatedBy: "-")
+        let numbers = parts[0].split(separator: ".").map { Int($0) ?? 0 }
+        self.number = (
+            numbers.first ?? 0,
+            numbers.indices.contains(1) ? numbers[1] : 0,
+            numbers.indices.contains(2) ? numbers[2] : 0
+        )
+        self.beta = parts.dropFirst().last.map { Int($0.replacingOccurrences(of: "beta", with: "")) ?? 0 }
+    }
+}
+
 public func isNewestVersion(currentVersion: String, latestVersion: String) -> Bool {
     let current = Version(currentVersion)
     let latest = Version(latestVersion)
@@ -1049,10 +1064,14 @@ public enum SMCHelperInstallState {
 public class SMCHelper {
     public static let shared = SMCHelper()
     
-    private let id: String = "eu.exelban.Stats.SMC.Helper"
-    private let plistName: String = "eu.exelban.Stats.SMC.Helper.plist"
+    private let id: String = AppCapabilities.smcHelperIdentifier
+    private let plistName: String = "com.dpcau.monilite.SMC.Helper.plist"
+    public var isSupported: Bool {
+        AppCapabilities.isSMCHelperAvailable
+    }
     
     public var isInstalled: Bool {
+        guard self.isSupported else { return false }
         if #available(macOS 13, *) {
             return SMAppService.daemon(plistName: self.plistName).status == .enabled
         }
@@ -1060,6 +1079,7 @@ public class SMCHelper {
     }
     
     public var requiresApproval: Bool {
+        guard self.isSupported else { return false }
         if #available(macOS 13, *) {
             return SMAppService.daemon(plistName: self.plistName).status == .requiresApproval
         }
@@ -1067,6 +1087,7 @@ public class SMCHelper {
     }
     
     public func openLoginItems() {
+        guard self.isSupported else { return }
         if #available(macOS 13, *) {
             SMAppService.openSystemSettingsLoginItems()
         }
@@ -1106,6 +1127,7 @@ public class SMCHelper {
     }
     
     public func checkForUpdate() {
+        guard self.isSupported else { return }
         if #available(macOS 13, *) {
             self.cleanupLegacyInstall()
             let status = SMAppService.daemon(plistName: self.plistName).status
@@ -1115,7 +1137,7 @@ public class SMCHelper {
             }
         }
         
-        let helperURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LaunchServices/eu.exelban.Stats.SMC.Helper")
+        let helperURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/LaunchServices/com.dpcau.monilite.SMC.Helper")
         guard let helperBundleInfo = CFBundleCopyInfoDictionaryForURL(helperURL as CFURL) as? [String: Any],
               let helperVersion = helperBundleInfo["CFBundleShortVersionString"] as? String else {
             print("SMC helper update check skipped: cannot read bundled helper version at \(helperURL.path)")
@@ -1149,6 +1171,10 @@ public class SMCHelper {
     }
     
     public func install(completion: @escaping (_ state: SMCHelperInstallState) -> Void) {
+        guard self.isSupported else {
+            completion(.failed)
+            return
+        }
         if #available(macOS 13, *) {
             self.cleanupLegacyInstall()
             let service = SMAppService.daemon(plistName: self.plistName)
@@ -1241,7 +1267,7 @@ public class SMCHelper {
         }
         
         var error: Unmanaged<CFError>?
-        if SMJobBless(kSMDomainSystemLaunchd, "eu.exelban.Stats.SMC.Helper" as CFString, authRef, &error) == false {
+        if SMJobBless(kSMDomainSystemLaunchd, "com.dpcau.monilite.SMC.Helper" as CFString, authRef, &error) == false {
             let blessError = error!.takeRetainedValue() as Error
             print("Error while installing the Helper: \(blessError.localizedDescription)")
             completion(.failed)
@@ -1253,11 +1279,12 @@ public class SMCHelper {
     }
     
     private func helperConnection() -> NSXPCConnection? {
+        guard self.isSupported else { return nil }
         guard self.connection == nil else {
             return self.connection
         }
         
-        let connection = NSXPCConnection(machServiceName: "eu.exelban.Stats.SMC.Helper", options: .privileged)
+        let connection = NSXPCConnection(machServiceName: "com.dpcau.monilite.SMC.Helper", options: .privileged)
         connection.exportedObject = self
         connection.remoteObjectInterface = NSXPCInterface(with: HelperProtocol.self)
         connection.invalidationHandler = { [weak self] in
@@ -1296,6 +1323,10 @@ public class SMCHelper {
             DispatchQueue.main.async { self.restoreFanModes(completion: completion) }
             return
         }
+        guard self.isSupported else {
+            completion(false)
+            return
+        }
         guard let count = SMC.shared.getValue("FNum"), count > 0 else {
             completion(true)
             return
@@ -1331,6 +1362,10 @@ public class SMCHelper {
     }
     
     public func uninstall(confirmRemoval: @escaping () -> Bool, silent: Bool = false, completion: @escaping (Bool) -> Void = { _ in }) {
+        guard self.isSupported else {
+            completion(false)
+            return
+        }
         self.restoreFanModes { restored in
             guard restored || confirmRemoval() else {
                 print("failed to restore fan modes; SMC helper was not removed")
@@ -1470,6 +1505,8 @@ public class AppIcon: NSImageView {
         super.init(frame: NSRect(x: 0, y: 3, width: AppIcon.size.width, height: AppIcon.size.height))
         
         self.image = NSImage(named: NSImage.Name("MenuBarIcon"))
+        self.image?.isTemplate = true
+        self.contentTintColor = .labelColor
         self.imageScaling = .scaleProportionallyDown
     }
     
@@ -1756,7 +1793,7 @@ public class PreferencesRow: NSStackView {
 public func restartApp(_ sender: Any, afterDelay seconds: TimeInterval = 0.5) -> Never {
     let task = Process()
     task.launchPath = "/bin/sh"
-    task.arguments = ["-c", "sleep \(seconds); open \"$1\"", "stats-restart", Bundle.main.bundlePath]
+    task.arguments = ["-c", "sleep \(seconds); open \"$1\"", "monilite-restart", Bundle.main.bundlePath]
     task.launch()
     NSApp.terminate(sender)
     exit(0)
@@ -2145,7 +2182,7 @@ public class GPUStressTest {
 public final class SystemWidgetUpdates {
     public static let shared = SystemWidgetUpdates()
     
-    private let queue = DispatchQueue(label: "eu.exelban.Stats.SystemWidgetUpdates", qos: .utility)
+    private let queue = DispatchQueue(label: "com.dpcau.monilite.SystemWidgetUpdates", qos: .utility)
     private let encoder = JSONEncoder()
     private let interval: TimeInterval
     private var pending: [String: () -> [String]] = [:]
