@@ -15,7 +15,13 @@
 >
 > [Release page](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) · [MoniLite.zip](https://github.com/DPCau/moni-lite/releases/download/v0.1.0/MoniLite.zip) · [SHA256SUMS](https://github.com/DPCau/moni-lite/releases/download/v0.1.0/SHA256SUMS)
 >
-> Ad-hoc signed, not notarized. See the release notes for supported architectures and test coverage.
+> Ad-hoc signed and not notarized by Apple. See the release notes for supported architectures and test coverage.
+
+## Interface preview
+
+![Moni Lite v0.1.0 local preview package showing the English Setup welcome screen in dark mode](docs/screenshots/monilite-setup-dark-en.png)
+
+This screenshot shows the English Setup welcome screen from the v0.1.0 local preview package (`build/local/MoniLite.app`) in dark mode. It is a setup-window preview, not a live menu bar monitoring screenshot.
 
 ## Install the v0.1.0 preview
 
@@ -31,15 +37,15 @@
 
 **Security note:** This preview is ad-hoc signed and not notarized by Apple. Gatekeeper may show an unidentified-developer warning on first launch. That warning is not a malware verdict. Only if you trust this repository's release page and the SHA-256 matches should you allow the app from **System Settings → Privacy & Security** using the option your macOS version provides. Do not disable Gatekeeper globally, strip quarantine with `xattr`, or force installation with `sudo`. If macOS reports that the app is damaged or contains malware, or offers no way to allow it, stop and remove it.
 
-Moni Lite has no auto-updater. Return to the release page to check for and download future versions manually.
+There is currently no app-level auto-update: Moni Lite v0.1.0 has no application updater and does not check for, download, or install new versions automatically. Return to the [release page](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) to confirm and verify downloads manually.
 
 ## Scope and limitations
 
 - Menu bar monitors: CPU, GPU, memory, disk, network, battery, Bluetooth, sensors, and clock.
-- Fan speeds are read-only: the privileged SMC helper is not bundled.
+- Fan readings are available when exposed by the Mac. The preview does not bundle the privileged SMC helper and does not support fan speed or mode control.
 - Desktop widgets are not included. The 2×2 menu bar layout is planned, not implemented.
 - This preview targets stable releases of macOS, not developer or public betas.
-- No specific Mac model, sensor set, or performance result is guaranteed.
+- No specific Mac model, sensor set, or performance result is guaranteed; SMC keys and available modules may differ between Macs.
 
 ## FAQs
 
@@ -69,7 +75,7 @@ Disable modules you do not need. Sensors and Bluetooth generally cost more than 
 
 ### Why is there no automatic update?
 
-Moni Lite does not include the upstream updater and does not check for, download, or install updates automatically. Check the [release page](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) and `SHA256SUMS` manually.
+There is currently no app-level auto-update: v0.1.0 has removed the upstream updater and does not check for, download, or install new versions. Check the [v0.1.0 release page](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) and verify `SHA256SUMS` manually. If app-level auto-update is added in the future, it should be phased in: first complete signing/notarization and a verifiable release pipeline, then consider check-only update notifications, and only then evaluate user-confirmed download and installation; none of these capabilities are implemented in v0.1.0.
 
 ### How should I report a problem?
 
@@ -82,7 +88,7 @@ Choose the build path that matches your needs:
 | Path | Purpose | Apple developer identity | Result and boundary |
 | --- | --- | --- | --- |
 | `make local` | Local use and offline validation | Not required | Builds from a temporary source copy and outputs `build/local/MoniLite.app` and `build/local/MoniLite.zip`. Ad-hoc signed with the privileged SMC helper and Widgets extension removed, so fans are read-only and desktop widgets are absent. |
-| GitHub `vX.Y.Z` tag | Preview release | Not required | Runs `make local` on a macOS runner, verifies the ZIP and stages a draft prerelease with `SHA256SUMS` for review. |
+| GitHub `vX.Y.Z` tag | Preview release | Not required | Runs `make local` on a macOS runner, verifies the unpacked app and ZIP, and stages a draft prerelease with `SHA256SUMS` for review. |
 | `make release DEVELOPMENT_TEAM=...` | Maintainer signed and notarized pipeline | Required: 10-character Team ID, Developer ID, and notarization credentials | Bumps the build number, archives, exports, notarizes, staples, and creates a DMG. Helper/Widgets capabilities are enabled only with a valid Team configuration. Regular users do not need this target. |
 
 The app targets macOS 12 or later. To build it, use a Mac with full Xcode 26 or newer, including Icon Composer. Command Line Tools alone are insufficient. `make` and `make build` are aliases for `make local`:
@@ -100,7 +106,7 @@ The internal Xcode project, scheme, and target remain named `Stats`; public prod
 Moni Lite itself has no telemetry, analytics, auto-update requests, or upstream update-service calls. The remaining external endpoints and their purposes are:
 
 - **Network module**: `https://ip.mac-stats.com` looks up the public IPv4/IPv6 address through a legacy external service; `https://captive.apple.com` is the default connectivity probe.
-- **Remote module** (off by default): only after an explicit user login and authorization may it connect to `https://api.system-stats.com`, `https://oauth.system-stats.com`, `wss://broker.system-stats.com:8084/mqtt`, `https://app.system-stats.com`, and `https://www.system-stats.com`. If authorized, it can upload system metrics to System Stats; if remote control is also enabled explicitly, it can receive commands such as sleep, restart, and key presses. Server-side identifiers still use the `stats/<device-uuid>/...` topic prefix and the `stats` OAuth client ID.
+- **Remote module** (off by default): only after an explicit user login and authorization may it connect to `https://api.system-stats.com`, `https://oauth.system-stats.com`, `wss://broker.system-stats.com:8084/mqtt`, and `https://app.system-stats.com`. If authorized, it can upload system metrics to System Stats; if remote control is also enabled explicitly, it can receive commands such as sleep, restart, and key presses. Server-side identifiers still use the `stats/<device-uuid>/...` topic prefix and the `stats` OAuth client ID.
 - **Remote authorization is not an installation entry**: manual download, unzip, and drag-to-Applications provides local monitoring without a System Stats account or any Remote authorization script. Manual installation does not enable Remote.
 
 You can block these hosts with a network filter if you do not want public-IP lookup, connectivity checks, or Remote.
@@ -116,5 +122,7 @@ If you separately enabled the optional Remote login item, remove `~/Library/Laun
 Based on [Stats](https://github.com/exelban/stats) by Serhiy Mytrovtsiy (© 2019), distributed under the [MIT License](LICENSE). Moni Lite is independently maintained by [DPCau](https://github.com/DPCau) and contributors.
 
 The app bundle includes these license texts under `MoniLite.app/Contents/Resources/Licenses/`: `LICENSE` (Moni Lite / Stats MIT), `LICENSE.txt` (LevelDB BSD), and `Snappy-LICENSE.txt` (Snappy BSD).
+
+### Stats translators and language contributors
 
 Thanks to the translators and language contributors inherited from Stats; the complete list of names is maintained in the [Chinese README](README.md).

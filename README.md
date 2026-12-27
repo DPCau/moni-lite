@@ -15,7 +15,13 @@
 >
 > [发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) · [MoniLite.zip](https://github.com/DPCau/moni-lite/releases/download/v0.1.0/MoniLite.zip) · [SHA256SUMS](https://github.com/DPCau/moni-lite/releases/download/v0.1.0/SHA256SUMS)
 >
-> 此版本使用临时签名，未经 Apple 公证。架构和测试范围见发布说明。
+> 此版本使用 ad-hoc 签名，未经 Apple 公证。架构和测试范围见发布说明。
+
+## 界面预览
+
+![Moni Lite v0.1.0 本地预览包深色模式下的中文设置向导欢迎页](docs/screenshots/monilite-setup-dark-zh.png)
+
+截图来自 v0.1.0 本地预览包（`build/local/MoniLite.app`）的深色模式设置向导；它展示首次设置界面，不是菜单栏实时监控截图。
 
 ## 安装 v0.1.0 预览
 
@@ -27,11 +33,11 @@
    ```
 
 3. 解压 `MoniLite.zip`，把 `MoniLite.app` 拖到 `/Applications` 或 `~/Applications`。
-4. 从“应用程序”打开 Moni Lite。安装不需要终端脚本，也不需要在 Remote 中授权。
+4. 从“应用程序”打开 Moni Lite。安装不需要终端脚本，也不需要执行 Remote 授权。
 
-**系统安全提示：** 本预览包使用 ad-hoc 本地签名，未经 Apple 公证。首次打开可能提示“无法验证开发者”或类似警告；这只是 Gatekeeper 对未公证应用的提示，不代表应用已被判定为恶意软件。仅在确认来源为本仓库发布页且哈希一致时，按系统实际提示前往 **系统设置 → 隐私与安全性** 允许本次打开。不要全局关闭 Gatekeeper，不要用 `xattr` 移除隔离属性，也不要使用 `sudo` 强制安装。若系统提示应用“已损坏”或“包含恶意软件”，或系统不提供允许打开选项，请停止并删除该文件。
+**系统安全提示：** 本预览包使用 ad-hoc 签名，未经 Apple 公证。首次打开可能提示“无法验证开发者”或类似警告；这只是 Gatekeeper 对未公证应用的提示，不代表应用已被判定为恶意软件。仅在确认来源为本仓库发布页且哈希一致时，按系统实际提示前往 **系统设置 → 隐私与安全性** 允许本次打开。不要全局关闭 Gatekeeper，不要用 `xattr` 移除隔离属性，也不要使用 `sudo` 强制安装。若系统提示应用“已损坏”或“包含恶意软件”，或系统不提供允许打开选项，请停止并删除该文件。
 
-Moni Lite 不包含自动更新器；新版本需要回到发布页手动确认和下载。
+当前仍无应用级自动更新：Moni Lite v0.1.0 不包含应用更新器，不会自动检查、下载或安装新版本；新版本需回到[发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0)手动确认并校验下载。
 
 ## 当前范围与限制
 
@@ -69,7 +75,7 @@ v0.1.0 预览包没有特权 SMC Helper，风扇数据只读，不能调整转�
 
 ### 为什么没有自动更新？
 
-Moni Lite 不包含上游更新器，不会自动检查、下载或安装新版本。请手动查看 [发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) 与 `SHA256SUMS`。
+当前仍无应用级自动更新：v0.1.0 已移除上游更新器，不会自动检查、下载或安装新版本。请手动查看 [v0.1.0 发布页](https://github.com/DPCau/moni-lite/releases/tag/v0.1.0) 并校验 `SHA256SUMS`。未来若实现应用级自动更新，建议分阶段推进：先完成签名/公证与可验证发布链路，再考虑只检查并提示更新，最后才评估由用户明确确认后的下载与安装；这些能力在 v0.1.0 均未实现。
 
 ### 如何反馈？
 
@@ -100,7 +106,7 @@ make local
 Moni Lite 自身不包含遥测、分析或自动更新请求，也不会访问上游更新服务。源码中保留的外部连接及用途如下：
 
 - **网络模块**：`https://ip.mac-stats.com` 用于查询公网 IPv4/IPv6，属于旧有外部服务；`https://captive.apple.com` 是默认联网检测地址。
-- **Remote 模块**（默认关闭）：只有用户显式登录并授权后才可能连接 `https://api.system-stats.com`、`https://oauth.system-stats.com`、`wss://broker.system-stats.com:8084/mqtt`、`https://app.system-stats.com` 和 `https://www.system-stats.com`。授权后它会向 System Stats 上传系统指标；若再显式开启远程控制，还可接收睡眠、重启、按键等指令。服务端标识仍沿用 `stats/<device-uuid>/...` 主题与 `stats` OAuth client ID。
+- **Remote 模块**（默认关闭）：只有用户显式登录并授权后才可能连接 `https://api.system-stats.com`、`https://oauth.system-stats.com`、`wss://broker.system-stats.com:8084/mqtt` 和 `https://app.system-stats.com`。授权后它会向 System Stats 上传系统指标；若再显式开启远程控制，还可接收睡眠、重启、按键等指令。服务端标识仍沿用 `stats/<device-uuid>/...` 主题与 `stats` OAuth client ID。
 - **Remote 授权不是安装入口**：手动下载、解压并拖入“应用程序”即可使用本地监控，不需要登录 System Stats，也不需要运行任何 Remote 授权脚本。手动安装不会自动启用 Remote。
 
 如果不需要公网 IP、联网检测或 Remote，可使用网络过滤工具阻止对应主机。Moni Lite 不会要求你为本地监控提供 System Stats 账号。
@@ -113,13 +119,13 @@ Moni Lite 自身不包含遥测、分析或自动更新请求，也不会访问�
 
 ## 致谢与许可证
 
-Moni Lite 基于 Serhiy Mytrovtsiy 的 [Stats](https://github.com/exelban/stats)（原版权 © 2019），由 [DPCau](https://github.com/DPCau) 和贡献者独立维护，保留 [MIT 许可证](LICENSE)。
+Moni Lite 基于 Serhiy Mytrovtsiy 的 [Stats](https://github.com/exelban/stats)（© 2019），按 [MIT 许可证](LICENSE)分发，并由 [DPCau](https://github.com/DPCau) 和贡献者独立维护。
 
-应用包内随附以下许可证文本：
+应用包在 `MoniLite.app/Contents/Resources/Licenses/` 下随附以下许可证文本：
 
-- `Contents/Resources/Licenses/LICENSE` — Moni Lite / Stats 的 MIT 许可证；
-- `Contents/Resources/Licenses/LICENSE.txt` — LevelDB BSD 许可证；
-- `Contents/Resources/Licenses/Snappy-LICENSE.txt` — Snappy BSD 许可证。
+- `LICENSE` — Moni Lite / Stats 的 MIT 许可证；
+- `LICENSE.txt` — LevelDB BSD 许可证；
+- `Snappy-LICENSE.txt` — Snappy BSD 许可证。
 
 ### 原 Stats 译者与语言贡献者
 
