@@ -102,9 +102,11 @@ public class StackWidget: WidgetWrapper {
         
         var values: [Stack_t] = []
         var mode: StackMode = .auto
+        var fixedSizeState: Bool = false
         self.queue.sync {
             values = self.values
             mode = self.modeState
+            fixedSizeState = self.fixedSizeState
         }
         
         guard !values.isEmpty else {
@@ -112,55 +114,31 @@ public class StackWidget: WidgetWrapper {
             return
         }
         
-        let num: Int = Int(round(Double(values.count) / 2))
-        var totalWidth: CGFloat = Constants.Widget.spacing  // opening space
-        var x: CGFloat = Constants.Widget.spacing
-        
-        var i = 0
-        while i < values.count {
-            switch mode {
-            case .auto, .twoRows:
-                let firstElement: Stack_t = values[i]
-                let secondElement: Stack_t? = values.indices.contains(i+1) ? values[i+1] : nil
-                
-                var width: CGFloat = 0
-                if mode == .auto && secondElement == nil {
-                    width += self.drawOneRow(x, firstElement)
-                } else {
-                    width += self.drawTwoRows(x, firstElement, secondElement)
-                }
-                
-                x += width
-                totalWidth += width
-                
-                if num != 1 && (i/2) != num {
-                    x += Constants.Widget.spacing
-                    totalWidth += Constants.Widget.spacing
-                }
-                
-                i += 1
-            case .oneRow:
-                let width = self.drawOneRow(x, values[i])
-                
-                x += width
-                totalWidth += width
-                
-                // add margins between columns
-                if values.count != 1 && i != values.count {
-                    x += Constants.Widget.spacing
-                    totalWidth += Constants.Widget.spacing
-                }
+        let compactContent = self.prefersTightContent && !fixedSizeState
+        let spacing: CGFloat = compactContent ? Constants.Widget.spacing/2 : Constants.Widget.spacing
+        let rows = mode == .oneRow ? 1 : 2
+        var x = spacing
+        for i in stride(from: 0, to: values.count, by: rows) {
+            let second = values.indices.contains(i + 1) ? values[i + 1] : nil
+            if mode == .oneRow || (mode == .auto && second == nil) {
+                x += self.drawOneRow(x, values[i], compact: compactContent)
+            } else {
+                x += self.drawTwoRows(x, values[i], second, compact: compactContent)
             }
             
-            i += 1
+            // Keep the legacy trailing allowance in automatic mode only.
+            if i + rows < values.count || (!compactContent && values.count > rows) {
+                x += spacing
+            }
         }
-        totalWidth += Constants.Widget.spacing // closing space
         
-        guard self.fitToContent || abs(self.frame.width - totalWidth) > 2 else { return }
+        let totalWidth = x + spacing
+        // Never delay growth: leaving tight mode can restore just 1–2 points.
+        guard self.fitToContent || compactContent || totalWidth > self.frame.width || self.frame.width - totalWidth > 2 else { return }
         self.setWidth(totalWidth)
     }
     
-    private func drawOneRow(_ x: CGFloat, _ element: Stack_t) -> CGFloat {
+    private func drawOneRow(_ x: CGFloat, _ element: Stack_t, compact: Bool) -> CGFloat {
         var monospacedFontState: Bool = false
         var fixedSizeState: Bool = false
         var alignment: NSTextAlignment = .left
@@ -185,16 +163,17 @@ public class StackWidget: WidgetWrapper {
         
         var width: CGFloat = self.oneRowWidth
         if !fixedSizeState {
-            width = self.columnWidth(entry.width, key: "one|\(element.key)")
+            width = self.columnWidth(entry.width, key: "one|\(element.key)", compact: compact)
         }
         
-        let rect = CGRect(x: x, y: (Constants.Widget.height-13)/2, width: width, height: 13)
+        let inset: CGFloat = compact ? 1 : 0
+        let rect = CGRect(x: x + inset, y: (Constants.Widget.height-13)/2, width: width - (inset*2), height: 13)
         entry.string.draw(with: rect)
         
         return width
     }
     
-    private func drawTwoRows(_ x: CGFloat, _ topElement: Stack_t, _ bottomElement: Stack_t?) -> CGFloat {
+    private func drawTwoRows(_ x: CGFloat, _ topElement: Stack_t, _ bottomElement: Stack_t?, compact: Bool) -> CGFloat {
         let rowHeight: CGFloat = self.frame.height / 2
         var monospacedFontState: Bool = false
         var fixedSizeState: Bool = false
@@ -225,20 +204,21 @@ public class StackWidget: WidgetWrapper {
         var width: CGFloat = self.twoRowWidth
         if !fixedSizeState {
             let key = "two|\(topElement.key)|\(bottomElement?.key ?? "")"
-            width = self.columnWidth(max(top.width, bottom?.width ?? 0), key: key, minimumTextWidth: 20)
+            width = self.columnWidth(max(top.width, bottom?.width ?? 0), key: key, minimumTextWidth: 20, compact: compact)
         }
         
-        top.string.draw(with: CGRect(x: x, y: rowHeight+1, width: width, height: rowHeight))
+        let inset: CGFloat = compact ? 1 : 0
+        top.string.draw(with: CGRect(x: x + inset, y: rowHeight+1, width: width - (inset*2), height: rowHeight))
         if let bottom {
-            bottom.string.draw(with: CGRect(x: x, y: 1, width: width, height: rowHeight))
+            bottom.string.draw(with: CGRect(x: x + inset, y: 1, width: width - (inset*2), height: rowHeight))
         }
         
         return width
     }
     
-    private func columnWidth(_ textWidth: CGFloat, key: String, minimumTextWidth: CGFloat = 0) -> CGFloat {
+    private func columnWidth(_ textWidth: CGFloat, key: String, minimumTextWidth: CGFloat = 0, compact: Bool) -> CGFloat {
         let width = textWidth.rounded(.up) + 2
-        if self.fitToContent { return width }
+        if compact || self.fitToContent { return width }
         let peakWidth = max(width, self.stickyWidths[key] ?? (minimumTextWidth + 2))
         self.stickyWidths[key] = peakWidth
         return peakWidth

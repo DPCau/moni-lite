@@ -99,14 +99,14 @@ open class Window: NSStackView {
     private var notificationsSettingsContainer: NSStackView?
     
     private var enableControl: NSControl?
-    private var oneViewBtn: NSSwitch?
+    private weak var oneViewBtn: NSSwitch?
     
     private let noWidgetsView: EmptyView = EmptyView(msg: localizedString("No available widgets to configure"))
     private let noPopupSettingsView: EmptyView = EmptyView(msg: localizedString("No options to configure for the popup in this module"))
     private let noNotificationsView: EmptyView = EmptyView(msg: localizedString("No notifications available in this module"))
     
     private var globalOneView: Bool {
-        Store.shared.bool(key: "OneView", defaultValue: false)
+        Store.shared.bool(key: "CombinedModules", defaultValue: false)
     }
     private var oneViewState: Bool {
         get { Store.shared.bool(key: "\(self.config.name)_oneView", defaultValue: false) }
@@ -380,29 +380,40 @@ open class Window: NSStackView {
     }
     private func loadWidgetSettings() {
         self.widgetSettingsContainer?.subviews.forEach{ $0.removeFromSuperview() }
-        let list = self.widgets.filter({ $0.isActive && $0.type != .label })
         
-        guard !list.isEmpty else {
-            self.widgetSettingsContainer?.addArrangedSubview(self.noWidgetsView)
-            return
-        }
-        
-        if self.widgets.filter({ $0.isActive }).count > 1 {
-            let btn = self.switchView(
-                action: #selector(self.toggleOneView),
-                state: self.oneViewState
+        let activeWidgets = self.widgets.filter { $0.isActive }.sorted { $0.position < $1.position }
+        var widthRows: [NSView] = [
+            PreferencesRow(
+                localizedString("Module width"),
+                component: MenuWidthControl(module: self.config.name)
             )
+        ]
+        activeWidgets.forEach { widget in
+            widthRows.append(PreferencesRow(
+                localizedString("Widget width"),
+                widget.type.name(),
+                component: MenuWidthControl(module: self.config.name, widget: widget.type)
+            ))
+        }
+        self.widgetSettingsContainer?.addArrangedSubview(PreferencesSection(widthRows))
+        
+        if activeWidgets.count > 1 {
+            let combined = self.globalOneView
+            let btn = self.switchView(action: #selector(self.toggleOneView), state: combined || self.oneViewState)
+            btn.isEnabled = !combined
             self.oneViewBtn = btn
             self.widgetSettingsContainer?.addArrangedSubview(PreferencesSection([
                 PreferencesRow(localizedString("Merge widgets"), component: btn)
             ]))
+        } else if activeWidgets.isEmpty {
+            self.widgetSettingsContainer?.addArrangedSubview(self.noWidgetsView)
         }
         
-        for i in 0...list.count - 1 {
+        for widget in activeWidgets where widget.type != .label {
             self.widgetSettingsContainer?.addArrangedSubview(WidgetSettings(
-                title: list[i].type.name(),
-                image: list[i].image,
-                settingsView: list[i].item.settings()
+                title: widget.type.name(),
+                image: widget.image,
+                settingsView: widget.item.settings()
             ))
         }
     }
@@ -443,10 +454,9 @@ open class Window: NSStackView {
     
     @objc private func listenForOneView(_ notification: Notification) {
         guard notification.userInfo?["module"] == nil else { return }
-        self.oneViewBtn?.isEnabled = !self.globalOneView
-        if !self.globalOneView {
-            self.oneViewBtn?.state = self.oneViewState ? .on : .off
-        }
+        let combined = self.globalOneView
+        self.oneViewBtn?.state = (combined || self.oneViewState) ? .on : .off
+        self.oneViewBtn?.isEnabled = !combined
     }
     
     @objc private func listenForToggleView(_ notification: Notification) {
@@ -461,6 +471,78 @@ open class Window: NSStackView {
         if let settings = self.settingsView {
             settings.isHidden = !settings.isHidden
         }
+    }
+}
+
+public final class MenuWidthControl: NSStackView {
+    private let moduleName: String
+    private let preferences: MenuWidthPreferences
+    private let customWidthInput: StepperInput
+    private lazy var modePopUp = self.selectView(
+        action: #selector(self.modeDidChange(_:)),
+        items: CombinedModulesMinimumWidths,
+        selected: self.preferences.mode.rawValue
+    )
+    
+    public init(module: String, widget: widget_t? = nil) {
+        let preferences = MenuWidthPreferences(module: module, widget: widget)
+        let range = CombinedMinimumWidth.customRange
+        self.moduleName = module
+        self.preferences = preferences
+        self.customWidthInput = StepperInput(
+            preferences.customWidth,
+            range: NSRange(location: range.lowerBound, length: range.upperBound - range.lowerBound),
+            unit: "pt",
+            callback: preferences.setCustomWidth
+        )
+        
+        super.init(frame: .zero)
+        
+        self.orientation = .horizontal
+        self.alignment = .centerY
+        self.spacing = 4
+        self.setHuggingPriority(.required, for: .horizontal)
+        
+        let label = widget.map { "\($0.name()), \(localizedString("Widget width"))" } ?? localizedString("Module width")
+        self.modePopUp.controlSize = .small
+        self.modePopUp.font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        self.modePopUp.setAccessibilityLabel(label)
+        self.customWidthInput.setControlSize(.small)
+        self.customWidthInput.widthAnchor.constraint(equalToConstant: 74).isActive = true
+        self.customWidthInput.toolTip = "\(range.lowerBound)–\(range.upperBound) pt"
+        self.customWidthInput.setAccessibilityLabel(label)
+        self.addArrangedSubview(self.modePopUp)
+        self.addArrangedSubview(self.customWidthInput)
+        
+        NotificationCenter.default.addObserver(self, selector: #selector(self.preferencesDidChange), name: MenuWidthPreferences.didChange, object: nil)
+        self.syncFromPreferences()
+    }
+    
+    required public init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+    
+    @objc private func modeDidChange(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String,
+              let mode = CombinedMinimumWidthMode(rawValue: key) else { return }
+        self.preferences.setMode(mode)
+    }
+    
+    @objc private func preferencesDidChange(_ notification: Notification) {
+        guard notification.object == nil || notification.object as? String == self.moduleName else { return }
+        self.syncFromPreferences()
+    }
+    
+    private func syncFromPreferences() {
+        let mode = self.preferences.mode
+        self.modePopUp.selectItem(at: self.modePopUp.indexOfItem(withRepresentedObject: mode.rawValue))
+        self.customWidthInput.isEnabled = mode == .custom
+        self.customWidthInput.isHidden = mode != .custom
+        self.customWidthInput.syncValue(self.preferences.customWidth)
     }
 }
 

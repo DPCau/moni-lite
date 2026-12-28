@@ -142,6 +142,61 @@ public enum widget_t: String {
 }
 extension widget_t: CaseIterable {}
 
+public struct MenuWidthPreferences {
+    public static let didChange = Notification.Name("MenuWidthPreferences.didChange")
+    
+    private let module: String
+    private let modeKey: String
+    private let customKey: String
+    
+    public init(module: String, widget: widget_t? = nil) {
+        self.module = module
+        let prefix = CombinedMinimumWidth.moduleWidthKey(for: module) + (widget.map { ".\($0.rawValue)" } ?? "")
+        self.modeKey = prefix + ".mode"
+        self.customKey = prefix + ".custom"
+    }
+    
+    public var mode: CombinedMinimumWidthMode {
+        let raw = Store.shared.string(key: self.modeKey, defaultValue: CombinedMinimumWidth.defaultMode.rawValue)
+        return CombinedMinimumWidth.mode(for: raw)
+    }
+    
+    public var customWidth: Int {
+        CombinedMinimumWidth.clampCustomWidth(Store.shared.int(key: self.customKey, defaultValue: CombinedMinimumWidth.defaultCustomWidth))
+    }
+    
+    fileprivate var requestedWidth: CGFloat {
+        CombinedMinimumWidth.width(mode: self.mode, customWidth: self.customWidth)
+    }
+    
+    public func setMode(_ mode: CombinedMinimumWidthMode) {
+        guard mode != self.mode else { return }
+        Store.shared.set(key: self.modeKey, value: mode.rawValue)
+        NotificationCenter.default.post(name: Self.didChange, object: self.module)
+    }
+    
+    public func setCustomWidth(_ value: Int) {
+        let width = CombinedMinimumWidth.clampCustomWidth(value)
+        guard width != self.customWidth else { return }
+        Store.shared.set(key: self.customKey, value: width)
+        NotificationCenter.default.post(name: Self.didChange, object: self.module)
+    }
+    
+    // v0.2.1 applied a single setting to all modules, only while combined.
+    // Snapshot it once, so toggling the container never changes a module's width.
+    fileprivate func migrateLegacyModuleWidth(combined: Bool) {
+        let store = Store.shared
+        guard !store.exist(key: self.modeKey), store.exist(key: CombinedMinimumWidth.modeKey) else { return }
+        let oldMode = store.string(key: CombinedMinimumWidth.modeKey, defaultValue: "")
+        let mode = combined ? CombinedMinimumWidth.mode(for: oldMode) : .automatic
+        store.set(key: self.modeKey, value: mode.rawValue)
+        if !store.exist(key: self.customKey), store.exist(key: CombinedMinimumWidth.customWidthKey) {
+            let value = store.int(key: CombinedMinimumWidth.customWidthKey, defaultValue: CombinedMinimumWidth.defaultCustomWidth)
+            store.set(key: self.customKey, value: CombinedMinimumWidth.clampCustomWidth(value))
+        }
+    }
+}
+
 public protocol widget_p: NSView {
     var widthHandler: (() -> Void)? { get set }
     var onClick: (() -> Void)? { get set }
@@ -156,6 +211,17 @@ open class WidgetWrapper: NSView, widget_p {
     public var onClick: (() -> Void)? = nil
     public var shadowSize: CGSize
     internal var queue: DispatchQueue
+    private var tightContent = false
+    
+    // Live widgets may draw concurrently. Preview instances keep their default size.
+    internal fileprivate(set) var prefersTightContent: Bool {
+        get { self.queue.sync { self.tightContent } }
+        set {
+            guard self.prefersTightContent != newValue else { return }
+            self.queue.sync { self.tightContent = newValue }
+            self.needsDisplay = true
+        }
+    }
     
     public init(_ type: widget_t, title: String, frame: NSRect) {
         self.type = type
@@ -267,7 +333,7 @@ public class SWidget {
     
     private let imageProvider: () -> NSImage
     private var menuBarItem: NSStatusItem? = nil
-    private var originX: CGFloat
+    fileprivate let widthPreferences: MenuWidthPreferences
     
     public init(_ type: widget_t, defaultWidget: widget_t, module: String, item: widget_p, image: @autoclosure @escaping () -> NSImage) {
         self.type = type
@@ -275,14 +341,9 @@ public class SWidget {
         self.item = item
         self.defaultWidget = defaultWidget
         self.imageProvider = image
-        self.originX = item.frame.origin.x
+        self.widthPreferences = MenuWidthPreferences(module: module, widget: type)
         
-        self.item.widthHandler = { [weak self] in
-            self?.sizeCallback?()
-            if let s = self, let item = s.menuBarItem, let width: CGFloat = self?.item.frame.width, item.length != width {
-                item.length = width
-            }
-        }
+        self.item.widthHandler = { [weak self] in self?.sizeCallback?() }
         self.item.identifier = NSUserInterfaceItemIdentifier(self.type.rawValue)
     }
     
@@ -330,9 +391,6 @@ public class SWidget {
                 DispatchQueue.main.async(execute: {
                     self.menuBarItem?.autosaveName = "\(self.module)_\(self.type.rawValue)"
                 })
-                if self.item.frame.origin.x != self.originX {
-                    self.item.setFrameOrigin(NSPoint(x: self.originX, y: self.item.frame.origin.y))
-                }
                 self.menuBarItem?.button?.addSubview(self.item)
                 self.menuBarItem?.button?.image = NSImage()
                 self.menuBarItem?.button?.toolTip = "\(localizedString(self.module)): \(self.type.name())"
@@ -344,6 +402,7 @@ public class SWidget {
                 self.menuBarItem?.button?.target = self
                 self.menuBarItem?.button?.action = #selector(self.togglePopup)
                 self.menuBarItem?.button?.sendAction(on: [.leftMouseDown, .rightMouseDown])
+                self.sizeCallback?()
             })
         } else {
             let preservePosition = self.keepMenuBarPosition || Store.shared.bool(key: "CombinedModules", defaultValue: false)
@@ -354,8 +413,18 @@ public class SWidget {
                 }
                 NSStatusBar.system.removeStatusItem(item)
                 self.menuBarItem = nil
+                self.sizeCallback?()
             })
         }
+    }
+    
+    fileprivate func applyStandaloneLayout(_ column: CombinedModuleLayout) {
+        guard let statusItem = self.menuBarItem else { return }
+        if statusItem.length != column.columnFrame.width {
+            statusItem.length = column.columnFrame.width
+        }
+        let x = column.contentFrame.minX - column.columnFrame.minX
+        self.item.setFrameOrigin(NSPoint(x: x, y: self.item.frame.minY))
     }
     
     @objc private func togglePopup() {
@@ -374,7 +443,8 @@ public class MenuBar {
     public var callback: (() -> Void)? = nil
     public var widgets: [SWidget] = []
     
-    private var moduleName: String
+    private let moduleName: String
+    private let widthPreferences: MenuWidthPreferences
     private var menuBarItem: NSStatusItem? = nil
     private var queue: DispatchQueue
     
@@ -387,14 +457,11 @@ public class MenuBar {
     public var activeWidgets: [SWidget] {
         self.widgets.filter({ $0.isActive })
     }
+    private var orderedWidgets: [SWidget] {
+        self.activeWidgets.sorted { $0.position < $1.position }
+    }
     public var sortedWidgets: [widget_t] {
-        get {
-            var list: [widget_t: Int] = [:]
-            self.activeWidgets.forEach { (w: SWidget) in
-                list[w.type] = w.position
-            }
-            return list.sorted { $0.1 < $1.1 }.map{ $0.key }
-        }
+        self.orderedWidgets.map(\.type)
     }
     
     private var _active: Bool = false
@@ -405,9 +472,11 @@ public class MenuBar {
     
     init(moduleName: String) {
         self.moduleName = moduleName
+        self.widthPreferences = MenuWidthPreferences(module: moduleName)
         self.queue = DispatchQueue(label: "com.dpcau.monilite.MenuBar.\(moduleName)")
         self.oneView = Store.shared.bool(key: "\(self.moduleName)_oneView", defaultValue: self.oneView)
         self.view.identifier = NSUserInterfaceItemIdentifier(rawValue: moduleName)
+        self.widthPreferences.migrateLegacyModuleWidth(combined: self.combinedModules)
         
         if self.combinedModules {
             self.oneView = true
@@ -417,32 +486,26 @@ public class MenuBar {
         
         NotificationCenter.default.addObserver(self, selector: #selector(self.listenForOneView), name: .toggleOneView, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(self.listenForWidgetRearrange), name: .widgetRearrange, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.listenForWidthChange), name: MenuWidthPreferences.didChange, object: nil)
     }
     
     deinit {
-        NotificationCenter.default.removeObserver(self, name: .toggleOneView, object: nil)
-        NotificationCenter.default.removeObserver(self, name: .widgetRearrange, object: nil)
+        NotificationCenter.default.removeObserver(self)
     }
     
     public func append(_ widget: SWidget) {
-        widget.toggleCallback = { [weak self] (type, state) in
-            if let s = self, s.oneView {
-                if state, let w = s.activeWidgets.first(where: { $0.type == type }) {
-                    DispatchQueue.main.async(execute: {
-                        s.recalculateWidth()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                            s.view.addWidget(w.item)
-                            s.view.recalculate(s.sortedWidgets)
+        widget.toggleCallback = { [weak self, weak widget] _, state in
+            guard let self, let widget else { return }
+            if self.oneView {
+                DispatchQueue.main.async {
+                    if state && self.active && self.oneView && widget.isActive {
+                        if widget.item.superview !== self.view {
+                            self.view.addSubview(widget.item)
                         }
-                    })
-                } else {
-                    DispatchQueue.main.async(execute: {
-                        s.view.removeWidget(type: type)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                            s.recalculateWidth()
-                            s.view.recalculate(s.sortedWidgets)
-                        }
-                    })
+                    } else if widget.item.superview === self.view {
+                        widget.item.removeFromSuperview()
+                    }
+                    self.recalculateWidth()
                 }
             } else {
                 widget.setMenuBarItem(state: state)
@@ -501,16 +564,33 @@ public class MenuBar {
     }
     
     private func recalculateWidth() {
-        guard self.oneView, self.active else { return }
+        guard self.active else { return }
+        let widgets = self.orderedWidgets
+        let moduleWidth = self.widthPreferences.requestedWidth
+        let widgetWidths = widgets.map { $0.widthPreferences.requestedWidth }
+        for (widget, width) in zip(widgets, widgetWidths) {
+            (widget.item as? WidgetWrapper)?.prefersTightContent = moduleWidth > 0 || width > 0
+        }
         
-        let w = self.activeWidgets.isEmpty ? 0 : self.activeWidgets.map({ $0.item.frame.width }).reduce(0, +) +
-            (CGFloat(self.activeWidgets.count - 1) * Constants.Widget.spacing) +
-            Constants.Widget.spacing * 2
-        self.menuBarItem?.length = w
-        self.view.setFrameSize(NSSize(width: w, height: Constants.Widget.height))
-        
-        self.view.recalculate(self.sortedWidgets)
-        self.callback?()
+        let layout = MenuBarLayout.layout(
+            naturalWidths: widgets.map { $0.item.frame.width },
+            widgetWidths: widgetWidths,
+            moduleWidth: moduleWidth,
+            spacing: Constants.Widget.spacing,
+            merged: self.oneView,
+            height: Constants.Widget.height
+        )
+        if self.oneView {
+            self.view.apply(layout, widgets: widgets)
+            if self.menuBarItem?.length != layout.totalWidth {
+                self.menuBarItem?.length = layout.totalWidth
+            }
+            self.callback?()
+        } else {
+            for (widget, column) in zip(widgets, layout.modules) {
+                widget.applyStandaloneLayout(column)
+            }
+        }
     }
     
     @objc private func togglePopup() {
@@ -555,11 +635,19 @@ public class MenuBar {
         guard let name = notification.userInfo?["module"] as? String, name == self.moduleName else {
             return
         }
-        self.view.recalculate(self.sortedWidgets)
+        self.recalculateWidth()
+    }
+    
+    @objc private func listenForWidthChange(_ notification: Notification) {
+        guard let module = notification.object as? String, module == self.moduleName else { return }
+        self.recalculateWidth()
     }
 }
 
 public class MenuBarView: NSView {
+    private var widgetTypes: [widget_t] = []
+    private var widgetLayout: CombinedModulesLayout?
+    
     init() {
         super.init(frame: NSRect.zero)
     }
@@ -568,23 +656,17 @@ public class MenuBarView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
     
-    public func addWidget(_ view: NSView) {
-        self.addSubview(view)
-    }
-    
-    public func removeWidget(type: widget_t) {
-        if let view = self.subviews.first(where: { $0.identifier == NSUserInterfaceItemIdentifier(type.rawValue) }) {
-            view.removeFromSuperview()
+    fileprivate func apply(_ layout: CombinedModulesLayout, widgets: [SWidget]) {
+        self.widgetTypes = widgets.map(\.type)
+        self.widgetLayout = layout
+        self.setFrameSize(NSSize(width: layout.totalWidth, height: layout.height))
+        for (widget, column) in zip(widgets, layout.modules) {
+            widget.item.setFrameOrigin(NSPoint(x: column.contentFrame.minX, y: widget.item.frame.minY))
         }
     }
     
-    public func recalculate(_ list: [widget_t] = []) {
-        var x: CGFloat = Constants.Widget.spacing
-        list.forEach { (type: widget_t) in
-            if let view = self.subviews.first(where: { $0.identifier == NSUserInterfaceItemIdentifier(type.rawValue) }) {
-                view.setFrameOrigin(NSPoint(x: x, y: view.frame.origin.y))
-                x = view.frame.origin.x + view.frame.width + Constants.Widget.spacing
-            }
-        }
+    public func widget(atX x: CGFloat) -> widget_t? {
+        guard let index = self.widgetLayout?.moduleIndex(atX: x) else { return nil }
+        return self.widgetTypes[index]
     }
 }

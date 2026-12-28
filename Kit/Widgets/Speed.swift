@@ -179,7 +179,7 @@ public class SpeedWidget: WidgetWrapper {
         }
         
         if self.displayValueState.count > 1 {
-            width += Constants.Widget.spacing*3
+            width += self.prefersTightContent ? Constants.Widget.spacing : Constants.Widget.spacing*3
             if self.displayValueState.last == "i" {
                 width = self.drawRowItem(
                     initWidth: width,
@@ -223,7 +223,7 @@ public class SpeedWidget: WidgetWrapper {
         }
         
         if self.iconAlignmentState == "right" {
-            if self.valueState {
+            if self.valueState && self.icon != "none" {
                 width += 2
             }
             switch self.icon {
@@ -241,7 +241,6 @@ public class SpeedWidget: WidgetWrapper {
     }
     
     private func drawValue(_ value: Int64, offset: CGPoint, color: NSColor) -> CGFloat {
-        var rowWidth: CGFloat = self.unitsState ? 58 : 32
         let height: CGFloat = self.frame.height
         let style = NSMutableParagraphStyle()
         style.alignment = self.valueAlignment
@@ -257,10 +256,10 @@ public class SpeedWidget: WidgetWrapper {
             string: Units(bytes: value).getReadableSpeed(base: self.base, unit: self.speedUnit, omitUnits: !self.unitsState),
             attributes: inputStringAttributes
         )
-        if self.speedUnit != NetworkSpeedUnitAuto {
-            rowWidth = max(rowWidth, value.size().width.rounded(.up) + (Constants.Widget.margin.x*2))
-        }
-        let rect = CGRect(x: offset.x, y: (height-size)/2 + offset.y + 1, width: rowWidth - (Constants.Widget.margin.x*2), height: size)
+        let horizontalInset = Constants.Widget.margin.x*2
+        let reserved: CGFloat = self.prefersTightContent ? 0 : (self.unitsState ? 58 : 32)
+        let rowWidth = max(reserved, ceil(value.size().width) + horizontalInset)
+        let rect = CGRect(x: offset.x, y: (height-size)/2 + offset.y + 1, width: rowWidth - horizontalInset, height: size)
         value.draw(with: rect)
         
         return rowWidth
@@ -315,7 +314,22 @@ public class SpeedWidget: WidgetWrapper {
         arrow.stroke()
         arrow.close()
         
-        return arrowSize
+        return self.arrowVisualWidth
+    }
+    
+    private var arrowVisualWidth: CGFloat {
+        let scaleFactor = NSScreen.main?.backingScaleFactor ?? 1
+        let arrowSize = 3 + (scaleFactor/2)
+        return ceil(arrowSize + (arrowSize * sin(CGFloat.pi / 5)) + 1)
+    }
+    
+    private var twoRowIconWidth: CGFloat {
+        switch self.icon {
+        case "arrows": return self.arrowVisualWidth
+        case "chars": return 9
+        case "dots": return 7
+        default: return 0
+        }
     }
     
     private func drawChar(_ offset: CGPoint, symbol: String, color: NSColor) -> CGFloat {
@@ -336,19 +350,11 @@ public class SpeedWidget: WidgetWrapper {
     // MARK: - two rows
     
     private func drawTwoRows() -> CGFloat {
-        var width: CGFloat = 7
-        var x: CGFloat = 7
-        
-        if self.iconAlignmentState == "right" {
-            x = 0
-        }
-        if self.icon == "none" {
-            x = 0
-            width = 0
-        }
+        var width = self.twoRowIconWidth
+        let x: CGFloat = self.iconAlignmentState == "right" ? 0 : width
         
         if self.valueState {
-            var rowWidth: CGFloat = self.unitsState ? 48 : 30
+            let reserved: CGFloat = self.prefersTightContent ? 0 : (self.unitsState ? 48 : 30)
             let rowHeight: CGFloat = self.frame.height / 2
             let style = NSMutableParagraphStyle()
             style.alignment = self.valueAlignment
@@ -375,14 +381,14 @@ public class SpeedWidget: WidgetWrapper {
                 string: Units(bytes: self.outputValue).getReadableSpeed(base: self.base, unit: self.speedUnit, omitUnits: !self.unitsState),
                 attributes: outputStringAttributes
             )
-            if self.speedUnit != NetworkSpeedUnitAuto {
-                rowWidth = max(rowWidth, max(input.size().width, output.size().width).rounded(.up) + (Constants.Widget.margin.x*2))
-            }
+            let horizontalInset = Constants.Widget.margin.x*2
+            let measuredWidth = ceil(max(input.size().width, output.size().width))
+            let rowWidth = max(reserved, measuredWidth + horizontalInset)
             
-            var rect = CGRect(x: Constants.Widget.margin.x + x, y: inputY, width: rowWidth - (Constants.Widget.margin.x*2), height: rowHeight)
+            var rect = CGRect(x: Constants.Widget.margin.x + x, y: inputY, width: rowWidth - horizontalInset, height: rowHeight)
             input.draw(with: rect)
             
-            rect = CGRect(x: Constants.Widget.margin.x + x, y: outputY, width: rowWidth - (Constants.Widget.margin.x*2), height: rowHeight)
+            rect = CGRect(x: Constants.Widget.margin.x + x, y: outputY, width: rowWidth - horizontalInset, height: rowHeight)
             output.draw(with: rect)
             
             width += rowWidth
@@ -428,7 +434,7 @@ public class SpeedWidget: WidgetWrapper {
         let arrowSize: CGFloat = 3 + (scaleFactor/2)
         var x = Constants.Widget.margin.x + arrowSize + (lineWidth / 2)
         if self.iconAlignmentState == "right" {
-            x += (width-7)
+            x += width - self.twoRowIconWidth
         }
         
         let inputYStart: CGFloat = self.displayValueState == "io" ? self.frame.size.height : half - Constants.Widget.spacing/2
@@ -468,7 +474,7 @@ public class SpeedWidget: WidgetWrapper {
         let rowHeight: CGFloat = self.frame.height / 2
         let inputY: CGFloat = self.displayValueState == "io" ? rowHeight+1 : 1
         let outputY: CGFloat = self.displayValueState == "io" ? 1 : rowHeight+1
-        let x: CGFloat = self.iconAlignmentState == "left" ? Constants.Widget.margin.x : Constants.Widget.margin.x+(width-6)
+        let x: CGFloat = self.iconAlignmentState == "left" ? Constants.Widget.margin.x : Constants.Widget.margin.x+(width-8)
         
         let inputAttributes = [
             NSAttributedString.Key.font: NSFont.systemFont(ofSize: 9, weight: .regular),

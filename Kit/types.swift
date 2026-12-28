@@ -80,10 +80,11 @@ public let CombinedModulesSpacings: [KeyValue_t] = [
 
 public let CombinedModulesMinimumWidths: [KeyValue_t] = [
     KeyValue_t(key: CombinedMinimumWidthMode.automatic.rawValue, value: "Automatic"),
-    KeyValue_t(key: CombinedMinimumWidthMode.compact.rawValue, value: "Compact (48 pt)"),
-    KeyValue_t(key: CombinedMinimumWidthMode.comfortable.rawValue, value: "Comfortable (64 pt)"),
-    KeyValue_t(key: CombinedMinimumWidthMode.spacious.rawValue, value: "Spacious (80 pt)"),
-    KeyValue_t(key: CombinedMinimumWidthMode.wide.rawValue, value: "Wide (96 pt)"),
+    KeyValue_t(key: CombinedMinimumWidthMode.fit.rawValue, value: "Fit content"),
+    KeyValue_t(key: CombinedMinimumWidthMode.compact.rawValue, value: "48 pt"),
+    KeyValue_t(key: CombinedMinimumWidthMode.comfortable.rawValue, value: "64 pt"),
+    KeyValue_t(key: CombinedMinimumWidthMode.spacious.rawValue, value: "80 pt"),
+    KeyValue_t(key: CombinedMinimumWidthMode.wide.rawValue, value: "96 pt"),
     KeyValue_t(key: CombinedMinimumWidthMode.custom.rawValue, value: "Custom")
 ]
 

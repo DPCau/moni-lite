@@ -1892,6 +1892,23 @@ public class StepperInput: NSStackView, NSTextFieldDelegate, PreferencesSwitchWi
         fatalError("init(coder:) has not been implemented")
     }
     
+    func setControlSize(_ size: NSControl.ControlSize) {
+        self.valueView.controlSize = size
+        self.stepperView.controlSize = size
+        self.symbolView?.controlSize = size
+        self.unitsView?.controlSize = size
+    }
+    
+    private var stepperValue: Int {
+        Int((self.stepperView.doubleValue * 100).rounded())
+    }
+    
+    func syncValue(_ value: Int) {
+        self.stepperView.doubleValue = Double(value) / 100
+        guard self.valueView.currentEditor() == nil else { return }
+        self.valueView.stringValue = "\(self.stepperValue)"
+    }
+    
     public func controlTextDidChange(_ obj: Notification) {
         guard let field = obj.object as? NSTextField else { return }
         let filtered = field.stringValue.filter{"0123456789".contains($0)}
@@ -1910,11 +1927,18 @@ public class StepperInput: NSStackView, NSTextFieldDelegate, PreferencesSwitchWi
             }
         }
         
+        self.stepperView.doubleValue = Double(v) / 100
         self.callback(v)
     }
     
+    public func controlTextDidEndEditing(_ obj: Notification) {
+        if Int(self.valueView.stringValue) != self.stepperValue {
+            self.valueView.stringValue = "\(self.stepperValue)"
+        }
+    }
+    
     @objc private func onStepperChange(_ sender: NSStepper) {
-        let value = Int((sender.doubleValue*100).rounded())
+        let value = self.stepperValue
         self.valueView.stringValue = "\(value)"
         self.callback(value)
     }

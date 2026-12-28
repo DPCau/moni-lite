@@ -85,9 +85,13 @@ Reading the Wi-Fi name requires Location Services access. Allow Moni Lite under 
 
 Disable modules you do not need. Sensors and Bluetooth generally cost more than basic CPU or memory monitoring. The project does not make unmeasured energy or performance claims.
 
-### How can I make combined modules less cramped?
+### How do I adjust menu bar widths?
 
-Open Settings and choose a value under **Combined modules → Minimum width**. **Comfortable (64 pt)** or **Spacious (80 pt)** gives each module more room. **Automatic** keeps each module's natural width, while **Custom** accepts 32–160 pt. The value is a minimum for each module column, so existing content is never compressed and expanded columns center their content.
+- **Settings → Module widths**: adjust CPU, GPU, and other modules whether combined or separate. **Apply to all modules** applies a preset without resetting widget settings.
+- **A module → Widgets**: set the module and each enabled widget separately. For example, tighten just the gap between the network indicator and its speed.
+- **Settings → Combined modules**: set outer padding (0–32 pt per side) and spacing between modules. These controls do not change the system spacing between standalone macOS icons.
+
+**Automatic** keeps the default padding. **Fit content** or **1 pt** removes spare space without clipping text or charts. Choose 48, 64, 80, or 96 pt, or enter **1–320 pt** under **Custom**. Widths expand as needed to show the content and respect individual widget widths.
 
 ### Does Moni Lite install updates in the background?
 

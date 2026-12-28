@@ -39,6 +39,7 @@ build: local
 
 test-local:
 	$(PYTHON) -B "$(CURDIR)/Kit/scripts/test-local-build.py"
+	bash "$(CURDIR)/Kit/scripts/test-menu-layout.sh"
 
 # --- SIGNED RELEASE: requires DEVELOPMENT_TEAM before any version bump --- #
 
