@@ -120,6 +120,57 @@ final class UpdateLocationTests: XCTestCase {
         XCTAssertEqual(fixture.resolved()?.path, fixture.sourcePath)
     }
     
+    func testFoundationVarAliasMustReferToAnAuthenticatedTranslocation() {
+        var fixture = UpdateLocationTranslocationFixture.make()
+        let short = String(fixture.runtimePath.dropFirst("/private".count))
+        let bundle = URL(fileURLWithPath: short, isDirectory: true)
+        let context = fixture.world.context()
+        XCTAssertEqual(UpdateLocation.installedURL(for: bundle, fileSystem: context)?.path, fixture.sourcePath)
+        XCTAssertNil(UpdateLocation.installedURL(for: bundle, fileSystem: fixture.world.context(systemAlias: false)))
+        fixture.world.addSymbolicLink(fixture.mountPoint + "/d")
+        XCTAssertNil(UpdateLocation.installedURL(for: bundle, fileSystem: fixture.world.context()))
+        fixture.world.mount = nil
+        XCTAssertNil(UpdateLocation.installedURL(for: bundle, fileSystem: fixture.world.context()))
+    }
+    
+    func testFoundationRelativeExecutableRequiresTheExactBundleAndBinary() {
+        let url = URL(fileURLWithPath: "/Applications/MoniLite.app", isDirectory: true)
+        let other = URL(fileURLWithPath: "/Applications/Other.app", isDirectory: true)
+        let context = Self.normalWorld(at: url.path).context()
+        let executable = URL(string: "Contents/MacOS/MoniLite", relativeTo: url)
+        XCTAssertNotNil(executable?.baseURL)
+        XCTAssertTrue(UpdateLocation.executable(executable, matchesBundleAt: url, fileSystem: context))
+        XCTAssertFalse(UpdateLocation.executable(executable, matchesBundleAt: other, fileSystem: context))
+        for name in ["Other", "MoniLite?bad", "MoniLite#bad", "MoniLite/"] {
+            let candidate = URL(string: "Contents/MacOS/" + name, relativeTo: url)
+            XCTAssertFalse(UpdateLocation.executable(candidate, matchesBundleAt: url, fileSystem: context))
+        }
+    }
+    
+    func testParentAndWorkerExecutableMustMatchTheSameRuntimeBundle() {
+        let fixture = UpdateLocationTranslocationFixture.make()
+        let short = String(fixture.runtimePath.dropFirst("/private".count))
+        let bundle = URL(fileURLWithPath: short, isDirectory: true)
+        let executable = fixture.runtimeURL.appendingPathComponent("Contents/MacOS/MoniLite", isDirectory: false)
+        let context = fixture.world.context()
+        XCTAssertTrue(UpdateLocation.executable(executable, matchesBundleAt: bundle, fileSystem: context))
+        XCTAssertTrue(UpdateLocation.executable(
+            bundle.appendingPathComponent("Contents/MacOS/MoniLite", isDirectory: false),
+            matchesBundleAt: fixture.runtimeURL, fileSystem: context
+        ))
+        XCTAssertFalse(UpdateLocation.executable(executable, matchesBundleAt: bundle, fileSystem: fixture.world.context(systemAlias: false)))
+        XCTAssertFalse(UpdateLocation.executable(nil, matchesBundleAt: bundle, fileSystem: context))
+        for invalid in [
+            URL(fileURLWithPath: fixture.sourcePath + "/Contents/MacOS/MoniLite", isDirectory: false),
+            URL(fileURLWithPath: fixture.runtimePath.replacingOccurrences(of: UpdateLocationTestWorld.translocationIdentifier, with: UUID().uuidString)
+                + "/Contents/MacOS/MoniLite", isDirectory: false),
+            fixture.runtimeURL.appendingPathComponent("Contents/MacOS/Other"),
+            fixture.runtimeURL.appendingPathComponent("Contents/MoniLite")
+        ] {
+            XCTAssertFalse(UpdateLocation.executable(invalid, matchesBundleAt: bundle, fileSystem: context))
+        }
+    }
+    
     func testAcceptsTranslocationFromUserApplications() {
         let source = UpdateLocationTestWorld.home + "/Applications/MoniLite.app"
         let fixture = UpdateLocationTranslocationFixture.make(source: source)
@@ -354,11 +405,12 @@ private struct UpdateLocationTestWorld {
         self.mount = nil
     }
     
-    func context(mountPointRule: ((String) -> Bool)? = nil) -> UpdateLocationFileSystem {
+    func context(systemAlias: Bool = true, mountPointRule: ((String) -> Bool)? = nil) -> UpdateLocationFileSystem {
         UpdateLocationFileSystem(
             readFileStatus: { self.entries[$0] },
             readMount: { _ in self.mount },
             homeDirectory: self.homeDirectory,
+            hasSystemVarAlias: systemAlias,
             isPlausibleTranslocationMountPoint: mountPointRule ?? UpdateLocationFileSystem.translocationMountPointRule(
                 temporaryDirectory: self.temporaryRoot
             )
@@ -503,6 +555,7 @@ private final class UpdateLocationTemporaryDirectory {
             readFileStatus: UpdateLocationFileSystem.readLiveFileStatus,
             readMount: UpdateLocationFileSystem.readLiveMount,
             homeDirectory: self.root.path,
+            hasSystemVarAlias: false,
             isPlausibleTranslocationMountPoint: { _ in false }
         )
     }

@@ -37,13 +37,16 @@ struct UpdateLocationFileSystem {
     let readFileStatus: (String) -> UpdateLocationFileStatus?
     let readMount: (String) -> UpdateLocationMount?
     let homeDirectory: String
+    let hasSystemVarAlias: Bool
     let isPlausibleTranslocationMountPoint: (String) -> Bool
     
     static var live: UpdateLocationFileSystem {
-        UpdateLocationFileSystem(
+        let target = try? FileManager.default.destinationOfSymbolicLink(atPath: "/var")
+        return UpdateLocationFileSystem(
             readFileStatus: Self.readLiveFileStatus,
             readMount: Self.readLiveMount,
             homeDirectory: Self.trimmedDirectoryPath(FileManager.default.homeDirectoryForCurrentUser.path),
+            hasSystemVarAlias: target == "private/var" || target == "/private/var",
             isPlausibleTranslocationMountPoint: Self.translocationMountPointRule(
                 temporaryDirectory: Self.systemTemporaryDirectory()
             )
@@ -52,6 +55,12 @@ struct UpdateLocationFileSystem {
 }
 
 extension UpdateLocationFileSystem {
+    // Bundle may abbreviate a LaunchServices /private/var/folders URL.
+    // Expand only the OS alias, never a link in a user-controlled path.
+    func runtimePath(_ path: String) -> String {
+        self.hasSystemVarAlias && path.hasPrefix("/var/folders/") ? "/private" + path : path
+    }
+    
     /// System App Translocation mounts live below the per-user temp directory as
     /// `.../T/AppTranslocation/<UUID>`; anything else is not that system mount.
     static func translocationMountPointRule(temporaryDirectory: String) -> (String) -> Bool {
@@ -132,13 +141,14 @@ enum UpdateLocation {
     /// Injectable core of `installedURL(for:)`. No location is inferred from a
     /// file name or bundle identifier; the path shape and inodes must match.
     static func installedURL(for bundleURL: URL, fileSystem: UpdateLocationFileSystem) -> URL? {
-        guard let path = Self.canonicalPath(of: bundleURL) else { return nil }
+        guard let rawPath = Self.canonicalPath(of: bundleURL, isDirectory: true) else { return nil }
         let allowed = Self.trustedInstallPaths(fileSystem: fileSystem)
-        if allowed.contains(path) {
-            guard Self.bundleIdentity(at: path, fileSystem: fileSystem) != nil else { return nil }
-            return URL(fileURLWithPath: path, isDirectory: true)
+        if allowed.contains(rawPath) {
+            guard Self.bundleIdentity(at: rawPath, fileSystem: fileSystem) != nil else { return nil }
+            return URL(fileURLWithPath: rawPath, isDirectory: true)
         }
         
+        let path = fileSystem.runtimePath(rawPath)
         let suffix = "/d/" + Self.bundleName
         guard path.hasSuffix(suffix),
               fileSystem.isPlausibleTranslocationMountPoint(String(path.dropLast(suffix.count))),
@@ -150,6 +160,21 @@ enum UpdateLocation {
               let installed = Self.bundleIdentity(at: mount.source, fileSystem: fileSystem),
               runtime == installed else { return nil }
         return URL(fileURLWithPath: mount.source, isDirectory: true)
+    }
+    
+    // Callers separately validate the bundle with installedURL(for:). Compare
+    // the exact runtime executable path, not just the installation it maps to:
+    // two distinct translocation mounts are not the same process origin.
+    static func executable(
+        _ executableURL: URL?, matchesBundleAt bundleURL: URL, fileSystem: UpdateLocationFileSystem = .live
+    ) -> Bool {
+        // Foundation may express Bundle.executableURL relative to its bundle.
+        // Form its absolute URL without following symlinks on disk.
+        guard let executableURL,
+              let executable = Self.canonicalPath(of: executableURL.absoluteURL, isDirectory: false),
+              let bundle = Self.canonicalPath(of: bundleURL, isDirectory: true) else { return false }
+        let expected = fileSystem.runtimePath(bundle) + "/Contents/MacOS/" + AppBundleVerifier.expectedExecutableName
+        return fileSystem.runtimePath(executable) == expected
     }
     
     private static func trustedInstallPaths(fileSystem: UpdateLocationFileSystem) -> [String] {
@@ -164,7 +189,7 @@ enum UpdateLocation {
             !path.utf8.contains(0) && path == "/" + components.joined(separator: "/")
     }
     
-    private static func canonicalPath(of url: URL) -> String? {
+    private static func canonicalPath(of url: URL, isDirectory: Bool) -> String? {
         guard url.isFileURL,
               url.baseURL == nil,
               url.host?.isEmpty ?? true,
@@ -175,7 +200,7 @@ enum UpdateLocation {
               url.port == nil,
               Self.isCanonicalPath(url.path) else { return nil }
         let path = url.path
-        guard url.absoluteString == URL(fileURLWithPath: path, isDirectory: true).absoluteString else {
+        guard url.absoluteString == URL(fileURLWithPath: path, isDirectory: isDirectory).absoluteString else {
             return nil
         }
         return path

@@ -118,7 +118,9 @@ struct UpdateInstaller: UpdateInstalling {
         let parent = getppid()
         guard arguments.count == 3, self.init().isAvailable,
               let caller = NSRunningApplication(processIdentifier: parent),
-              caller.executableURL == Bundle.main.executableURL,
+              caller.bundleIdentifier == AppBundleVerifier.expectedBundleIdentifier,
+              UpdateLocation.executable(caller.executableURL, matchesBundleAt: Bundle.main.bundleURL),
+              UpdateLocation.executable(Bundle.main.executableURL, matchesBundleAt: Bundle.main.bundleURL),
               let data = Data(base64Encoded: arguments[2]),
               let item = try? JSONDecoder().decode(UpdateDownload.self, from: data) else {
             exit(EXIT_FAILURE)

@@ -51,12 +51,8 @@ struct UpdateLaunchMatcher {
               self.isInstalledAtReplacement, let bundleURL = app.bundleURL, bundleURL.isFileURL,
               bundleURL.lastPathComponent == self.installedURL.lastPathComponent,
               let resolved = self.resolveInstalledURL(bundleURL),
-              resolved.standardizedFileURL.path == self.installedURL.standardizedFileURL.path,
-              let executable = app.executableURL, executable.isFileURL else { return false }
-        let expected = bundleURL.standardizedFileURL.appendingPathComponent("Contents", isDirectory: true)
-            .appendingPathComponent("MacOS", isDirectory: true)
-            .appendingPathComponent(AppBundleVerifier.expectedExecutableName)
-        return executable.standardizedFileURL.path == expected.standardizedFileURL.path
+              resolved.path == self.installedURL.path else { return false }
+        return UpdateLocation.executable(app.executableURL, matchesBundleAt: bundleURL)
     }
     func firstVerified(in apps: [UpdateRunningApplication], preferredPID: pid_t? = nil) -> UpdateRunningApplication? {
         if let preferredPID = preferredPID,
