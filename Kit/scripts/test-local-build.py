@@ -548,16 +548,22 @@ class RemoteRemovalStaticTests(unittest.TestCase):
         "Sign in",
         "Sign out",
     })
-    MINIMUM_WIDTH_KEYS = frozenset({
-        "Automatic",
-        "Minimum width",
-        "Custom minimum width",
-        "Compact (48 pt)",
-        "Comfortable (64 pt)",
-        "Spacious (80 pt)",
-        "Wide (96 pt)",
-        "Custom",
-    })
+    # Menu width labels in Simplified and Traditional Chinese, respectively.
+    WIDTH_LABELS_ZH = {
+        "Outer padding": ("外框内边距", "外框內邊距"),
+        "Module widths": ("模块宽度", "模組寬度"),
+        "Apply to all modules": ("应用到所有模块", "套用到所有模組"),
+        "Module width": ("模块宽度", "模組寬度"),
+        "Widget width": ("组件宽度", "小工具寬度"),
+        "Fit content": ("贴合内容", "貼合內容"),
+        "Module spacing": ("模块间距", "模組間距"),
+        "Widths expand as needed to show all content.": (
+            "宽度不足时会自动扩展，确保内容完整显示。",
+            "寬度不足時會自動擴展，確保內容完整顯示。",
+        ),
+        "Automatic": ("自动", "自動"),
+        "Custom": ("自定义", "自訂"),
+    }
     REMOTE_SOURCE_PATTERN = re.compile(
         r"SystemStats|RemoteType|RemoteAuth|openSystemStats|remoteLoginSuccess|"
         r"remoteState|remoteAuthenticated|TokenResponse|DeviceResponse|remote_id|"
@@ -662,31 +668,14 @@ class RemoteRemovalStaticTests(unittest.TestCase):
             keys = {m.group(1) for line in lines if (m := self.LOCALIZABLE_KEY_PATTERN.match(line))}
             self.assertFalse(any(line.strip() == "// System Stats" for line in lines), path)
             self.assertEqual(keys & self.REMOTE_KEYS, set(), f"Remote keys remain in {path}")
-            self.assertTrue(self.MINIMUM_WIDTH_KEYS <= keys, f"Missing minimum-width keys in {path}")
+            self.assertEqual(self.WIDTH_LABELS_ZH.keys() - keys, set(), f"Missing width keys in {path}")
             self.assertIn("Control", keys, f"Sensors control label was removed from {path}")
 
-        zh_hans = (localization_dir / "zh-Hans.lproj/Localizable.strings").read_text()
-        zh_hant = (localization_dir / "zh-Hant.lproj/Localizable.strings").read_text()
-        for line in (
-            '"Minimum width" = "最小宽度";',
-            '"Custom minimum width" = "自定义最小宽度";',
-            '"Compact (48 pt)" = "紧凑 (48 pt)";',
-            '"Comfortable (64 pt)" = "舒适 (64 pt)";',
-            '"Spacious (80 pt)" = "宽松 (80 pt)";',
-            '"Wide (96 pt)" = "宽 (96 pt)";',
-            '"Custom" = "自定义";',
-        ):
-            self.assertIn(line, zh_hans)
-        for line in (
-            '"Minimum width" = "最小寬度";',
-            '"Custom minimum width" = "自訂最小寬度";',
-            '"Compact (48 pt)" = "緊湊 (48 pt)";',
-            '"Comfortable (64 pt)" = "舒適 (64 pt)";',
-            '"Spacious (80 pt)" = "寬鬆 (80 pt)";',
-            '"Wide (96 pt)" = "寬 (96 pt)";',
-            '"Custom" = "自訂";',
-        ):
-            self.assertIn(line, zh_hant)
+        zh_hans = (localization_dir / "zh-Hans.lproj/Localizable.strings").read_text().splitlines()
+        zh_hant = (localization_dir / "zh-Hant.lproj/Localizable.strings").read_text().splitlines()
+        for key, (simplified, traditional) in self.WIDTH_LABELS_ZH.items():
+            self.assertIn(f'"{key}" = "{simplified}";', zh_hans)
+            self.assertIn(f'"{key}" = "{traditional}";', zh_hant)
 
 
 if __name__ == "__main__":

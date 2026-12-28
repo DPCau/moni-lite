@@ -13,6 +13,17 @@ import Cocoa
 import Kit
 
 class ApplicationSettings: NSStackView {
+    private enum CombinedRowID: String {
+        case displayMode = "combined_display_mode"
+        case ordering = "combined_ordering"
+        case outerPadding = "combined_outer_padding"
+        case spacing = "combined_spacing"
+        case separator = "combined_separator"
+        case details = "combined_details"
+        case alternateDetails = "combined_alternate_details"
+        case shortcut = "combined_shortcut"
+    }
+    
     private var temperatureUnitsValue: String {
         get { Store.shared.string(key: "temperature_units", defaultValue: "system") }
         set { Store.shared.set(key: "temperature_units", value: newValue) }
@@ -26,19 +37,9 @@ class ApplicationSettings: NSStackView {
         get { Store.shared.string(key: "CombinedModules_spacing", defaultValue: "none") }
         set { Store.shared.set(key: "CombinedModules_spacing", value: newValue) }
     }
-    private var combinedModulesMinimumWidth: String {
-        get {
-            let mode = Store.shared.string(key: CombinedMinimumWidth.modeKey, defaultValue: CombinedMinimumWidth.defaultMode.rawValue)
-            return CombinedMinimumWidth.mode(for: mode).rawValue
-        }
-        set { Store.shared.set(key: CombinedMinimumWidth.modeKey, value: CombinedMinimumWidth.mode(for: newValue).rawValue) }
-    }
-    private var combinedModulesCustomWidth: Int {
-        get {
-            let value = Store.shared.int(key: CombinedMinimumWidth.customWidthKey, defaultValue: CombinedMinimumWidth.defaultCustomWidth)
-            return CombinedMinimumWidth.clampCustomWidth(value)
-        }
-        set { Store.shared.set(key: CombinedMinimumWidth.customWidthKey, value: CombinedMinimumWidth.clampCustomWidth(newValue)) }
+    private var combinedModulesOuterPadding: Int {
+        get { CombinedMinimumWidth.outerPadding(Store.shared.int(key: CombinedMinimumWidth.outerPaddingKey, defaultValue: 0)) }
+        set { Store.shared.set(key: CombinedMinimumWidth.outerPaddingKey, value: CombinedMinimumWidth.outerPadding(newValue)) }
     }
     private var combinedModulesSeparator: Bool {
         get { Store.shared.bool(key: "CombinedModules_separator", defaultValue: false) }
@@ -72,8 +73,12 @@ class ApplicationSettings: NSStackView {
         set { Store.shared.set(key: "keep_notifications", value: newValue) }
     }
     
+    private var availableModules: [Module] {
+        modules.filter({ $0.available }).sorted(by: { $0.combinedPosition < $1.combinedPosition })
+    }
+    
     private var startAtLoginBtn: NSSwitch?
-    private var combinedCustomWidthSlider: NSView?
+    private var combinedOuterPaddingSlider: NSView?
     
     private var combinedModulesView: PreferencesSection?
     private var fanHelperView: PreferencesSection?
@@ -139,56 +144,81 @@ class ApplicationSettings: NSStackView {
         }
         scrollView.stackView.addArrangedSubview(PreferencesSection(generalRows))
         
-        let customWidth = CombinedMinimumWidth.clampCustomWidth(self.combinedModulesCustomWidth)
-        self.combinedCustomWidthSlider = self.sliderView(
-            action: #selector(self.setCombinedModulesCustomWidth),
-            value: customWidth,
-            initialValue: "\(customWidth) pt",
-            min: Double(CombinedMinimumWidth.customRange.lowerBound),
-            max: Double(CombinedMinimumWidth.customRange.upperBound),
+        let outerPaddingSlider = self.sliderView(
+            action: #selector(self.setCombinedModulesOuterPadding),
+            value: self.combinedModulesOuterPadding,
+            initialValue: "\(self.combinedModulesOuterPadding) pt",
+            min: Double(CombinedMinimumWidth.outerPaddingRange.lowerBound),
+            max: Double(CombinedMinimumWidth.outerPaddingRange.upperBound),
             valueWidth: 52
         )
-        self.combinedModulesView = PreferencesSection([
+        self.combinedOuterPaddingSlider = outerPaddingSlider
+        let combinedModulesView = PreferencesSection([
             PreferencesRow(localizedString("Combined modules"), component: self.switchView(
                 action: #selector(self.toggleCombinedModules),
                 state: self.combinedModulesState
             )),
-            PreferencesRow(localizedString("Menu bar"), component: self.selectView(
+            PreferencesRow(localizedString("Menu bar"), id: CombinedRowID.displayMode.rawValue, component: self.selectView(
                 action: #selector(self.toggleCombinedModulesWidget),
                 items: CombinedModulesWidget.all,
                 selected: CombinedModulesWidget.current.rawValue
             )),
-            PreferencesRow(component: self.moduleSelector),
-            PreferencesRow(localizedString("Minimum width"), component: self.selectView(
-                action: #selector(self.toggleCombinedModulesMinimumWidth),
-                items: CombinedModulesMinimumWidths,
-                selected: self.combinedModulesMinimumWidth
-            )),
-            PreferencesRow(localizedString("Custom minimum width"), component: self.combinedCustomWidthSlider!),
-            PreferencesRow(localizedString("Spacing"), component: self.selectView(
+            PreferencesRow(id: CombinedRowID.ordering.rawValue, component: self.moduleSelector),
+            PreferencesRow(localizedString("Outer padding"), id: CombinedRowID.outerPadding.rawValue, component: outerPaddingSlider),
+            PreferencesRow(localizedString("Module spacing"), id: CombinedRowID.spacing.rawValue, component: self.selectView(
                 action: #selector(self.toggleCombinedModulesSpacing),
                 items: CombinedModulesSpacings,
                 selected: self.combinedModulesSpacing
             )),
-            PreferencesRow(localizedString("Separator"), component: self.switchView(
+            PreferencesRow(localizedString("Separator"), id: CombinedRowID.separator.rawValue, component: self.switchView(
                 action: #selector(self.toggleCombinedModulesSeparator),
                 state: self.combinedModulesSeparator
             )),
-            PreferencesRow(localizedString("Combined details"), component: self.switchView(
+            PreferencesRow(localizedString("Combined details"), id: CombinedRowID.details.rawValue, component: self.switchView(
                 action: #selector(self.toggleCombinedModulesPopup),
                 state: self.combinedModulesPopup
             )),
-            PreferencesRow(localizedString("Alternate details on click"), component: self.switchView(
+            PreferencesRow(localizedString("Alternate details on click"), id: CombinedRowID.alternateDetails.rawValue, component: self.switchView(
                 action: #selector(self.toggleCombinedModulesAlternateDetails),
                 state: self.combinedModulesAlternateDetails
             )),
-            PreferencesRow(localizedString("Keyboard shortcut"), localizedString("Hold Option or Shift, or both."), component: KeyboardShartcutView(
-                callback: self.setCombinedModulesModifierKeys,
-                value: self.combinedModulesModifierKeys,
-                modifierKeys: [58, 60]
-            ))
+            PreferencesRow(
+                localizedString("Keyboard shortcut"),
+                localizedString("Hold Option or Shift, or both."),
+                id: CombinedRowID.shortcut.rawValue,
+                component: KeyboardShartcutView(
+                    callback: self.setCombinedModulesModifierKeys,
+                    value: self.combinedModulesModifierKeys,
+                    modifierKeys: [58, 60]
+                )
+            )
         ])
-        scrollView.stackView.addArrangedSubview(self.combinedModulesView!)
+        self.combinedModulesView = combinedModulesView
+        scrollView.stackView.addArrangedSubview(combinedModulesView)
+        
+        var applyAllItems: [KeyValue_p] = [
+            KeyValue_t(key: "", value: "Apply to all modules")
+        ]
+        applyAllItems.append(contentsOf: CombinedModulesMinimumWidths.filter({ $0.key != CombinedMinimumWidthMode.custom.rawValue }))
+        let applyAllPopUp = self.selectView(
+            action: #selector(self.applyAllModulesWidth(_:)),
+            items: applyAllItems,
+            selected: ""
+        )
+        applyAllPopUp.selectItem(at: 0)
+        
+        var moduleWidthRows: [PreferencesRow] = [
+            PreferencesRow(component: applyAllPopUp)
+        ]
+        moduleWidthRows.append(contentsOf: self.availableModules.map { module in
+            PreferencesRow(localizedString(module.name), component: MenuWidthControl(module: module.name))
+        })
+        let moduleWidthsView = PreferencesSection(
+            title: localizedString("Module widths"),
+            subtitle: localizedString("Widths expand as needed to show all content."),
+            moduleWidthRows
+        )
+        scrollView.stackView.addArrangedSubview(moduleWidthsView)
         self.updateCombinedModulesSettings()
         
         scrollView.stackView.addArrangedSubview(PreferencesSection(title: localizedString("Settings"), [
@@ -349,7 +379,7 @@ class ApplicationSettings: NSStackView {
         }
     }
     
-    @objc private func toggleCombinedModules(_ sender: NSButton) {
+    @objc private func toggleCombinedModules(_ sender: NSSwitch) {
         self.combinedModulesState = sender.state == NSControl.StateValue.on
         self.updateCombinedModulesSettings()
         NotificationCenter.default.post(name: .toggleOneView, object: nil, userInfo: nil)
@@ -357,58 +387,67 @@ class ApplicationSettings: NSStackView {
     
     private func updateCombinedModulesSettings() {
         let combined = self.combinedModulesState
-        let widgets = CombinedModulesWidget.current == .widgets
-        self.combinedModulesView?.setRowVisibility(1, newState: combined)
-        self.combinedModulesView?.setRowVisibility(2, newState: combined && CombinedModulesWidget.current != .icon)
-        self.combinedModulesView?.setRowVisibility(3, newState: combined && widgets)
-        self.combinedModulesView?.setRowVisibility(4, newState: combined && widgets && self.combinedModulesMinimumWidth == CombinedMinimumWidthMode.custom.rawValue)
-        for row in 5...8 {
-            self.combinedModulesView?.setRowVisibility(row, newState: combined && widgets)
-        }
-        self.combinedModulesView?.setRowVisibility(9, newState: combined && widgets && self.combinedModulesAlternateDetails)
+        let mode = CombinedModulesWidget.current
+        let widgets = mode == .widgets
+        let summary = mode.isSummaryWidget
+        self.combinedModulesView?.setRowVisibility(CombinedRowID.displayMode.rawValue, newState: combined)
+        self.combinedModulesView?.setRowVisibility(CombinedRowID.ordering.rawValue, newState: combined && (widgets || summary))
+        self.combinedModulesView?.setRowVisibility(CombinedRowID.outerPadding.rawValue, newState: combined)
+        self.combinedModulesView?.setRowVisibility(CombinedRowID.spacing.rawValue, newState: combined && widgets)
+        self.combinedModulesView?.setRowVisibility(CombinedRowID.separator.rawValue, newState: combined && widgets)
+        self.combinedModulesView?.setRowVisibility(CombinedRowID.details.rawValue, newState: combined && widgets)
+        self.combinedModulesView?.setRowVisibility(CombinedRowID.alternateDetails.rawValue, newState: combined && widgets)
+        self.combinedModulesView?.setRowVisibility(
+            CombinedRowID.shortcut.rawValue,
+            newState: combined && widgets && self.combinedModulesAlternateDetails
+        )
     }
     
-    @objc private func toggleCombinedModulesWidget(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String, let widget = CombinedModulesWidget(rawValue: key) else { return }
+    @objc private func toggleCombinedModulesWidget(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String,
+              let widget = CombinedModulesWidget(rawValue: key) else { return }
         CombinedModulesWidget.current = widget
         self.updateCombinedModulesSettings()
         NotificationCenter.default.post(name: .moduleRearrange, object: nil, userInfo: nil)
     }
     
-    @objc private func toggleCombinedModulesMinimumWidth(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
-        self.combinedModulesMinimumWidth = key
-        self.updateCombinedModulesSettings()
-        NotificationCenter.default.post(name: .moduleRearrange, object: nil, userInfo: nil)
-    }
-    
-    @objc private func setCombinedModulesCustomWidth(_ sender: NSSlider) {
-        let value = CombinedMinimumWidth.clampCustomWidth(Int(sender.doubleValue.rounded()))
+    @objc private func setCombinedModulesOuterPadding(_ sender: NSSlider) {
+        let value = CombinedMinimumWidth.outerPadding(Int(sender.doubleValue.rounded()))
         sender.intValue = Int32(value)
-        self.combinedModulesCustomWidth = value
-        if let field = self.combinedCustomWidthSlider?.subviews.first(where: { $0 is NSTextField }) as? NSTextField {
+        self.combinedModulesOuterPadding = value
+        if let field = self.combinedOuterPaddingSlider?.subviews.first(where: { $0 is NSTextField }) as? NSTextField {
             field.stringValue = "\(value) pt"
         }
         NotificationCenter.default.post(name: .moduleRearrange, object: nil, userInfo: nil)
     }
     
-    @objc private func toggleCombinedModulesSpacing(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+    @objc private func applyAllModulesWidth(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String,
+              let mode = CombinedMinimumWidthMode(rawValue: key),
+              mode != .custom else { return }
+        sender.selectItem(at: 0)
+        self.availableModules.forEach { module in
+            MenuWidthPreferences(module: module.name).setMode(mode)
+        }
+    }
+    
+    @objc private func toggleCombinedModulesSpacing(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
         self.combinedModulesSpacing = key
         NotificationCenter.default.post(name: .moduleRearrange, object: nil, userInfo: nil)
     }
     
-    @objc private func toggleCombinedModulesSeparator(_ sender: NSButton) {
+    @objc private func toggleCombinedModulesSeparator(_ sender: NSSwitch) {
         self.combinedModulesSeparator = sender.state == NSControl.StateValue.on
         NotificationCenter.default.post(name: .moduleRearrange, object: nil, userInfo: nil)
     }
     
-    @objc private func toggleCombinedModulesPopup(_ sender: NSButton) {
+    @objc private func toggleCombinedModulesPopup(_ sender: NSSwitch) {
         self.combinedModulesPopup = sender.state == NSControl.StateValue.on
         NotificationCenter.default.post(name: .combinedModulesPopup, object: nil, userInfo: nil)
     }
     
-    @objc private func toggleCombinedModulesAlternateDetails(_ sender: NSButton) {
+    @objc private func toggleCombinedModulesAlternateDetails(_ sender: NSSwitch) {
         self.combinedModulesAlternateDetails = sender.state == NSControl.StateValue.on
         self.updateCombinedModulesSettings()
     }

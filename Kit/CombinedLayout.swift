@@ -12,6 +12,7 @@ import CoreGraphics
 
 public enum CombinedMinimumWidthMode: String, CaseIterable {
     case automatic
+    case fit
     case compact
     case comfortable
     case spacious
@@ -22,13 +23,22 @@ public enum CombinedMinimumWidthMode: String, CaseIterable {
 public enum CombinedMinimumWidth {
     public static let modeKey = "CombinedModules_minimumWidth"
     public static let customWidthKey = "CombinedModules_customWidth"
+    private static let moduleWidthKeyPrefix = "CombinedModules_width_"
     public static let defaultMode: CombinedMinimumWidthMode = .automatic
     public static let defaultCustomWidth = 64
-    public static let customRange: ClosedRange<Int> = 32...160
+    public static let customRange: ClosedRange<Int> = 1...320
+    
+    public static let outerPaddingKey = "CombinedModules_outerPadding"
+    public static let outerPaddingRange = 0...32
+    
+    public static func outerPadding(_ value: Int) -> Int {
+        min(max(value, self.outerPaddingRange.lowerBound), self.outerPaddingRange.upperBound)
+    }
     
     /// Preset minimum widths in points. `0` means "keep the natural width".
     public static let presets: [CombinedMinimumWidthMode: Int] = [
         .automatic: 0,
+        .fit: 1,
         .compact: 48,
         .comfortable: 64,
         .spacious: 80,
@@ -41,6 +51,12 @@ public enum CombinedMinimumWidth {
     
     public static func clampCustomWidth(_ value: Int) -> Int {
         return min(max(value, self.customRange.lowerBound), self.customRange.upperBound)
+    }
+    
+    /// Use the stable configuration name, independent of language and order.
+    public static func moduleWidthKey(for module: String) -> String {
+        let safeName = module.replacingOccurrences(of: " ", with: "_")
+        return "\(self.moduleWidthKeyPrefix)\(safeName)"
     }
     
     /// Parses a persisted custom value. Malformed input falls back to the
@@ -113,39 +129,49 @@ public struct CombinedModulesLayout: Equatable {
 public enum CombinedLayout {
     /// Computes the combined menu bar layout.
     ///
-    /// Each module column is `max(naturalWidth, minimumWidth)`; the module view
-    /// keeps its natural width and is centered inside its column so wider
-    /// minimums do not compress content or leave all padding on one side.
+    /// Each view keeps its drawing width. Padding belongs to the two ends of the row.
     public static func layout(
         naturalWidths: [CGFloat],
-        minimumWidth: CGFloat,
+        minimumWidths: [CGFloat] = [],
+        outerPadding: CGFloat = 0,
         spacing: CGFloat,
         separator: Bool,
         height: CGFloat
     ) -> CombinedModulesLayout {
+        self.row(naturalWidths: naturalWidths, minimumWidths: minimumWidths, separator: separator, height: height) { boundary in
+            boundary == 0 || boundary == naturalWidths.count ? outerPadding : spacing
+        }
+    }
+    
+    /// Boundary 0 is the leading edge; boundary count is the trailing edge.
+    fileprivate static func row(
+        naturalWidths: [CGFloat],
+        minimumWidths: [CGFloat],
+        separator: Bool,
+        height: CGFloat,
+        spacingAt: (Int) -> CGFloat
+    ) -> CombinedModulesLayout {
         let safeHeight = max(0, height)
-        let safeSpacing = max(0, spacing)
-        let safeMinimum = max(0, minimumWidth)
         var cursor: CGFloat = 0
         var modules: [CombinedModuleLayout] = []
         var separators: [CGRect] = []
         
         for (index, natural) in naturalWidths.enumerated() {
             let naturalWidth = max(0, natural)
-            if index != 0 {
-                cursor += safeSpacing
-                if separator {
-                    separators.append(CGRect(
-                        x: cursor,
-                        y: CombinedModulesLayout.separatorVerticalInset,
-                        width: CombinedModulesLayout.separatorWidth,
-                        height: max(0, safeHeight - CombinedModulesLayout.separatorVerticalInset * 2)
-                    ))
-                    cursor += CombinedModulesLayout.separatorInset + safeSpacing
-                }
+            let gap = max(0, spacingAt(index))
+            cursor += gap
+            if index > 0 && separator {
+                separators.append(CGRect(
+                    x: cursor,
+                    y: CombinedModulesLayout.separatorVerticalInset,
+                    width: CombinedModulesLayout.separatorWidth,
+                    height: max(0, safeHeight - CombinedModulesLayout.separatorVerticalInset * 2)
+                ))
+                cursor += CombinedModulesLayout.separatorInset + gap
             }
             
-            let columnWidth = max(naturalWidth, safeMinimum)
+            let requestedWidth = index < minimumWidths.count ? max(0, minimumWidths[index]) : 0
+            let columnWidth = max(naturalWidth, requestedWidth)
             let columnFrame = CGRect(x: cursor, y: 0, width: columnWidth, height: safeHeight)
             let contentFrame = CGRect(
                 x: cursor + (columnWidth - naturalWidth) / 2,
@@ -156,12 +182,70 @@ public enum CombinedLayout {
             modules.append(CombinedModuleLayout(columnFrame: columnFrame, contentFrame: contentFrame))
             cursor += columnWidth
         }
+        if !naturalWidths.isEmpty {
+            cursor += max(0, spacingAt(naturalWidths.count))
+        }
         
         return CombinedModulesLayout(
             modules: modules,
             separators: separators,
             totalWidth: cursor,
             height: safeHeight
+        )
+    }
+}
+
+/// Resolve one module before merging it or splitting it into status items.
+/// Only the original drawing widths participate in the next layout pass.
+public enum MenuBarLayout {
+    public static func layout(
+        naturalWidths: [CGFloat],
+        widgetWidths: [CGFloat],
+        moduleWidth: CGFloat,
+        spacing: CGFloat = 2,
+        merged: Bool,
+        height: CGFloat = 0
+    ) -> CombinedModulesLayout {
+        var widths = naturalWidths.enumerated().map { index, width in
+            max(0, width, widgetWidths.indices.contains(index) ? widgetWidths[index] : 0)
+        }
+        let gap = merged ? max(0, spacing) : 0
+        if merged && moduleWidth <= 0 {
+            // Automatic widgets own the outside padding and half each adjacent
+            // gap. An explicit widget width already includes its own whitespace.
+            func margin(_ index: Int) -> CGFloat {
+                widgetWidths.indices.contains(index) && widgetWidths[index] > 0 ? 0 : gap
+            }
+            return CombinedLayout.row(naturalWidths: naturalWidths, minimumWidths: widths, separator: false, height: height) { boundary in
+                if boundary == 0 { return margin(0) }
+                if boundary == widths.count { return margin(boundary - 1) }
+                return (margin(boundary - 1) + margin(boundary)) / 2
+            }
+        }
+        
+        let count = CGFloat(widths.count)
+        let extra = max(0, moduleWidth - widths.reduce(0, +))
+        let innerGap = count > 1 ? min(gap, extra / (count - 1)) : 0
+        let padding = merged ? (extra - innerGap * (count - 1)) / 2 : 0
+        
+        // Standalone items have no shared frame. Distribute only surplus
+        // points, once, without touching system-controlled gaps.
+        if !merged && extra > 0 {
+            var assigned: CGFloat = 0
+            for index in widths.indices {
+                let end = index == widths.count - 1 ? extra : (extra * CGFloat(index + 1) / count).rounded(.down)
+                widths[index] += end - assigned
+                assigned = end
+            }
+        }
+        
+        return CombinedLayout.layout(
+            naturalWidths: naturalWidths,
+            minimumWidths: widths,
+            outerPadding: padding,
+            spacing: innerGap,
+            separator: false,
+            height: height
         )
     }
 }
