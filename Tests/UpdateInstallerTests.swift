@@ -49,6 +49,36 @@ final class UpdateTransactionTests: XCTestCase {
         XCTAssertEqual(try self.marker(in: fixture.staged), "staged")
     }
     
+    func testStagingCleanupRequiresCorrectOutcomeAndBothIdentities() throws {
+        let fixture = try self.makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.root) }
+        let transaction = try UpdateTransaction(installed: fixture.installed, staged: fixture.staged)
+        XCTAssertFalse(transaction.canDiscardStaging(after: .verifiedNewRunning))
+        try transaction.exchange()
+        XCTAssertTrue(transaction.canDiscardStaging(after: .verifiedNewRunning))
+        XCTAssertFalse(transaction.canDiscardStaging(after: .restoredPrevious))
+        XCTAssertFalse(transaction.canDiscardStaging(after: .backupKept(.launchTimedOut)))
+        try transaction.restore()
+        XCTAssertTrue(transaction.canDiscardStaging(after: .restoredPrevious))
+        XCTAssertFalse(transaction.canDiscardStaging(after: .verifiedNewRunning))
+        XCTAssertFalse(transaction.canDiscardStaging(after: .backupKept(.restoreFailed)))
+    }
+    
+    func testStagingCleanupRejectsConcurrentDirectoryReplacementAfterExchange() throws {
+        let fm = FileManager.default
+        for side in [TransactionPathSide.installed, .staged] {
+            let fixture = try self.makeFixture()
+            defer { try? fm.removeItem(at: fixture.root) }
+            let transaction = try UpdateTransaction(installed: fixture.installed, staged: fixture.staged)
+            try transaction.exchange()
+            let victim = side == .installed ? fixture.installed : fixture.staged
+            try fm.moveItem(at: victim, to: fixture.root.appendingPathComponent("displaced"))
+            try fm.createDirectory(at: victim, withIntermediateDirectories: false)
+            XCTAssertFalse(transaction.canDiscardStaging(after: .verifiedNewRunning))
+            XCTAssertFalse(transaction.canDiscardStaging(after: .restoredPrevious))
+        }
+    }
+    
     func testRepeatedAndOutOfOrderOperationsAreRejected() throws {
         let fixture = try self.makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.root) }

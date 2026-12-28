@@ -16,6 +16,8 @@
 > [Releases](https://github.com/DPCau/moni-lite/releases) · [Source repository](https://github.com/DPCau/moni-lite) · [Issues](https://github.com/DPCau/moni-lite/issues)
 >
 > [In-app updates](#in-app-updates) are supported from v0.2.0 onward. Preview builds are ad-hoc signed and not notarized by Apple.
+>
+> The v0.2.2 preview (build 4) lets you adjust outer padding, module widths, and widget widths separately, with improved launch detection, retry, and recovery after updates.
 
 ## Interface preview
 
@@ -43,11 +45,15 @@ This screenshot shows the English Setup welcome screen from the v0.1.0 local pre
 
 ## In-app updates (from the v0.2.0 preview)
 
+> **Upgrading from v0.2.0 / v0.2.1 to v0.2.2:** The old updater still handles this upgrade, so you may need to replace the app manually in Finder or open System Settings yourself. The new recovery guidance starts with updates from v0.2.2 to the next version.
+
 1. Open Settings and click **Check for Updates**. Moni Lite shows the new version, size, and release notes without opening a browser. Preview builds include prereleases.
 2. Click **Download update**. Moni Lite checks the Ed25519 release signature against its pinned public key, verifies the ZIP size and SHA-256, then checks the bundle ID, version, system requirements, architecture, and code signature. You can cancel the transfer. Packages that fail verification cannot be installed.
-3. Choose **Install and Restart** and confirm. A separate process verifies the package again before the app quits and is replaced. If the new app fails to start, the updater tries to restore and reopen the previous version. If the result is unclear, it keeps a backup.
+3. Choose **Install and Restart** and confirm. A separate process verifies the package again before quitting the old app, replacing it, and starting the new version.
+4. If macOS blocks the launch, the v0.2.2 updater can offer **Open Privacy & Security**, a retry, or a rollback. Use **Open Anyway** only for an unverified-developer warning after checking the source and checksum. Stop if macOS reports damage or malware.
+5. The updater also checks whether you started the new version manually. It keeps a backup if it cannot confirm the outcome.
 
-Keep `MoniLite.app` directly in a writable `/Applications` or `~/Applications` folder. If the app is in Downloads, on a read-only volume, behind a symlink, or cannot be replaced in place, use **Show in Finder** to install the verified copy manually.
+Keep `MoniLite.app` directly in a writable `/Applications` or `~/Applications` folder. If macOS runs it from a temporary read-only location, the updater verifies its original installation first. Use **Show in Finder** to install manually if the original cannot be identified, is outside those folders, uses a symlink, or cannot be replaced in place.
 
 The independent signature authenticates the release key, not Apple notarization. macOS may still show a security prompt. The updater preserves quarantine and does not use administrator privileges or a privileged helper.
 
@@ -57,13 +63,13 @@ The independent signature authenticates the release key, not Apple notarization.
 - Fan readings are available when exposed by the Mac. The preview does not bundle the privileged SMC helper and does not support fan speed or mode control.
 - Desktop widgets are not included. The 2×2 menu bar layout is planned, not implemented.
 - This preview targets stable releases of macOS, not developer or public betas.
-- No specific Mac model, sensor set, or performance result is guaranteed; SMC keys and available modules may differ between Macs.
+- Sensors, SMC keys, available modules, and performance may differ between Macs.
 
 ## FAQs
 
 ### Why does macOS say the developer cannot be verified?
 
-Verify the source and SHA-256 first. If trusted, follow the macOS prompt under **System Settings → Privacy & Security** to allow this launch; do not disable system security. Do not bypass a damaged-app or malware warning.
+Verify the source and SHA-256 first. If the source is trusted, follow the macOS security prompt under **System Settings → Privacy & Security** to allow this launch; the **Open Privacy & Security** button in v0.2.2 only opens Settings, so you still confirm and allow it yourself. Do not disable system security. Do not bypass a damaged-app or malware warning.
 
 ### Fan control
 
@@ -83,7 +89,7 @@ Reading the Wi-Fi name requires Location Services access. Allow Moni Lite under 
 
 ### How can I reduce resource usage?
 
-Disable modules you do not need. Sensors and Bluetooth generally cost more than basic CPU or memory monitoring. The project does not make unmeasured energy or performance claims.
+Disable modules you do not need. Sensors and Bluetooth generally cost more than basic CPU or memory monitoring. Actual resource use varies by Mac and enabled modules.
 
 ### How do I adjust menu bar widths?
 
