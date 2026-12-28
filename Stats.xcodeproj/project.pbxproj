@@ -21,11 +21,17 @@
 		A1F1D000000000000000001A /* AppUpdaterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000000A /* AppUpdaterView.swift */; };
 		A1F1D000000000000000001B /* ReleaseProof.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000000B /* ReleaseProof.swift */; };
 		A1F1D000000000000000001C /* UpdateInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000000C /* UpdateInstaller.swift */; };
+		A1F1D000000000000000001D /* UpdateLocation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000000D /* UpdateLocation.swift */; };
+		A1F1D000000000000000001E /* UpdateLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000000E /* UpdateLaunch.swift */; };
+		A1F1D000000000000000001F /* UpdateRecoveryUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000000F /* UpdateRecoveryUI.swift */; };
 		A1F1D0000000000000000021 /* Tests/AppUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D0000000000000000020 /* Tests/AppUpdater.swift */; };
 		A1F1D0000000000000000023 /* Tests/PackagedUpdateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D0000000000000000022 /* Tests/PackagedUpdateTests.swift */; };
 		A1F1D0000000000000000025 /* Tests/UpdateNetworkTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D0000000000000000024 /* Tests/UpdateNetworkTests.swift */; };
 		A1F1D0000000000000000027 /* Tests/UpdateBundleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D0000000000000000026 /* Tests/UpdateBundleTests.swift */; };
 		A1F1D0000000000000000029 /* Tests/UpdateInstallerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D0000000000000000028 /* Tests/UpdateInstallerTests.swift */; };
+		A1F1D000000000000000002B /* Tests/UpdateLocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000002A /* Tests/UpdateLocationTests.swift */; };
+		A1F1D000000000000000002D /* Tests/UpdateLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000002C /* Tests/UpdateLaunchTests.swift */; };
+		A1F1D000000000000000002F /* Tests/UpdateRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000002E /* Tests/UpdateRecoveryTests.swift */; };
 		017822E24D054FF685503E7C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9A9B25BD24F7DE2B00C3CCE6 /* Localizable.strings */; };
 		4A05F9BD83C04F70BFFF7F37 /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369463B2B7EA4AF0A895A9B6 /* Kit.swift */; };
 		5C044F7A2B3DE6F3005F6951 /* portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C044F792B3DE6F3005F6951 /* portal.swift */; };
@@ -557,11 +563,17 @@
 		A1F1D000000000000000000A /* AppUpdaterView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppUpdaterView.swift; sourceTree = "<group>"; };
 		A1F1D000000000000000000B /* ReleaseProof.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReleaseProof.swift; sourceTree = "<group>"; };
 		A1F1D000000000000000000C /* UpdateInstaller.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateInstaller.swift; sourceTree = "<group>"; };
+		A1F1D000000000000000000D /* UpdateLocation.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateLocation.swift; sourceTree = "<group>"; };
+		A1F1D000000000000000000E /* UpdateLaunch.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateLaunch.swift; sourceTree = "<group>"; };
+		A1F1D000000000000000000F /* UpdateRecoveryUI.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateRecoveryUI.swift; sourceTree = "<group>"; };
 		A1F1D0000000000000000020 /* Tests/AppUpdater.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppUpdater.swift; sourceTree = "<group>"; };
 		A1F1D0000000000000000022 /* Tests/PackagedUpdateTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PackagedUpdateTests.swift; sourceTree = "<group>"; };
 		A1F1D0000000000000000024 /* Tests/UpdateNetworkTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateNetworkTests.swift; sourceTree = "<group>"; };
 		A1F1D0000000000000000026 /* Tests/UpdateBundleTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateBundleTests.swift; sourceTree = "<group>"; };
 		A1F1D0000000000000000028 /* Tests/UpdateInstallerTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateInstallerTests.swift; sourceTree = "<group>"; };
+		A1F1D000000000000000002A /* Tests/UpdateLocationTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateLocationTests.swift; sourceTree = "<group>"; };
+		A1F1D000000000000000002C /* Tests/UpdateLaunchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateLaunchTests.swift; sourceTree = "<group>"; };
+		A1F1D000000000000000002E /* Tests/UpdateRecoveryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateRecoveryTests.swift; sourceTree = "<group>"; };
 		0192A7ED2B017E190056F918 /* hi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hi; path = hi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		13BE56042D0E6963001C58EC /* en-AU */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-AU"; path = "en-AU.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		2658929724FC0F3B00FB3B6A /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
@@ -1319,6 +1331,9 @@
 				A1F1D0000000000000000024 /* Tests/UpdateNetworkTests.swift */,
 				A1F1D0000000000000000026 /* Tests/UpdateBundleTests.swift */,
 				A1F1D0000000000000000028 /* Tests/UpdateInstallerTests.swift */,
+				A1F1D000000000000000002A /* Tests/UpdateLocationTests.swift */,
+				A1F1D000000000000000002C /* Tests/UpdateLaunchTests.swift */,
+				A1F1D000000000000000002E /* Tests/UpdateRecoveryTests.swift */,
 				8B3679000000000000000003 /* Disk.swift */,
 				5E0C70032FBDB7DE00D9BA3E /* CombinedLayout.swift */,
 			);
@@ -1418,6 +1433,9 @@
 				A1F1D000000000000000000A /* AppUpdaterView.swift */,
 				A1F1D000000000000000000B /* ReleaseProof.swift */,
 				A1F1D000000000000000000C /* UpdateInstaller.swift */,
+				A1F1D000000000000000000D /* UpdateLocation.swift */,
+				A1F1D000000000000000000E /* UpdateLaunch.swift */,
+				A1F1D000000000000000000F /* UpdateRecoveryUI.swift */,
 			);
 			path = Updater;
 			sourceTree = "<group>";
@@ -2241,6 +2259,9 @@
 				A1F1D000000000000000001A /* AppUpdaterView.swift in Sources */,
 				A1F1D000000000000000001B /* ReleaseProof.swift in Sources */,
 				A1F1D000000000000000001C /* UpdateInstaller.swift in Sources */,
+				A1F1D000000000000000001D /* UpdateLocation.swift in Sources */,
+				A1F1D000000000000000001E /* UpdateLaunch.swift in Sources */,
+				A1F1D000000000000000001F /* UpdateRecoveryUI.swift in Sources */,
 				5C21D80B296C7B81005BA16D /* CombinedView.swift in Sources */,
 				9A83526F2889A03100791BAC /* Setup.swift in Sources */,
 				9AD33AC624BCD3EE007E8820 /* helpers.swift in Sources */,
@@ -2369,6 +2390,9 @@
 				A1F1D0000000000000000025 /* Tests/UpdateNetworkTests.swift in Sources */,
 				A1F1D0000000000000000027 /* Tests/UpdateBundleTests.swift in Sources */,
 				A1F1D0000000000000000029 /* Tests/UpdateInstallerTests.swift in Sources */,
+				A1F1D000000000000000002B /* Tests/UpdateLocationTests.swift in Sources */,
+				A1F1D000000000000000002D /* Tests/UpdateLaunchTests.swift in Sources */,
+				A1F1D000000000000000002F /* Tests/UpdateRecoveryTests.swift in Sources */,
 				9AAC5E41280ACC210043D892 /* RAM.swift in Sources */,
 				4A05F9BD83C04F70BFFF7F37 /* Kit.swift in Sources */,
 				8B3025000000000000000001 /* Bluetooth.swift in Sources */,
@@ -3052,7 +3076,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.dpcau.monilite;
 				PRODUCT_NAME = MoniLite;
@@ -3089,7 +3113,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 0.2.1;
+				MARKETING_VERSION = 0.2.2;
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.dpcau.monilite;
 				PRODUCT_NAME = MoniLite;

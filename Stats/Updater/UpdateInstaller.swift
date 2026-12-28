@@ -70,15 +70,20 @@ struct UpdateInstaller: UpdateInstalling {
     static let rolledBackFlag = "--monilite-update-restored"
     
     var isAvailable: Bool {
+        Self.target(for: Bundle.main.bundleURL) != nil
+    }
+    
+    // Both the main process and the worker derive the target independently.
+    // A read-only launch mount is never itself a replacement destination.
+    private static func target(for runningBundle: URL) -> URL? {
         let fm = FileManager.default
-        let app = Bundle.main.bundleURL
-        let locations = fm.urls(for: .applicationDirectory, in: [.localDomainMask, .userDomainMask])
-        return Bundle.main.bundleIdentifier == AppBundleVerifier.expectedBundleIdentifier &&
-            Bundle.main.object(forInfoDictionaryKey: "MoniLiteUpdateChannel") as? String == "preview" &&
-            app.lastPathComponent == "MoniLite.app" &&
-            app.resolvingSymlinksInPath().path == app.path &&
-            locations.contains { $0.standardizedFileURL.path == app.deletingLastPathComponent().path } &&
-            fm.isWritableFile(atPath: app.deletingLastPathComponent().path) && geteuid() != 0
+        return UpdateInstallLocationValidator.validate(
+            resolvedURL: UpdateLocation.installedURL(for: runningBundle),
+            applicationDirectories: fm.urls(for: .applicationDirectory, in: [.localDomainMask, .userDomainMask]),
+            metadata: (Bundle.main.bundleIdentifier, Bundle.main.object(forInfoDictionaryKey: "MoniLiteUpdateChannel") as? String),
+            isWritableDirectory: { fm.isWritableFile(atPath: $0.path) },
+            effectiveUserID: geteuid()
+        )
     }
     
     // Run the already-installed executable without mounting modules. Keep the
@@ -128,7 +133,7 @@ struct UpdateInstaller: UpdateInstalling {
                 exit(EXIT_FAILURE)
             }
         }
-        // LaunchServices needs the main run loop but not a second NSApplication.
+        // Keep LaunchServices callbacks alive. AppKit UI is initialized only for recovery.
         let port = Port()
         RunLoop.main.add(port, forMode: .default)
         RunLoop.main.run()
@@ -137,7 +142,7 @@ struct UpdateInstaller: UpdateInstalling {
     
     @MainActor
     private static func runWorker(_ item: UpdateDownload, parent: pid_t) async throws {
-        let app = Bundle.main.bundleURL
+        guard let app = self.target(for: Bundle.main.bundleURL) else { throw UpdateFailure.fileSystem }
         let original = try UpdateTransaction.identity(app)
         let fm = FileManager.default
         let staging = app.deletingLastPathComponent().appendingPathComponent(".monilite-\(UUID().uuidString)", isDirectory: true)
@@ -148,7 +153,8 @@ struct UpdateInstaller: UpdateInstalling {
         }
         let prepared = try await self.prepare(item, in: staging)
         let transaction = try UpdateTransaction(installed: app, staged: prepared.appURL)
-        guard getppid() == parent, transaction.original == original else { throw UpdateFailure.fileSystem }
+        guard getppid() == parent, transaction.original == original,
+              self.target(for: Bundle.main.bundleURL)?.path == app.path else { throw UpdateFailure.fileSystem }
         try FileHandle.standardOutput.write(contentsOf: Data([1]))
         try FileHandle.standardOutput.close()
         for _ in 0..<300 where getppid() == parent {
@@ -156,28 +162,55 @@ struct UpdateInstaller: UpdateInstalling {
         }
         guard getppid() != parent else { throw UpdateFailure.fileSystem }
         
+        // A process already running before the swap is not evidence that the
+        // replacement started, even when LaunchServices reports the same URL.
+        let identifier = AppBundleVerifier.expectedBundleIdentifier
+        let previous = NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+        let oldPIDs = Set(previous.map(\.processIdentifier)).union([parent])
         do {
+            guard self.target(for: Bundle.main.bundleURL)?.path == app.path else { throw UpdateFailure.fileSystem }
             try transaction.exchange()
         } catch {
-            if (try? UpdateTransaction.identity(app)) == original {
-                _ = await self.launch(app, restored: true)
+            if (try? UpdateTransaction.identity(app)) == original, self.target(for: app)?.path == app.path {
+                _ = await UpdateApplicationLauncher.open(at: app, restored: true)
             }
             throw error
         }
-        // Once exchanged, never discard the backup on an ambiguous launch or a
-        // failed rollback. Only delete our private directory on a known outcome.
+        // The worker may still be executing from a mount of the OLD bundle.
+        // Once swapped, validate the live path, not the worker’s old mount.
         preserveBackup = true
-        switch await self.launch(app, restored: false) {
-        case .started:
-            preserveBackup = false
-            try? fm.removeItem(at: item.directory(in: UpdateDownload.cacheRoot))
-        case .failed:
-            try transaction.restore()
-            preserveBackup = false
-            _ = await self.launch(app, restored: true)
-        case .uncertain:
-            NSWorkspace.shared.activateFileViewerSelecting([prepared.appURL])
-        }
+        let outcome = await self.relaunch(transaction, oldPIDs: oldPIDs, download: item)
+        preserveBackup = !transaction.canDiscardStaging(after: outcome)
+    }
+    
+    @MainActor
+    private static func relaunch(_ transaction: UpdateTransaction, oldPIDs: Set<pid_t>, download: UpdateDownload) async -> UpdateLaunchOutcome {
+        let app = transaction.installed
+        let environment = UpdateLaunchEnvironment(
+            installedURL: app, backupURL: transaction.staged,
+            originalIdentity: transaction.original, replacementIdentity: transaction.replacement,
+            workerPID: getpid(), oldPIDs: oldPIDs,
+            pollNanoseconds: 100_000_000, observationAttempts: 150, stableChecks: 20,
+            resolveInstalledURL: { UpdateLocation.installedURL(for: $0) },
+            readRunningApplications: { pid in
+                UpdateRunningApplicationReader.snapshots(bundleIdentifier: AppBundleVerifier.expectedBundleIdentifier, preferredPID: pid)
+            },
+            readInstalledIdentity: { try? UpdateTransaction.identity(app) },
+            isProcessAlive: { $0 > 0 && (kill($0, 0) == 0 || errno == EPERM) },
+            revalidateInstallLocation: { self.target(for: app)?.path == app.path },
+            restoreInstalled: { try transaction.restore() },
+            launchApplication: { await UpdateApplicationLauncher.open(at: $0, restored: $1) },
+            prompt: { await UpdateRecoveryUI.prompt(canOpenSettings: $0, isRunning: $1) },
+            sleep: { try? await Task.sleep(nanoseconds: $0) },
+            cleanupVerified: {
+                try? FileManager.default.removeItem(at: download.directory(in: UpdateDownload.cacheRoot))
+            },
+            report: { message, reveal in
+                NSLog("%@", message)
+                if let reveal { NSWorkspace.shared.activateFileViewerSelecting([reveal]) }
+            }
+        )
+        return await UpdateLaunchCoordinator.run(environment)
     }
     
     private static func prepare(_ item: UpdateDownload, in directory: URL) async throws -> VerifiedPackage {
@@ -202,37 +235,6 @@ struct UpdateInstaller: UpdateInstalling {
         }
         return package
     }
-    
-    private enum LaunchResult {
-        case started, failed, uncertain
-    }
-    
-    @MainActor
-    private static func launch(_ app: URL, restored: Bool) async -> LaunchResult {
-        let configuration = NSWorkspace.OpenConfiguration()
-        configuration.createsNewApplicationInstance = true
-        configuration.arguments = restored ? [self.rolledBackFlag] : []
-        let launched: NSRunningApplication? = await withCheckedContinuation { completion in
-            NSWorkspace.shared.openApplication(at: app, configuration: configuration) { running, _ in
-                completion.resume(returning: running)
-            }
-        }
-        guard let running = launched else { return .failed }
-        guard running.bundleURL?.standardizedFileURL.path == app.standardizedFileURL.path else { return .uncertain }
-        do {
-            for _ in 0..<150 {
-                if running.isTerminated { return .failed }
-                if running.isFinishedLaunching {
-                    try await Task.sleep(nanoseconds: 2_000_000_000)
-                    return running.isTerminated ? .failed : .started
-                }
-                try await Task.sleep(nanoseconds: 100_000_000)
-            }
-            return .uncertain
-        } catch {
-            return .failed
-        }
-    }
 }
 
 // Both directories are on the application volume. RENAME_SWAP leaves the live
@@ -241,7 +243,7 @@ struct UpdateTransaction {
     let installed: URL
     let staged: URL
     let original: Identity
-    private let replacement: Identity
+    let replacement: Identity
     
     struct Identity: Equatable {
         let device: dev_t
@@ -269,6 +271,18 @@ struct UpdateTransaction {
     
     func restore() throws {
         try self.swap(live: self.replacement, pending: self.original)
+    }
+    
+    // Never discard a backup after a concurrent replacement or an uncertain
+    // launch. On rollback the staged item is the rejected new version.
+    func canDiscardStaging(after outcome: UpdateLaunchOutcome) -> Bool {
+        let expected: (live: Identity, staged: Identity)
+        switch outcome {
+        case .verifiedNewRunning: expected = (self.replacement, self.original)
+        case .restoredPrevious: expected = (self.original, self.replacement)
+        case .backupKept: return false
+        }
+        return (try? Self.identity(self.installed)) == expected.live && (try? Self.identity(self.staged)) == expected.staged
     }
     
     private func swap(live: Identity, pending: Identity) throws {

@@ -596,3 +596,16 @@
 "The update could not be saved in the cache." = "無法將更新儲存到快取。";
 "The update failed for an unexpected reason." = "更新因未預期的原因失敗。";
 "The new version could not start. Moni Lite restored the previous version. You can retry or install the verified app manually." = "新版本無法啟動，已還原原版本。你可以重試，也可以手動安裝已驗證的應用程式。";
+
+// Update recovery
+"Update Recovery" = "新版未能開啟";
+"Update Recovery Message" = "Moni Lite 已保留舊版。請先確認更新來源可信。";
+"Update Recovery Return Hint" = "新版開啟後此視窗會自動關閉。若未開啟，請按「重試」。";
+"Update Recovery Manual Steps" = "僅當 macOS 提示無法驗證開發者時，前往「系統設定 → 隱私權與安全性」，選擇「仍要打開」。macOS 12 請到「系統偏好設定 → 安全性與隱私權 → 一般」。";
+"Update Recovery Settings Failed" = "無法自動開啟系統設定，請手動前往。";
+"Update Recovery Settings Unavailable" = "無法確定啟動失敗的原因。你可以回復舊版或保留備份。";
+"Update Recovery Safety Note" = "若提示已損壞或含惡意軟體，請停止。Moni Lite 不會索取密碼或代你授權。";
+"Retry" = "重試";
+"Open Privacy & Security" = "前往隱私權與安全性";
+"Restore Previous Version" = "回復舊版本";
+"Keep Backup" = "保留備份";
