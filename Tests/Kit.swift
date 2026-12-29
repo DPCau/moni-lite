@@ -147,6 +147,139 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 123_450_000).getReadableSpeed(unit: "MB"), "123.45 MB/s")
         XCTAssertEqual(Units(bytes: 1_000_000_000).getReadableSpeed(unit: "KB"), "1000000.00 KB/s")
     }
+    
+    func testUnitsGetReadableSpeed_automaticBoundaries() throws {
+        XCTAssertEqual(Units(bytes: 999).getReadableSpeed(), "0 KB/s")
+        XCTAssertEqual(Units(bytes: 999_499).getReadableSpeed(), "999 KB/s")
+        XCTAssertEqual(Units(bytes: 999_500).getReadableSpeed(), "1000 KB/s")
+        XCTAssertEqual(Units(bytes: 1_000_000).getReadableSpeed(), "1.0 MB/s")
+        XCTAssertEqual(Units(bytes: 99_949_999).getReadableSpeed(), "99.9 MB/s")
+        XCTAssertEqual(Units(bytes: 99_950_000).getReadableSpeed(), "100.0 MB/s")
+        XCTAssertEqual(Units(bytes: 100_000_000).getReadableSpeed(), "100 MB/s")
+        XCTAssertEqual(Units(bytes: 999_499_999).getReadableSpeed(), "999 MB/s")
+        XCTAssertEqual(Units(bytes: 999_500_000).getReadableSpeed(), "1000 MB/s")
+        XCTAssertEqual(Units(bytes: 1_000_000_000).getReadableSpeed(), "1.0 GB/s")
+        XCTAssertEqual(Units(bytes: 999_949_999_999).getReadableSpeed(), "999.9 GB/s")
+        XCTAssertEqual(Units(bytes: 999_950_000_000).getReadableSpeed(), "1000.0 GB/s")
+        XCTAssertEqual(Units(bytes: 1_000_000_000_000).getReadableSpeed(), "1.0 TB/s")
+        XCTAssertEqual(Units(bytes: 999_900_000_000_000).getReadableSpeed(), "999.9 TB/s")
+    }
+    
+    func testSpeedTextSlot_automaticSamplesByte() throws {
+        let samples = Set(SpeedTextSlot.autoSamples(base: .byte))
+        let expected = Set([
+            "999 KB/s",
+            "1000 KB/s",
+            "1.0 MB/s",
+            "99.9 MB/s",
+            "100.0 MB/s",
+            "100 MB/s",
+            "999 MB/s",
+            "1000 MB/s",
+            "1.0 GB/s",
+            "999.9 GB/s",
+            "1000.0 GB/s",
+            "1.0 TB/s",
+            "999.9 TB/s"
+        ])
+        
+        XCTAssertTrue(samples.isSuperset(of: expected), "Missing byte samples: \(expected.subtracting(samples))")
+    }
+    
+    func testSpeedTextSlot_automaticSamplesBitAndUnitVisibility() throws {
+        let samples = Set(SpeedTextSlot.autoSamples(base: .bit))
+        let expected = Set([
+            "1000 Kb/s",
+            "100.0 Mb/s",
+            "1000 Mb/s",
+            "1000.0 Gb/s",
+            "999.9 Tb/s"
+        ])
+        
+        XCTAssertTrue(samples.isSuperset(of: expected), "Missing bit samples: \(expected.subtracting(samples))")
+        let unitless = SpeedTextSlot.autoSamples(base: .byte, omitUnits: true)
+        XCTAssertFalse(unitless.isEmpty)
+        XCTAssertFalse(unitless.contains(where: { $0.contains(" ") || $0.contains("/s") }))
+        for unit in ["KB", "MB", "GB", "TB"] {
+            XCTAssertTrue(SpeedTextSlot.autoSamples(unit: unit).isEmpty, unit)
+        }
+    }
+    
+    func testSpeedTextSlot_widthPolicy() throws {
+        XCTAssertEqual(SpeedTextSlot.rowWidth(
+            stableTextWidth: 40,
+            measuredTextWidth: 30,
+            horizontalInset: 4
+        ), 44)
+        XCTAssertEqual(SpeedTextSlot.rowWidth(
+            stableTextWidth: 40,
+            measuredTextWidth: 52,
+            horizontalInset: 4
+        ), 56)
+        XCTAssertEqual(SpeedTextSlot.rowWidth(
+            stableTextWidth: 40,
+            measuredTextWidth: 30,
+            reservedWidth: 58,
+            horizontalInset: 4
+        ), 58)
+        XCTAssertEqual(SpeedTextSlot.rowWidth(
+            stableTextWidth: 40,
+            measuredTextWidth: 80,
+            reservedWidth: 58,
+            horizontalInset: 4
+        ), 84)
+        XCTAssertEqual(SpeedTextSlot.rowWidth(
+            stableTextWidth: 0,
+            measuredTextWidth: 30,
+            horizontalInset: 4
+        ), 34)
+    }
+    
+    func testSpeedWidgetLayout_iconModes() throws {
+        XCTAssertEqual(SpeedWidgetLayout.itemWidth(
+            icon: "dots",
+            mode: "oneRow",
+            valueVisible: true,
+            textWidth: 30
+        ), 40)
+        XCTAssertEqual(SpeedWidgetLayout.itemWidth(
+            icon: "dots",
+            mode: "twoRows",
+            valueVisible: true,
+            textWidth: 30
+        ), 37)
+        XCTAssertEqual(SpeedWidgetLayout.itemWidth(
+            icon: "chars",
+            mode: "oneRow",
+            valueVisible: true,
+            textWidth: 30
+        ), 42)
+        XCTAssertEqual(SpeedWidgetLayout.itemWidth(
+            icon: "chars",
+            mode: "twoRows",
+            valueVisible: true,
+            textWidth: 30
+        ), 39)
+        XCTAssertEqual(SpeedWidgetLayout.itemWidth(
+            icon: "none",
+            mode: "oneRow",
+            valueVisible: true,
+            textWidth: 30
+        ), 30)
+        XCTAssertEqual(SpeedWidgetLayout.itemWidth(
+            icon: "dots",
+            mode: "oneRow",
+            valueVisible: false,
+            textWidth: 30
+        ), 8)
+        XCTAssertEqual(SpeedWidgetLayout.itemWidth(
+            icon: "arrows",
+            mode: "oneRow",
+            valueVisible: true,
+            textWidth: 30,
+            scaleFactor: 2
+        ), 40)
+    }
     func testAppCapabilitiesTeamIdentifier() throws {
         XCTAssertEqual(AppCapabilities.validTeamIdentifier("ABCDE12345"), "ABCDE12345")
         XCTAssertEqual(AppCapabilities.validTeamIdentifier("a1B2c3D4e5"), "a1B2c3D4e5")

@@ -17,7 +17,7 @@
 >
 > [In-app updates](#in-app-updates) are supported from v0.2.0 onward. Preview builds are ad-hoc signed and not notarized by Apple.
 >
-> The v0.2.2 preview (build 4) lets you adjust outer padding, module widths, and widget widths separately, with improved launch detection, retry, and recovery after updates.
+> The v0.2.3 preview (build 5) adds an optional stable text slot for automatic network-speed units, while retaining separate outer-padding, module-width, and widget-width controls plus update launch recovery.
 
 ## Interface preview
 
@@ -98,6 +98,8 @@ Disable modules you do not need. Sensors and Bluetooth generally cost more than 
 - **Settings → Combined modules**: set outer padding (0–32 pt per side) and spacing between modules. These controls do not change the system spacing between standalone macOS icons.
 
 **Automatic** keeps the default padding. **Fit content** or **1 pt** removes spare space without clipping text or charts. Choose 48, 64, 80, or 96 pt, or enter **1–320 pt** under **Custom**. Widths expand as needed to show the content and respect individual widget widths.
+
+When the speed widget uses the **Automatic** unit, enable **Static width** in its settings to reserve a stable text slot for common automatic-unit strings and reduce jumps between values such as `999 KB/s` and `1.0 MB/s`. If a live value exceeds the reserved slot, the widget expands instead of clipping it; fixed units are unaffected.
 
 ### Does Moni Lite install updates in the background?
 

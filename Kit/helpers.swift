@@ -200,6 +200,93 @@ public struct Units {
     }
 }
 
+public enum SpeedTextSlot {
+    public static let autoSampleValues: [Int64] = [
+        0,
+        999_499,
+        999_500,
+        1_000_000,
+        99_949_999,
+        99_950_000,
+        100_000_000,
+        999_499_999,
+        999_500_000,
+        1_000_000_000,
+        999_949_999_999,
+        999_950_000_000,
+        1_000_000_000_000,
+        999_900_000_000_000
+    ]
+    
+    /// Samples every normal automatic-unit form without using an unbounded tail value.
+    public static func autoSamples(
+        base: DataSizeBase = .byte,
+        unit: String = NetworkSpeedUnitAuto,
+        omitUnits: Bool = false
+    ) -> [String] {
+        guard networkSpeedSizeUnit(from: unit) == nil else { return [] }
+        
+        let multiplier: Double = base == .byte ? 1 : 8
+        return self.autoSampleValues.map { value in
+            let bytes = Int64((Double(value) / multiplier).rounded())
+            return Units(bytes: bytes).getReadableSpeed(
+                base: base,
+                unit: NetworkSpeedUnitAuto,
+                omitUnits: omitUnits
+            )
+        }
+    }
+    
+    /// Keeps the measured slot stable until the live text needs more room.
+    public static func rowWidth(
+        stableTextWidth: CGFloat,
+        measuredTextWidth: CGFloat,
+        reservedWidth: CGFloat = 0,
+        horizontalInset: CGFloat = 0
+    ) -> CGFloat {
+        let inset = max(0, horizontalInset)
+        let stable = stableTextWidth > 0 ? max(0, stableTextWidth) + inset : 0
+        let measured = max(0, measuredTextWidth) + inset
+        return max(max(0, reservedWidth), stable, measured)
+    }
+}
+
+public enum SpeedWidgetLayout {
+    public static let iconSpacing: CGFloat = 2
+    
+    public static func arrowWidth(scaleFactor: CGFloat) -> CGFloat {
+        let scaleFactor = max(1, scaleFactor)
+        let arrowSize: CGFloat = 3 + (scaleFactor / 2)
+        return ceil(arrowSize + (arrowSize * sin(CGFloat.pi / 5)) + 1)
+    }
+    
+    public static func iconWidth(icon: String, mode: String, scaleFactor: CGFloat = 1) -> CGFloat {
+        switch icon {
+        case "arrows": return self.arrowWidth(scaleFactor: scaleFactor)
+        case "chars": return mode == "twoRows" ? 9 : 10
+        case "dots": return mode == "twoRows" ? 7 : 8
+        default: return 0
+        }
+    }
+    
+    public static func itemWidth(
+        icon: String,
+        mode: String,
+        valueVisible: Bool,
+        textWidth: CGFloat,
+        scaleFactor: CGFloat = 1
+    ) -> CGFloat {
+        let iconWidth = self.iconWidth(icon: icon, mode: mode, scaleFactor: scaleFactor)
+        let textWidth = valueVisible ? max(0, textWidth) : 0
+        if mode == "twoRows" {
+            return iconWidth + textWidth
+        }
+        
+        let spacing = valueVisible && iconWidth > 0 ? self.iconSpacing : 0
+        return iconWidth + spacing + textWidth
+    }
+}
+
 public struct DiskSize {
     public let value: Int64
     

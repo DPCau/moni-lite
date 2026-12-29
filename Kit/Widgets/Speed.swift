@@ -22,6 +22,7 @@ public class SpeedWidget: WidgetWrapper {
     private var modeState: String = "twoRows"
     private var iconAlignmentState: String = "left"
     private var displayValueState: String = "oi"
+    private var stableTextSlotState: Bool = false
     
     private var inputColorState: SColor = .secondBlue
     private var outputColorState: SColor = .secondRed
@@ -127,6 +128,7 @@ public class SpeedWidget: WidgetWrapper {
             self.iconAlignmentState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_iconAlignment", defaultValue: self.iconAlignmentState)
             self.iconColorState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_iconColor", defaultValue: self.iconColorState)
             self.displayValueState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_displayValue", defaultValue: self.displayValueState)
+            self.stableTextSlotState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_stableTextSlot", defaultValue: self.stableTextSlotState)
         }
         
         if preview {
@@ -137,6 +139,19 @@ public class SpeedWidget: WidgetWrapper {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    private func stableTextSlotWidth(attributes: [NSAttributedString.Key: Any]) -> CGFloat {
+        guard self.stableTextSlotState else { return 0 }
+        let samples = SpeedTextSlot.autoSamples(
+            base: self.base,
+            unit: self.speedUnit,
+            omitUnits: !self.unitsState
+        )
+        return samples.reduce(0) { width, sample in
+            let measured = NSAttributedString(string: sample, attributes: attributes).size().width
+            return max(width, ceil(measured))
+        }
     }
     
     public override func draw(_ dirtyRect: NSRect) {
@@ -258,7 +273,12 @@ public class SpeedWidget: WidgetWrapper {
         )
         let horizontalInset = Constants.Widget.margin.x*2
         let reserved: CGFloat = self.prefersTightContent ? 0 : (self.unitsState ? 58 : 32)
-        let rowWidth = max(reserved, ceil(value.size().width) + horizontalInset)
+        let rowWidth = SpeedTextSlot.rowWidth(
+            stableTextWidth: self.stableTextSlotWidth(attributes: inputStringAttributes),
+            measuredTextWidth: ceil(value.size().width),
+            reservedWidth: reserved,
+            horizontalInset: horizontalInset
+        )
         let rect = CGRect(x: offset.x, y: (height-size)/2 + offset.y + 1, width: rowWidth - horizontalInset, height: size)
         value.draw(with: rect)
         
@@ -318,18 +338,15 @@ public class SpeedWidget: WidgetWrapper {
     }
     
     private var arrowVisualWidth: CGFloat {
-        let scaleFactor = NSScreen.main?.backingScaleFactor ?? 1
-        let arrowSize = 3 + (scaleFactor/2)
-        return ceil(arrowSize + (arrowSize * sin(CGFloat.pi / 5)) + 1)
+        SpeedWidgetLayout.arrowWidth(scaleFactor: NSScreen.main?.backingScaleFactor ?? 1)
     }
     
     private var twoRowIconWidth: CGFloat {
-        switch self.icon {
-        case "arrows": return self.arrowVisualWidth
-        case "chars": return 9
-        case "dots": return 7
-        default: return 0
-        }
+        SpeedWidgetLayout.iconWidth(
+            icon: self.icon,
+            mode: self.modeState,
+            scaleFactor: NSScreen.main?.backingScaleFactor ?? 1
+        )
     }
     
     private func drawChar(_ offset: CGPoint, symbol: String, color: NSColor) -> CGFloat {
@@ -383,7 +400,12 @@ public class SpeedWidget: WidgetWrapper {
             )
             let horizontalInset = Constants.Widget.margin.x*2
             let measuredWidth = ceil(max(input.size().width, output.size().width))
-            let rowWidth = max(reserved, measuredWidth + horizontalInset)
+            let rowWidth = SpeedTextSlot.rowWidth(
+                stableTextWidth: self.stableTextSlotWidth(attributes: inputStringAttributes),
+                measuredTextWidth: measuredWidth,
+                reservedWidth: reserved,
+                horizontalInset: horizontalInset
+            )
             
             var rect = CGRect(x: Constants.Widget.margin.x + x, y: inputY, width: rowWidth - horizontalInset, height: rowHeight)
             input.draw(with: rect)
@@ -575,6 +597,10 @@ public class SpeedWidget: WidgetWrapper {
             PreferencesRow(localizedString("Units"), component: self.switchView(
                 action: #selector(self.toggleUnits),
                 state: self.unitsState
+            )),
+            PreferencesRow(localizedString("Static width"), component: self.switchView(
+                action: #selector(self.toggleStableTextSlot),
+                state: self.stableTextSlotState
             ))
         ]))
         
@@ -634,6 +660,12 @@ public class SpeedWidget: WidgetWrapper {
     @objc private func toggleUnits(_ sender: NSControl) {
         self.unitsState = controlState(sender)
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_units", value: self.unitsState)
+        self.display()
+    }
+    
+    @objc private func toggleStableTextSlot(_ sender: NSControl) {
+        self.stableTextSlotState = controlState(sender)
+        Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_stableTextSlot", value: self.stableTextSlotState)
         self.display()
     }
     
