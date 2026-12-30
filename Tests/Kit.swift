@@ -500,9 +500,12 @@ class KitTests: XCTestCase {
             try select(order, in: direction)
             context.cgContext.clear(CGRect(origin: .zero, size: image.size))
             widget.draw(widget.bounds)
-            let y = image.pixelsHigh / 2
+            // The bitmap counts from the top. An odd extra row sits above the meter.
+            let y = (image.pixelsHigh + 1) / 2
             XCTAssertGreaterThan(try XCTUnwrap(image.colorAt(x: activeX, y: y)).alphaComponent, 0.9)
-            XCTAssertLessThan(try XCTUnwrap(image.colorAt(x: idleX, y: y - 1)).alphaComponent, 0.3)
+            let idleAlpha = try XCTUnwrap(image.colorAt(x: idleX, y: y - 1)).alphaComponent
+            XCTAssertGreaterThan(idleAlpha, 0.1)
+            XCTAssertLessThan(idleAlpha, 0.3)
             XCTAssertEqual(try XCTUnwrap(image.colorAt(x: 16, y: y)).alphaComponent, 0)
         }
         let reopened = SpeedWidget(title: title, config: config)
