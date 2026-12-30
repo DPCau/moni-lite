@@ -10,6 +10,7 @@
 //
 
 import Cocoa
+import CoreText
 
 public class SpeedWidget: WidgetWrapper {
     private var icon: String = "dots"
@@ -81,6 +82,10 @@ public class SpeedWidget: WidgetWrapper {
             }
             return .left
         }
+    }
+    
+    internal override var preferredColumnAlignment: NSTextAlignment {
+        return self.valueAlignment
     }
     
     private var base: DataSizeBase {
@@ -367,6 +372,10 @@ public class SpeedWidget: WidgetWrapper {
     // MARK: - two rows
     
     private func drawTwoRows() -> CGFloat {
+        if self.usesCompactTwoRowLayout {
+            return self.drawCompactTwoRows()
+        }
+        
         var width = self.twoRowIconWidth
         let x: CGFloat = self.iconAlignmentState == "right" ? 0 : width
         
@@ -429,11 +438,13 @@ public class SpeedWidget: WidgetWrapper {
         return width
     }
     
-    private func drawDots(_ width: CGFloat) {
+    private func drawDots(_ width: CGFloat, compact: Bool = false) {
         let rowHeight: CGFloat = self.frame.height / 2
-        let size: CGFloat = 6
+        let size = SpeedWidgetLayout.CompactColumns.dotSize
         let y: CGFloat = (rowHeight-size)/2
-        let x: CGFloat = self.iconAlignmentState == "left" ? Constants.Widget.margin.x : Constants.Widget.margin.x+(width-6)
+        let x: CGFloat = compact
+            ? 0
+            : (self.iconAlignmentState == "left" ? Constants.Widget.margin.x : Constants.Widget.margin.x + width - size)
         let inputY: CGFloat = self.displayValueState == "io" ? 10.5 : y-0.2
         let outputdY: CGFloat = self.displayValueState == "io" ? y-0.2 : 10.5
         
@@ -736,6 +747,7 @@ public class SpeedWidget: WidgetWrapper {
         }
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_valueAlignment", value: key)
         self.display()
+        self.widthHandler?()
     }
     
     @objc private func toggleIconAlignment(_ sender: NSMenuItem) {
@@ -754,5 +766,133 @@ public class SpeedWidget: WidgetWrapper {
         }
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_iconColor", value: key)
         self.display()
+    }
+}
+
+// MARK: - Compact automatic speed columns
+
+private extension SpeedWidget {
+    var usesCompactTwoRowLayout: Bool {
+        SpeedWidgetLayout.usesCompactTwoRow(
+            stableWidth: self.stableTextSlotState,
+            automaticUnit: self.speedUnit == NetworkSpeedUnitAuto,
+            valueWithUnits: self.valueState && self.unitsState,
+            icon: self.icon,
+            iconAlignment: self.iconAlignmentState
+        )
+    }
+    
+    func drawCompactTwoRows() -> CGFloat {
+        let base = self.base
+        let rowHeight = self.frame.height / 2
+        let inputFirst = self.displayValueState == "io"
+        let alignment = self.valueAlignment
+        let digits = self.queue.sync { (self._inputValue, self._outputValue) }
+        let input = Units(bytes: digits.0).getReadableTuple(base: base)
+        let output = Units(bytes: digits.1).getReadableTuple(base: base)
+        let rows = [
+            (text: input, color: self.inputColor(self.valueColorState), y: inputFirst ? rowHeight + 1 : 1),
+            (text: output, color: self.outputColor(self.valueColorState), y: inputFirst ? 1 : rowHeight + 1)
+        ]
+        let values = rows.map { Self.compactNumberString($0.text.0, color: $0.color, alignment: alignment) }
+        let columns = SpeedWidgetLayout.CompactColumns(
+            numberWidth: values.reduce(Self.compactNumberWidth) { max($0, $1.size().width) },
+            prefixWidth: Self.compactPrefixWidth,
+            suffixWidth: Self.compactSuffixWidth
+        )
+        let unitStyle = NSMutableParagraphStyle()
+        unitStyle.alignment = .left
+        for (row, value) in zip(rows, values) {
+            value.draw(with: CGRect(x: columns.numberX, y: row.y, width: columns.numberWidth, height: rowHeight))
+            let unit = row.text.1
+            NSAttributedString(string: String(unit.prefix(1)), attributes: [
+                .font: Self.compactUnitPrefixFont, .foregroundColor: row.color, .paragraphStyle: unitStyle
+            ]).draw(with: CGRect(x: columns.prefixX, y: row.y, width: columns.prefixWidth, height: rowHeight))
+            NSAttributedString(string: String(unit.dropFirst()), attributes: [
+                .font: Self.compactUnitSuffixFont, .foregroundColor: row.color, .paragraphStyle: unitStyle
+            ]).draw(with: CGRect(x: columns.suffixX, y: row.y, width: columns.suffixWidth, height: rowHeight))
+        }
+        self.drawDots(columns.width, compact: true)
+        return columns.width
+    }
+    
+    // Measure each format once. On macOS 12 a font descriptor can fall back
+    // to wider glyphs; reserve that width for every sample, not just the live unit.
+    static let compactNumberWidth = ["888", "1000", "8.8", "88.8", "888.8", "1000.0"].reduce(CGFloat.zero) {
+        max($0, SpeedWidget.compactNumberString($1, color: .textColor, alignment: .left).size().width)
+    }
+    static let compactPrefixWidth = ["K", "M", "G", "T"].reduce(CGFloat.zero) {
+        max($0, NSAttributedString(string: $1, attributes: [.font: SpeedWidget.compactUnitPrefixFont]).size().width)
+    }
+    static let compactSuffixWidth = ["B/s", "b/s"].reduce(CGFloat.zero) {
+        max($0, NSAttributedString(string: $1, attributes: [.font: SpeedWidget.compactUnitSuffixFont]).size().width)
+    }
+    
+    static let compactUnitPrefixFont = NSFont.monospacedSystemFont(ofSize: 9, weight: .light)
+    static let compactUnitSuffixFont = SpeedWidget.makeWidthFont(SpeedWidget.condensedWidth)
+    static let compactIntegerFont = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .light)
+    static let compactTwoDigitFractionFont = SpeedWidget.makeCompactNumberFont(width: -0.1, tabular: true)
+    static let compactFourDigitIntegerFont = SpeedWidget.makeCompactNumberFont(width: SpeedWidget.condensedWidth, tabular: true)
+    static let compactThreeDigitFractionFont = SpeedWidget.makeCompactNumberFont(width: SpeedWidget.compressedWidth, tabular: true)
+    static let compactFourDigitFractionFont = SpeedWidget.makeCompactNumberFont(width: SpeedWidget.compressedWidth, tabular: false)
+    
+    static var condensedWidth: CGFloat {
+        if #available(macOS 13.0, *) { return NSFont.Width.condensed.rawValue }
+        return -0.1
+    }
+    
+    static var compressedWidth: CGFloat {
+        if #available(macOS 13.0, *) { return NSFont.Width.compressed.rawValue }
+        return -0.3
+    }
+    
+    static func makeCompactNumberFont(width: CGFloat, tabular: Bool) -> NSFont {
+        let font = self.makeWidthFont(width)
+        guard tabular else { return font }
+        let descriptor = font.fontDescriptor.addingAttributes([
+            .featureSettings: [[
+                NSFontDescriptor.FeatureKey.typeIdentifier: kNumberSpacingType,
+                NSFontDescriptor.FeatureKey.selectorIdentifier: kMonospacedNumbersSelector
+            ]]
+        ])
+        return NSFont(descriptor: descriptor, size: 9) ?? font
+    }
+    
+    static func makeWidthFont(_ width: CGFloat) -> NSFont {
+        if #available(macOS 13.0, *) {
+            return NSFont.systemFont(ofSize: 9, weight: .light, width: NSFont.Width(rawValue: width))
+        }
+        let base = NSFont.systemFont(ofSize: 9, weight: .light)
+        let descriptor = base.fontDescriptor.addingAttributes([
+            .traits: [NSFontDescriptor.TraitKey.width: width]
+        ])
+        return NSFont(descriptor: descriptor, size: 9) ?? base
+    }
+    
+    static func compactNumberFont(for number: String) -> NSFont {
+        let parts = number.split(separator: ".", omittingEmptySubsequences: false)
+        let integerDigits = parts.first?.count ?? number.count
+        let hasFraction = parts.count > 1
+        if hasFraction {
+            switch integerDigits {
+            case 1: return self.compactIntegerFont
+            case 2: return self.compactTwoDigitFractionFont
+            case 3: return self.compactThreeDigitFractionFont
+            default: return self.compactFourDigitFractionFont
+            }
+        }
+        return integerDigits <= 3 ? self.compactIntegerFont : self.compactFourDigitIntegerFont
+    }
+    
+    static func compactNumberString(_ number: String, color: NSColor, alignment: NSTextAlignment) -> NSAttributedString {
+        let style = NSMutableParagraphStyle()
+        style.alignment = alignment
+        return NSAttributedString(string: number, attributes: [
+            .font: self.compactNumberFont(for: number),
+            .foregroundColor: color,
+            .paragraphStyle: style,
+            // The last sample before GB/s rolls over to TB/s rounds to 1000.0.
+            .kern: number == "1000.0" ? -0.34 : 0
+        ])
     }
 }

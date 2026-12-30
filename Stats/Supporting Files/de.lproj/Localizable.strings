@@ -609,3 +609,37 @@
 "Open Privacy & Security" = "Open Privacy & Security";
 "Restore Previous Version" = "Restore Previous Version";
 "Keep Backup" = "Keep Backup";
+
+// Local update package management
+"Manage packages" = "Manage…";
+"Show cache in Finder" = "Show Cache in Finder";
+"Cache status: Old" = "Old";
+"Cache status: Current" = "Current";
+"Cache status: Duplicate" = "Duplicate";
+"Cache status: Pending" = "Pending";
+"Cache status: In use" = "In use";
+"Cache status: Unknown" = "Unknown";
+"Local update packages: %ld · %@" = "Local packages: %ld · %@";
+"Could not load local update packages." = "Couldn’t read local packages.";
+"Could not show the update cache in Finder." = "Couldn’t show the update folder in Finder.";
+"Local update packages" = "Local Update Packages";
+"All versions" = "All versions";
+"All statuses" = "All statuses";
+"Loading local update packages..." = "Reading local packages…";
+"No local update packages." = "No local update packages.";
+"No packages match these filters." = "No packages match these filters.";
+"Only old and duplicate packages can be cleaned in batches." = "Batch cleanup includes only old and duplicate packages.";
+"Eligible in this list: %ld · %@" = "Eligible for cleanup: %ld · %@";
+"Clean filtered old and duplicate packages" = "Clean Up Old & Duplicate Packages…";
+"Move to Trash" = "Move to Trash";
+"Protected package" = "Protected";
+"Unknown version" = "Unknown version";
+"Multiple versions" = "Multiple versions";
+"ZIP and extracted app" = "ZIP + app";
+"Extracted app" = "Extracted app";
+"Removing this cached copy does not uninstall Moni Lite." = "Removing this cached copy does not uninstall Moni Lite.";
+"Move update packages to Trash?" = "Move the selected packages to the Trash?";
+"Packages: %ld · Up to %@" = "Packages: %ld · Up to %@";
+"Moving packages to the Trash..." = "Moving packages to the Trash…";
+"Moved %ld of %ld package(s) to the Trash." = "Moved to Trash: %ld of %ld.";
+"Could not move update packages to the Trash. Refresh to try again." = "Couldn’t move packages to the Trash. Refresh and try again.";

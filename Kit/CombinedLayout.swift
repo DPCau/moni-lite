@@ -13,6 +13,16 @@ import CoreGraphics
 public enum CombinedMinimumWidthMode: String, CaseIterable {
     case automatic
     case fit
+    case width8 = "8"
+    case width12 = "12"
+    case width16 = "16"
+    case width20 = "20"
+    case width24 = "24"
+    case width28 = "28"
+    case width32 = "32"
+    case width36 = "36"
+    case width40 = "40"
+    case width44 = "44"
     case compact
     case comfortable
     case spacious
@@ -39,6 +49,16 @@ public enum CombinedMinimumWidth {
     public static let presets: [CombinedMinimumWidthMode: Int] = [
         .automatic: 0,
         .fit: 1,
+        .width8: 8,
+        .width12: 12,
+        .width16: 16,
+        .width20: 20,
+        .width24: 24,
+        .width28: 28,
+        .width32: 32,
+        .width36: 36,
+        .width40: 40,
+        .width44: 44,
         .compact: 48,
         .comfortable: 64,
         .spacious: 80,
@@ -126,6 +146,10 @@ public struct CombinedModulesLayout: Equatable {
     }
 }
 
+public enum MenuColumnAlignment {
+    case left, center, right
+}
+
 public enum CombinedLayout {
     /// Computes the combined menu bar layout.
     ///
@@ -133,12 +157,13 @@ public enum CombinedLayout {
     public static func layout(
         naturalWidths: [CGFloat],
         minimumWidths: [CGFloat] = [],
+        alignments: [MenuColumnAlignment] = [],
         outerPadding: CGFloat = 0,
         spacing: CGFloat,
         separator: Bool,
         height: CGFloat
     ) -> CombinedModulesLayout {
-        self.row(naturalWidths: naturalWidths, minimumWidths: minimumWidths, separator: separator, height: height) { boundary in
+        self.row(naturalWidths: naturalWidths, minimumWidths: minimumWidths, alignments: alignments, separator: separator, height: height) { boundary in
             boundary == 0 || boundary == naturalWidths.count ? outerPadding : spacing
         }
     }
@@ -147,6 +172,7 @@ public enum CombinedLayout {
     fileprivate static func row(
         naturalWidths: [CGFloat],
         minimumWidths: [CGFloat],
+        alignments: [MenuColumnAlignment] = [],
         separator: Bool,
         height: CGFloat,
         spacingAt: (Int) -> CGFloat
@@ -173,8 +199,16 @@ public enum CombinedLayout {
             let requestedWidth = index < minimumWidths.count ? max(0, minimumWidths[index]) : 0
             let columnWidth = max(naturalWidth, requestedWidth)
             let columnFrame = CGRect(x: cursor, y: 0, width: columnWidth, height: safeHeight)
+            let alignment = alignments.indices.contains(index) ? alignments[index] : .center
+            let surplus = columnWidth - naturalWidth
+            let offset: CGFloat
+            switch alignment {
+            case .left: offset = 0
+            case .center: offset = surplus / 2
+            case .right: offset = surplus
+            }
             let contentFrame = CGRect(
-                x: cursor + (columnWidth - naturalWidth) / 2,
+                x: cursor + offset,
                 y: 0,
                 width: naturalWidth,
                 height: safeHeight
@@ -201,6 +235,7 @@ public enum MenuBarLayout {
     public static func layout(
         naturalWidths: [CGFloat],
         widgetWidths: [CGFloat],
+        alignments: [MenuColumnAlignment] = [],
         moduleWidth: CGFloat,
         spacing: CGFloat = 2,
         merged: Bool,
@@ -216,7 +251,7 @@ public enum MenuBarLayout {
             func margin(_ index: Int) -> CGFloat {
                 widgetWidths.indices.contains(index) && widgetWidths[index] > 0 ? 0 : gap
             }
-            return CombinedLayout.row(naturalWidths: naturalWidths, minimumWidths: widths, separator: false, height: height) { boundary in
+            return CombinedLayout.row(naturalWidths: naturalWidths, minimumWidths: widths, alignments: alignments, separator: false, height: height) { boundary in
                 if boundary == 0 { return margin(0) }
                 if boundary == widths.count { return margin(boundary - 1) }
                 return (margin(boundary - 1) + margin(boundary)) / 2
@@ -242,6 +277,7 @@ public enum MenuBarLayout {
         return CombinedLayout.layout(
             naturalWidths: naturalWidths,
             minimumWidths: widths,
+            alignments: alignments,
             outerPadding: padding,
             spacing: innerGap,
             separator: false,

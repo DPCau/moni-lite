@@ -17,7 +17,7 @@
 >
 > [In-app updates](#in-app-updates) are supported from v0.2.0 onward. Preview builds are ad-hoc signed and not notarized by Apple.
 >
-> The v0.2.3 preview (build 5) adds an optional stable text slot for automatic network-speed units, while retaining separate outer-padding, module-width, and widget-width controls plus update launch recovery.
+> The v0.2.4 preview (build 6) adds fine-grained 8–44 pt width presets, compact left-aligned layouts, and local update-cache management, alongside v0.2.3's stable speed text slot and updater recovery.
 
 ## Interface preview
 
@@ -56,6 +56,10 @@ This screenshot shows the English Setup welcome screen from the v0.1.0 local pre
 Keep `MoniLite.app` directly in a writable `/Applications` or `~/Applications` folder. If macOS runs it from a temporary read-only location, the updater verifies its original installation first. Use **Show in Finder** to install manually if the original cannot be identified, is outside those folders, uses a symlink, or cannot be replaced in place.
 
 The independent signature authenticates the release key, not Apple notarization. macOS may still show a security prompt. The updater preserves quarantine and does not use administrator privileges or a privileged helper.
+
+**Local package management (v0.2.4):** In Settings, the row below **Check for Updates** shows the package count and size. Choose **Manage…** to filter by version or status. Confirm an individual move to the Trash, or clean up only old and duplicate packages in the filtered list. The last cached copy of the current version requires individual confirmation. In-use, pending, and unidentified packages are protected. Viewing and cleaning up packages works offline without checking for updates.
+
+**Show Cache in Finder** locates `~/Library/Caches/com.dpcau.monilite/Updates/`. Only ZIPs and extracted copies downloaded by the app are managed here, not browser downloads, installed apps, or rollback backups. Files in the Trash can still occupy disk space. Unlike opening the manager, checking for updates again discards the previous verified download from the same session and automatically removes old and duplicate packages older than 24 hours.
 
 ## Scope and limitations
 
@@ -100,6 +104,11 @@ Disable modules you do not need. Sensors and Bluetooth generally cost more than 
 **Automatic** keeps the default padding. **Fit content** or **1 pt** removes spare space without clipping text or charts. Choose 48, 64, 80, or 96 pt, or enter **1–320 pt** under **Custom**. Widths expand as needed to show the content and respect individual widget widths.
 
 When the speed widget uses the **Automatic** unit, enable **Static width** in its settings to reserve a stable text slot for common automatic-unit strings and reduce jumps between values such as `999 KB/s` and `1.0 MB/s`. If a live value exceeds the reserved slot, the widget expands instead of clipping it; fixed units are unaffected.
+
+**Compact left alignment (v0.2.4):**
+
+- Speed: choose **Two rows**, left-side **Dots**, automatic units, and left-aligned values. Enable **Value**, **Units**, and **Static width**. Numbers and units occupy separate columns, typically **44 pt** in total. If you still see extra space, check the widget and module minimum widths or choose **Fit content**.
+- Sensors: for a power and temperature pair, try **Two rows**, **Monospaced font**, left alignment, and a **Custom** widget width of **30 pt**. Leave the sensor's **Static width** off if shown. Longer readings expand the column rather than getting clipped.
 
 ### Does Moni Lite install updates in the background?
 

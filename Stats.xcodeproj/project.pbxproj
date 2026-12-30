@@ -32,6 +32,8 @@
 		A1F1D000000000000000002B /* Tests/UpdateLocationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000002A /* Tests/UpdateLocationTests.swift */; };
 		A1F1D000000000000000002D /* Tests/UpdateLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000002C /* Tests/UpdateLaunchTests.swift */; };
 		A1F1D000000000000000002F /* Tests/UpdateRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D000000000000000002E /* Tests/UpdateRecoveryTests.swift */; };
+		A1F1D0000000000000000031 /* UpdateCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D0000000000000000030 /* UpdateCache.swift */; };
+		A1F1D0000000000000000033 /* Tests/UpdateCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F1D0000000000000000032 /* Tests/UpdateCacheTests.swift */; };
 		017822E24D054FF685503E7C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9A9B25BD24F7DE2B00C3CCE6 /* Localizable.strings */; };
 		4A05F9BD83C04F70BFFF7F37 /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369463B2B7EA4AF0A895A9B6 /* Kit.swift */; };
 		5C044F7A2B3DE6F3005F6951 /* portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C044F792B3DE6F3005F6951 /* portal.swift */; };
@@ -574,6 +576,8 @@
 		A1F1D000000000000000002A /* Tests/UpdateLocationTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateLocationTests.swift; sourceTree = "<group>"; };
 		A1F1D000000000000000002C /* Tests/UpdateLaunchTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateLaunchTests.swift; sourceTree = "<group>"; };
 		A1F1D000000000000000002E /* Tests/UpdateRecoveryTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateRecoveryTests.swift; sourceTree = "<group>"; };
+		A1F1D0000000000000000030 /* UpdateCache.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateCache.swift; sourceTree = "<group>"; };
+		A1F1D0000000000000000032 /* Tests/UpdateCacheTests.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = UpdateCacheTests.swift; sourceTree = "<group>"; };
 		0192A7ED2B017E190056F918 /* hi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hi; path = hi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		13BE56042D0E6963001C58EC /* en-AU */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-AU"; path = "en-AU.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		2658929724FC0F3B00FB3B6A /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
@@ -1334,6 +1338,7 @@
 				A1F1D000000000000000002A /* Tests/UpdateLocationTests.swift */,
 				A1F1D000000000000000002C /* Tests/UpdateLaunchTests.swift */,
 				A1F1D000000000000000002E /* Tests/UpdateRecoveryTests.swift */,
+				A1F1D0000000000000000032 /* Tests/UpdateCacheTests.swift */,
 				8B3679000000000000000003 /* Disk.swift */,
 				5E0C70032FBDB7DE00D9BA3E /* CombinedLayout.swift */,
 			);
@@ -1433,6 +1438,7 @@
 				A1F1D000000000000000000A /* AppUpdaterView.swift */,
 				A1F1D000000000000000000B /* ReleaseProof.swift */,
 				A1F1D000000000000000000C /* UpdateInstaller.swift */,
+				A1F1D0000000000000000030 /* UpdateCache.swift */,
 				A1F1D000000000000000000D /* UpdateLocation.swift */,
 				A1F1D000000000000000000E /* UpdateLaunch.swift */,
 				A1F1D000000000000000000F /* UpdateRecoveryUI.swift */,
@@ -2259,6 +2265,7 @@
 				A1F1D000000000000000001A /* AppUpdaterView.swift in Sources */,
 				A1F1D000000000000000001B /* ReleaseProof.swift in Sources */,
 				A1F1D000000000000000001C /* UpdateInstaller.swift in Sources */,
+				A1F1D0000000000000000031 /* UpdateCache.swift in Sources */,
 				A1F1D000000000000000001D /* UpdateLocation.swift in Sources */,
 				A1F1D000000000000000001E /* UpdateLaunch.swift in Sources */,
 				A1F1D000000000000000001F /* UpdateRecoveryUI.swift in Sources */,
@@ -2393,6 +2400,7 @@
 				A1F1D000000000000000002B /* Tests/UpdateLocationTests.swift in Sources */,
 				A1F1D000000000000000002D /* Tests/UpdateLaunchTests.swift in Sources */,
 				A1F1D000000000000000002F /* Tests/UpdateRecoveryTests.swift in Sources */,
+				A1F1D0000000000000000033 /* Tests/UpdateCacheTests.swift in Sources */,
 				9AAC5E41280ACC210043D892 /* RAM.swift in Sources */,
 				4A05F9BD83C04F70BFFF7F37 /* Kit.swift in Sources */,
 				8B3025000000000000000001 /* Bluetooth.swift in Sources */,
@@ -3076,7 +3084,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.2.4;
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.dpcau.monilite;
 				PRODUCT_NAME = MoniLite;
@@ -3113,7 +3121,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 0.2.3;
+				MARKETING_VERSION = 0.2.4;
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.dpcau.monilite;
 				PRODUCT_NAME = MoniLite;

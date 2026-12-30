@@ -212,6 +212,7 @@ open class WidgetWrapper: NSView, widget_p {
     public var shadowSize: CGSize
     internal var queue: DispatchQueue
     private var tightContent = false
+    internal var preferredColumnAlignment: NSTextAlignment { .center }
     
     // Live widgets may draw concurrently. Preview instances keep their default size.
     internal fileprivate(set) var prefersTightContent: Bool {
@@ -575,6 +576,13 @@ public class MenuBar {
         let layout = MenuBarLayout.layout(
             naturalWidths: widgets.map { $0.item.frame.width },
             widgetWidths: widgetWidths,
+            alignments: widgets.map { widget in
+                switch (widget.item as? WidgetWrapper)?.preferredColumnAlignment {
+                case .left: return .left
+                case .right: return .right
+                default: return .center
+                }
+            },
             moduleWidth: moduleWidth,
             spacing: Constants.Widget.spacing,
             merged: self.oneView,

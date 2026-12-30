@@ -48,9 +48,12 @@ final class AppUpdater {
     private let networkClient: UpdateNetworkClient
     private let packageVerifier: UpdatePackageVerifying
     private let fileRevealer: (URL) -> Void
+    private let trashItem: (URL) throws -> Void
     private let installer: UpdateInstalling
     private var operationTask: Task<Void, Never>?
     private var download: UpdateDownload?
+    private var cacheLease: (id: UUID, lock: UpdateCacheLease)?
+    private var isRemovingDownloads = false
     private(set) var installationUnavailable = false
     private(set) var state: UpdateState = .idle {
         didSet { self.onStateChange?(self.state) }
@@ -67,6 +70,7 @@ final class AppUpdater {
         networkClient: UpdateNetworkClient = URLSessionUpdateNetworkClient(),
         packageVerifier: UpdatePackageVerifying = UpdatePackageVerifier(),
         installer: UpdateInstalling = UpdateInstaller(),
+        trashItem: @escaping (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
         fileRevealer: @escaping (URL) -> Void = { NSWorkspace.shared.activateFileViewerSelecting([$0]) }
     ) {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -78,11 +82,51 @@ final class AppUpdater {
         self.networkClient = networkClient
         self.packageVerifier = packageVerifier
         self.installer = installer
+        self.trashItem = trashItem
         self.fileRevealer = fileRevealer
     }
     
+    private var cacheStore: UpdateCacheStore {
+        UpdateCacheStore(
+            root: self.cacheRoot, currentVersion: self.currentVersion, publicKey: self.publicKey,
+            protectedIDs: self.cacheLease.map { [$0.id] } ?? [], runningApps: UpdateCacheLease.runningAppURLs(),
+            trashItem: self.trashItem
+        )
+    }
+    
+    // Local inventory never starts a network request, resets a verified update
+    // or runs the housekeeping performed by an explicit update check.
+    func cachedUpdates() async throws -> [UpdateCacheEntry] {
+        let store = self.cacheStore
+        let read = Task.detached(priority: .utility) { try store.scan() }
+        return try await withTaskCancellationHandler {
+            try await read.value
+        } onCancel: {
+            read.cancel()
+        }
+    }
+    
+    func trashCachedUpdates(_ entries: [UpdateCacheEntry], batch: Bool) async throws -> Int {
+        guard !self.isRemovingDownloads, !self.state.isBusy, self.operationTask == nil,
+              !entries.isEmpty, batch || entries.count == 1 else { throw UpdateFailure.fileSystem }
+        self.isRemovingDownloads = true
+        defer { self.isRemovingDownloads = false }
+        let store = self.cacheStore
+        return try await Task.detached(priority: .userInitiated) { try store.trash(entries, batch: batch) }.value
+    }
+    
+    var updateCacheDirectory: URL? {
+        UpdateCacheStore.isTrustedRoot(self.cacheRoot) ? self.cacheRoot : nil
+    }
+    
+    func revealUpdateCache() -> Bool {
+        guard let directory = self.updateCacheDirectory else { return false }
+        self.fileRevealer(directory)
+        return true
+    }
+    
     func checkForUpdates() {
-        guard self.operationTask == nil, !self.state.isBusy else { return }
+        guard self.operationTask == nil, !self.state.isBusy, !self.isRemovingDownloads else { return }
         self.operationTask = Task {
             defer { self.operationTask = nil }
             await self.checkForUpdatesNow()
@@ -90,7 +134,7 @@ final class AppUpdater {
     }
     
     func downloadUpdate() {
-        guard self.operationTask == nil, case .available(let release) = self.state else { return }
+        guard self.operationTask == nil, !self.isRemovingDownloads, case .available(let release) = self.state else { return }
         self.operationTask = Task {
             defer { self.operationTask = nil }
             await self.downloadUpdateNow(release)
@@ -103,15 +147,16 @@ final class AppUpdater {
     }
     
     func checkForUpdatesNow() async {
-        guard !self.state.isBusy else { return }
+        guard !self.state.isBusy, !self.isRemovingDownloads else { return }
         guard !Task.isCancelled else { return }
         self.state = .checking
-        let previous = self.download?.id
-        let root = self.cacheRoot
+        let previous = self.download
         self.download = nil
+        self.cacheLease = nil
+        let store = self.cacheStore
         self.installationUnavailable = false
         do {
-            await Task.detached(priority: .utility) { UpdateDownload.prune(in: root, previous: previous) }.value
+            await Task.detached(priority: .utility) { store.prune(previous: previous) }.value
             try Task.checkCancellation()
             try UpdateURLPolicy.validateReleasesList(self.releasesURL)
             let request = Self.request(url: self.releasesURL, accept: "application/vnd.github+json")
@@ -131,7 +176,8 @@ final class AppUpdater {
     
     @discardableResult
     func downloadUpdateNow(_ release: UpdateRelease) async -> Bool {
-        guard case .available(let selected) = self.state, selected == release, release.version > self.currentVersion else { return false }
+        guard !self.isRemovingDownloads, case .available(let selected) = self.state,
+              selected == release, release.version > self.currentVersion else { return false }
         guard !Task.isCancelled else { return false }
         self.state = .downloading(release)
         var directory: URL?
@@ -142,9 +188,10 @@ final class AppUpdater {
             let item = UpdateDownload(id: UUID(), proof: proof)
             let folder = item.directory(in: self.cacheRoot)
             try FileManager.default.createDirectory(at: self.cacheRoot, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-            let root = try self.cacheRoot.resourceValues(forKeys: [.isSymbolicLinkKey, .isDirectoryKey])
-            guard root.isDirectory == true, root.isSymbolicLink != true else { throw UpdateFailure.fileSystem }
+            guard self.updateCacheDirectory != nil else { throw UpdateFailure.fileSystem }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            guard let lease = UpdateCacheLease.acquire(folder, shared: true) else { throw UpdateFailure.fileSystem }
+            self.cacheLease = (item.id, lease)
             directory = folder
             let archiveURL = folder.appendingPathComponent("MoniLite.zip")
             let file = try await self.networkClient.download(
@@ -166,15 +213,21 @@ final class AppUpdater {
                 archiveURL: archiveURL, destinationDirectory: folder, expectedVersion: release.version
             )
             try Task.checkCancellation()
-            guard Self.isLocalApp(package.appURL, within: folder), package.signature.isAllowedForManualInstallation else {
+            guard lease.isCurrent(folder), Self.isLocalApp(package.appURL, within: folder), package.signature.isAllowedForManualInstallation else {
                 throw UpdateFailure.invalidSignature
             }
             try item.recordOrigin(on: package.appURL)
+            // A receipt is for offline identification only; installation still
+            // authenticates the original proof and verifies a fresh ZIP copy.
+            try JSONEncoder().encode(item).write(to: folder.appendingPathComponent("update.json"), options: .atomic)
             self.download = item
             self.state = .verified(release, appURL: package.appURL, signature: package.signature)
             return true
         } catch {
-            if let directory { try? FileManager.default.removeItem(at: directory) }
+            if let directory, self.cacheLease?.lock.isCurrent(directory) == true, !UpdateCacheLease.isRunning(in: directory) {
+                try? FileManager.default.removeItem(at: directory)
+            }
+            self.cacheLease = nil
             self.state = Task.isCancelled ? .available(release) : .failed(Self.failure(from: error))
             return false
         }
@@ -210,7 +263,7 @@ final class AppUpdater {
     }
     
     var canInstall: Bool {
-        !self.installationUnavailable && self.verifiedAppURL != nil && self.installer.isAvailable
+        !self.isRemovingDownloads && !self.installationUnavailable && self.verifiedAppURL != nil && self.installer.isAvailable
     }
     
     func installAndRestart() {

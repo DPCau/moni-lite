@@ -51,6 +51,10 @@ public class StackWidget: WidgetWrapper {
         return .left
     }
     
+    internal override var preferredColumnAlignment: NSTextAlignment {
+        self.queue.sync { self.alignment }
+    }
+    
     public init(title: String, config: NSDictionary?, preview: Bool = false) {
         self.fitToContent = config?["Fit to content"] as? Bool ?? false
         if let config, preview {
@@ -162,7 +166,9 @@ public class StackWidget: WidgetWrapper {
         }
         
         var width: CGFloat = self.oneRowWidth
-        if !fixedSizeState {
+        if fixedSizeState {
+            width = max(width, entry.width.rounded(.up) + 2)
+        } else {
             width = self.columnWidth(entry.width, key: "one|\(element.key)", compact: compact)
         }
         
@@ -184,25 +190,42 @@ public class StackWidget: WidgetWrapper {
             alignment = self.alignment
         }
         
-        let key = "two|\(monospacedFontState)|\(alignment.rawValue)"
-        let attributes: () -> [NSAttributedString.Key: Any] = {
-            let font: NSFont = monospacedFontState
-                ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .light)
-                : NSFont.systemFont(ofSize: 10, weight: .light)
-            let style = NSMutableParagraphStyle()
-            style.alignment = alignment
-            return [
-                NSAttributedString.Key.font: font,
-                NSAttributedString.Key.foregroundColor: NSColor.textColor,
-                NSAttributedString.Key.paragraphStyle: style
-            ]
+        // A 30 pt explicit column leaves 26 pt for text in tight mode.
+        // Keep three-digit sensor values stable without narrowing other widgets.
+        func entry(_ value: String) -> WidgetTextCache.Entry {
+            let digits = value.prefix(3)
+            let suffix = value.dropFirst(3)
+            let narrow = compact && monospacedFontState && digits.count == 3
+                && digits.allSatisfy { $0 >= "0" && $0 <= "9" }
+                && ["W", "°", "°C", "°F"].contains(String(suffix))
+            let key = "two|\(monospacedFontState)|\(alignment.rawValue)|\(narrow)"
+            return self.textCache.entry(value, key: key) {
+                var font: NSFont = monospacedFontState
+                    ? NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .light)
+                    : NSFont.systemFont(ofSize: 10, weight: .light)
+                if narrow {
+                    var traits = font.fontDescriptor.object(forKey: .traits) as? [NSFontDescriptor.TraitKey: Any] ?? [:]
+                    traits[.width] = -0.1
+                    let descriptor = font.fontDescriptor.addingAttributes([.traits: traits])
+                    font = NSFont(descriptor: descriptor, size: 10) ?? font
+                }
+                let style = NSMutableParagraphStyle()
+                style.alignment = alignment
+                return [
+                    NSAttributedString.Key.font: font,
+                    NSAttributedString.Key.foregroundColor: NSColor.textColor,
+                    NSAttributedString.Key.paragraphStyle: style
+                ]
+            }
         }
         
-        let top = self.textCache.entry(topElement.value, key: key, attributes: attributes)
-        let bottom = bottomElement.map { self.textCache.entry($0.value, key: key, attributes: attributes) }
+        let top = entry(topElement.value)
+        let bottom = bottomElement.map { entry($0.value) }
         
         var width: CGFloat = self.twoRowWidth
-        if !fixedSizeState {
+        if fixedSizeState {
+            width = max(width, max(top.width, bottom?.width ?? 0).rounded(.up) + 2)
+        } else {
             let key = "two|\(topElement.key)|\(bottomElement?.key ?? "")"
             width = self.columnWidth(max(top.width, bottom?.width ?? 0), key: key, minimumTextWidth: 20, compact: compact)
         }
@@ -322,6 +345,7 @@ public class StackWidget: WidgetWrapper {
         }
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_alignment", value: key)
         self.display()
+        self.widthHandler?()
     }
 }
 

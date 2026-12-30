@@ -8,6 +8,55 @@ import CoreServices
 import Darwin
 import Foundation
 
+// Protect the directory itself, without creating marker files during a scan.
+// Download and installer processes may overlap; removal needs exclusive access.
+final class UpdateCacheLease {
+    private let descriptor: Int32
+    
+    private init(_ descriptor: Int32) {
+        self.descriptor = descriptor
+    }
+    
+    deinit { close(self.descriptor) }
+    
+    static func acquire(_ directory: URL, shared: Bool = false) -> UpdateCacheLease? {
+        guard directory.isFileURL else { return nil }
+        let descriptor = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+        guard descriptor >= 0 else { return nil }
+        let lease = UpdateCacheLease(descriptor)
+        guard flock(descriptor, (shared ? LOCK_SH : LOCK_EX) | LOCK_NB) == 0,
+              lease.isCurrent(directory) else { return nil }
+        return lease
+    }
+    
+    func isCurrent(_ directory: URL) -> Bool {
+        var locked = stat(), current = stat()
+        return fstat(self.descriptor, &locked) == 0 && lstat(directory.path, &current) == 0 &&
+            current.st_mode & S_IFMT == S_IFDIR && current.st_uid == geteuid() &&
+            locked.st_dev == current.st_dev && locked.st_ino == current.st_ino
+    }
+    
+    // Also protect a cached app opened manually in Finder, including a copy
+    // running on a read-only App Translocation mount.
+    static func runningAppURLs() -> [URL] {
+        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: AppBundleVerifier.expectedBundleIdentifier)
+        let bundles = Set([Bundle.main.bundleURL] + apps.compactMap(\.bundleURL))
+        var urls = bundles.map { $0.resolvingSymlinksInPath() }
+        for bundle in bundles where bundle.path.contains("/AppTranslocation/") {
+            if let mount = UpdateLocationFileSystem.readLiveMount(bundle.path),
+               mount.fileSystemType == "nullfs", mount.isReadOnly, mount.source.hasPrefix("/") {
+                urls.append(URL(fileURLWithPath: mount.source).resolvingSymlinksInPath())
+            }
+        }
+        return urls
+    }
+    
+    static func isRunning(in directory: URL) -> Bool {
+        let prefix = directory.resolvingSymlinksInPath().path + "/"
+        return self.runningAppURLs().contains { $0.path.hasPrefix(prefix) }
+    }
+}
+
 // IPC carries no file paths. Both instances derive the cache location from a UUID
 // and the only possible replacement target is their own installed bundle.
 struct UpdateDownload: Codable {
@@ -34,25 +83,6 @@ struct UpdateDownload: Codable {
             kLSQuarantineOriginURLKey as String: release
         ]
         try (url as NSURL).setResourceValue(properties, forKey: .quarantinePropertiesKey)
-    }
-    
-    // Discard only our own UUID-named cache directories. Do not delete a
-    // manually opened copy of the app or a different process's recent download.
-    static func prune(in root: URL, previous: UUID?, now: Date = Date()) {
-        let fm = FileManager.default
-        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .contentModificationDateKey]
-        guard let base = try? root.resourceValues(forKeys: keys), base.isDirectory == true, base.isSymbolicLink != true,
-              let entries = try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: Array(keys)) else { return }
-        let installed = Bundle.main.bundleURL.resolvingSymlinksInPath().path
-        for directory in entries {
-            let name = directory.lastPathComponent
-            guard let id = UUID(uuidString: String(name.dropFirst(7))), name == "update-" + id.uuidString,
-                  let values = try? directory.resourceValues(forKeys: keys), values.isDirectory == true, values.isSymbolicLink != true,
-                  let changed = values.contentModificationDate,
-                  id == previous || now.timeIntervalSince(changed) > 24 * 60 * 60,
-                  !installed.hasPrefix(directory.resolvingSymlinksInPath().path + "/") else { continue }
-            try? fm.removeItem(at: directory)
-        }
     }
     
     func directory(in root: URL) -> URL {
@@ -144,7 +174,9 @@ struct UpdateInstaller: UpdateInstalling {
     
     @MainActor
     private static func runWorker(_ item: UpdateDownload, parent: pid_t) async throws {
-        guard let app = self.target(for: Bundle.main.bundleURL) else { throw UpdateFailure.fileSystem }
+        guard let app = self.target(for: Bundle.main.bundleURL),
+              UpdateCacheStore.isTrustedRoot(UpdateDownload.cacheRoot),
+              let lease = UpdateCacheLease.acquire(item.directory(in: UpdateDownload.cacheRoot), shared: true) else { throw UpdateFailure.fileSystem }
         let original = try UpdateTransaction.identity(app)
         let fm = FileManager.default
         let staging = app.deletingLastPathComponent().appendingPathComponent(".monilite-\(UUID().uuidString)", isDirectory: true)
@@ -181,12 +213,12 @@ struct UpdateInstaller: UpdateInstalling {
         // The worker may still be executing from a mount of the OLD bundle.
         // Once swapped, validate the live path, not the worker’s old mount.
         preserveBackup = true
-        let outcome = await self.relaunch(transaction, oldPIDs: oldPIDs, download: item)
+        let outcome = await self.relaunch(transaction, oldPIDs: oldPIDs, download: item, lease: lease)
         preserveBackup = !transaction.canDiscardStaging(after: outcome)
     }
     
     @MainActor
-    private static func relaunch(_ transaction: UpdateTransaction, oldPIDs: Set<pid_t>, download: UpdateDownload) async -> UpdateLaunchOutcome {
+    private static func relaunch(_ transaction: UpdateTransaction, oldPIDs: Set<pid_t>, download: UpdateDownload, lease: UpdateCacheLease) async -> UpdateLaunchOutcome {
         let app = transaction.installed
         let environment = UpdateLaunchEnvironment(
             installedURL: app, backupURL: transaction.staged,
@@ -205,7 +237,9 @@ struct UpdateInstaller: UpdateInstalling {
             prompt: { await UpdateRecoveryUI.prompt(canOpenSettings: $0, isRunning: $1) },
             sleep: { try? await Task.sleep(nanoseconds: $0) },
             cleanupVerified: {
-                try? FileManager.default.removeItem(at: download.directory(in: UpdateDownload.cacheRoot))
+                let directory = download.directory(in: UpdateDownload.cacheRoot)
+                guard lease.isCurrent(directory), !UpdateCacheLease.isRunning(in: directory) else { return }
+                try? FileManager.default.removeItem(at: directory)
             },
             report: { message, reveal in
                 NSLog("%@", message)

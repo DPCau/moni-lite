@@ -13,15 +13,58 @@ import Kit
 final class CombinedLayoutTests: XCTestCase {
     func testDefaultModeAndPresetWidths() {
         XCTAssertEqual(CombinedMinimumWidth.defaultMode, .automatic)
+        XCTAssertEqual(CombinedMinimumWidth.modeKey, "CombinedModules_minimumWidth")
         XCTAssertEqual(CombinedMinimumWidth.mode(for: "unknown"), .automatic)
         XCTAssertEqual(CombinedMinimumWidth.width(mode: CombinedMinimumWidth.defaultMode.rawValue, customWidth: 160), 0)
         XCTAssertEqual(CombinedMinimumWidth.width(mode: "legacy-unknown", customWidth: 160), 0)
         XCTAssertEqual(CombinedMinimumWidth.width(mode: .fit, customWidth: 64), 1)
+        for width in [8, 12, 16, 20, 24, 28, 32, 36, 40, 44] {
+            let rawValue = String(width)
+            let mode = CombinedMinimumWidth.mode(for: rawValue)
+            XCTAssertEqual(mode.rawValue, rawValue)
+            XCTAssertEqual(CombinedMinimumWidth.width(mode: mode, customWidth: 64), CGFloat(width))
+        }
         XCTAssertEqual(CombinedMinimumWidth.width(mode: .compact, customWidth: 0), 48)
         XCTAssertEqual(CombinedMinimumWidth.width(mode: .comfortable, customWidth: 0), 64)
         XCTAssertEqual(CombinedMinimumWidth.width(mode: .spacious, customWidth: 0), 80)
         XCTAssertEqual(CombinedMinimumWidth.width(mode: .wide, customWidth: 0), 96)
         XCTAssertEqual(CombinedMinimumWidth.width(mode: .custom, customWidth: 104), 104)
+    }
+
+    func testLegacyPresetRawValuesKeepTheirStoredWidths() {
+        let legacyPresets: [(rawValue: String, width: CGFloat)] = [
+            ("compact", 48),
+            ("comfortable", 64),
+            ("spacious", 80),
+            ("wide", 96)
+        ]
+        for preset in legacyPresets {
+            let mode = CombinedMinimumWidth.mode(for: preset.rawValue)
+            XCTAssertEqual(mode.rawValue, preset.rawValue)
+            XCTAssertEqual(CombinedMinimumWidth.width(mode: preset.rawValue, customWidth: 1), preset.width)
+        }
+    }
+
+    func testPresetWidthsOnlyRaiseModulesBelowTheirMinimum() {
+        let narrowPreset = CombinedMinimumWidth.width(mode: "20", customWidth: 64)
+        let mediumPreset = CombinedMinimumWidth.width(mode: "32", customWidth: 64)
+        let narrowLayout = MenuBarLayout.layout(
+            naturalWidths: [18.5, 27, 40],
+            widgetWidths: [narrowPreset, narrowPreset, narrowPreset],
+            moduleWidth: 0,
+            merged: false
+        )
+        let mediumLayout = MenuBarLayout.layout(
+            naturalWidths: [18.5, 27, 40],
+            widgetWidths: [mediumPreset, mediumPreset, mediumPreset],
+            moduleWidth: 0,
+            merged: false
+        )
+
+        XCTAssertEqual(narrowLayout.modules.map(\.columnFrame.width), [20, 27, 40])
+        XCTAssertEqual(mediumLayout.modules.map(\.columnFrame.width), [32, 32, 40])
+        XCTAssertEqual(narrowLayout.modules.map(\.contentFrame.width), [18.5, 27, 40])
+        XCTAssertEqual(mediumLayout.modules.map(\.contentFrame.width), [18.5, 27, 40])
     }
     
     func testCustomWidthIsClampedAndMalformedValuesFallBack() {
@@ -156,6 +199,30 @@ final class CombinedLayoutTests: XCTestCase {
             XCTAssertEqual(layout.modules.first?.columnFrame.minX, width == 0 ? 2 : 0)
             self.assertColumns(layout, naturalWidths: [72])
         }
+    }
+    
+    func testWidgetAlignmentKeepsColumnAndHitGeometryStable() {
+        for merged in [false, true] {
+            for moduleWidth: CGFloat in [0, 120] {
+                let centered = MenuBarLayout.layout(naturalWidths: [23, 20, 27], widgetWidths: [30, 40, 50], moduleWidth: moduleWidth, merged: merged)
+                let aligned = MenuBarLayout.layout(naturalWidths: [23, 20, 27], widgetWidths: [30, 40, 50], alignments: [.left, .center, .right], moduleWidth: moduleWidth, merged: merged)
+                XCTAssertEqual(aligned.totalWidth, centered.totalWidth)
+                XCTAssertEqual(aligned.modules.map(\.columnFrame), centered.modules.map(\.columnFrame))
+                XCTAssertEqual(aligned.modules[0].contentFrame.minX, aligned.modules[0].columnFrame.minX)
+                XCTAssertEqual(aligned.modules[1].contentFrame.midX, aligned.modules[1].columnFrame.midX)
+                XCTAssertEqual(aligned.modules[2].contentFrame.maxX, aligned.modules[2].columnFrame.maxX)
+                for column in aligned.modules {
+                    XCTAssertEqual(aligned.moduleIndex(atX: column.columnFrame.minX), centered.moduleIndex(atX: column.columnFrame.minX))
+                }
+            }
+        }
+        let small = MenuBarLayout.layout(naturalWidths: [23], widgetWidths: [30], alignments: [.left], moduleWidth: 0, merged: true)
+        let large = MenuBarLayout.layout(naturalWidths: [29], widgetWidths: [30], alignments: [.left], moduleWidth: 0, merged: true)
+        XCTAssertEqual(small.modules[0].contentFrame.minX, large.modules[0].contentFrame.minX)
+        XCTAssertEqual(small.totalWidth, large.totalWidth)
+        let overflow = MenuBarLayout.layout(naturalWidths: [35], widgetWidths: [30], alignments: [.left], moduleWidth: 0, merged: true)
+        XCTAssertEqual(overflow.totalWidth, 35)
+        XCTAssertEqual(overflow.modules[0].contentFrame.width, 35)
     }
     
     private func assertColumns(_ layout: CombinedModulesLayout, naturalWidths: [CGFloat], file: StaticString = #file, line: UInt = #line) {

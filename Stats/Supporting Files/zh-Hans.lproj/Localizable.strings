@@ -611,3 +611,37 @@
 "Open Privacy & Security" = "前往隐私与安全性";
 "Restore Previous Version" = "恢复旧版本";
 "Keep Backup" = "保留备份";
+
+// Local update package management
+"Manage packages" = "管理…";
+"Show cache in Finder" = "在访达中显示缓存";
+"Cache status: Old" = "旧版";
+"Cache status: Current" = "当前版本";
+"Cache status: Duplicate" = "重复包";
+"Cache status: Pending" = "待安装";
+"Cache status: In use" = "使用中";
+"Cache status: Unknown" = "未知";
+"Local update packages: %ld · %@" = "本地安装包：%ld 个 · %@";
+"Could not load local update packages." = "无法读取本地安装包。";
+"Could not show the update cache in Finder." = "无法在访达中显示更新文件夹。";
+"Local update packages" = "本地安装包";
+"All versions" = "所有版本";
+"All statuses" = "所有状态";
+"Loading local update packages..." = "正在读取本地安装包…";
+"No local update packages." = "没有本地安装包。";
+"No packages match these filters." = "没有符合筛选条件的安装包。";
+"Only old and duplicate packages can be cleaned in batches." = "仅旧版和重复包可批量清理。";
+"Eligible in this list: %ld · %@" = "当前列表可批量清理 %ld 项 · %@";
+"Clean filtered old and duplicate packages" = "清理旧版和重复包…";
+"Move to Trash" = "移到废纸篓";
+"Protected package" = "已保护";
+"Unknown version" = "未知版本";
+"Multiple versions" = "多个版本";
+"ZIP and extracted app" = "ZIP + 应用";
+"Extracted app" = "解压副本";
+"Removing this cached copy does not uninstall Moni Lite." = "只移除缓存副本，不会卸载已安装的 Moni Lite。";
+"Move update packages to Trash?" = "将所选安装包移到废纸篓？";
+"Packages: %ld · Up to %@" = "共 %ld 个安装包 · 最多 %@";
+"Moving packages to the Trash..." = "正在将安装包移到废纸篓…";
+"Moved %ld of %ld package(s) to the Trash." = "已移到废纸篓：%ld 项，共 %ld 项。";
+"Could not move update packages to the Trash. Refresh to try again." = "无法将安装包移到废纸篓。请刷新后重试。";

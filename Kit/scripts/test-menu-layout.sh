@@ -89,6 +89,25 @@ for merged in [false, true] {
     }
 }
 
+// Alignment only moves content inside its existing column; widths and clicks stay put.
+for merged in [false, true] {
+    for target: CGFloat in [0, 120] {
+        let base = MenuBarLayout.layout(naturalWidths: [23, 20, 27], widgetWidths: [30, 40, 50], moduleWidth: target, merged: merged)
+        let row = MenuBarLayout.layout(naturalWidths: [23, 20, 27], widgetWidths: [30, 40, 50], alignments: [.left, .center, .right], moduleWidth: target, merged: merged)
+        check(row.totalWidth == base.totalWidth && row.modules.map(\.columnFrame) == base.modules.map(\.columnFrame), "alignment geometry")
+        check(row.modules[0].contentFrame.minX == row.modules[0].columnFrame.minX, "left")
+        check(row.modules[1].contentFrame.midX == row.modules[1].columnFrame.midX, "center")
+        check(row.modules[2].contentFrame.maxX == row.modules[2].columnFrame.maxX, "right")
+        for item in row.modules {
+            check(row.moduleIndex(atX: item.columnFrame.minX) == base.moduleIndex(atX: item.columnFrame.minX), "alignment hit")
+        }
+    }
+}
+for natural: CGFloat in [23, 29, 35] {
+    let row = MenuBarLayout.layout(naturalWidths: [natural], widgetWidths: [30], alignments: [.left], moduleWidth: 0, merged: true)
+    check(row.totalWidth == max(30, natural) && row.modules[0].contentFrame.minX == 0, "left anchored width \(natural)")
+}
+
 let empty = CombinedLayout.layout(naturalWidths: [], minimumWidths: [], outerPadding: 12, spacing: 3, separator: true, height: 22)
 check(empty.totalWidth == 0 && empty.separators.isEmpty && empty.moduleIndex(atX: 0) == nil, "empty row")
 for separator in [false, true] {
@@ -112,3 +131,30 @@ SWIFT
 
 "$swiftc_path" "${swift_flags[@]}" "$kit_dir/CombinedLayout.swift" "$sandbox/main.swift" -o "$sandbox/test-menu-layout"
 "$sandbox/test-menu-layout"
+
+# Exercise the same AppKit descriptor and drawing-width budget used by Stack.
+cat > "$sandbox/font-check.swift" <<'SWIFT'
+import AppKit
+import Darwin
+let base = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .light)
+var traits = base.fontDescriptor.object(forKey: .traits) as? [NSFontDescriptor.TraitKey: Any] ?? [:]
+traits[.width] = -0.1
+let font = NSFont(descriptor: base.fontDescriptor.addingAttributes([.traits: traits]), size: 10) ?? base
+func width(_ text: String, _ font: NSFont) -> CGFloat {
+    NSAttributedString(string: text, attributes: [.font: font]).size().width
+}
+for value in ["11W", "9.9W"] {
+    guard ceil(width(value, base)) + 4 <= 30 else { fatalError("\(value) exceeds 30 pt") }
+}
+for value in 100...999 {
+    for suffix in ["W", "°"] {
+        guard ceil(width("\(value)\(suffix)", font)) + 4 <= 30 else { fatalError("\(value)\(suffix) exceeds 30 pt") }
+    }
+}
+let temperatureWidth = ceil(width("100°C", font)) + 4
+print("100°C requires \(temperatureWidth) pt including insets")
+print("stack font width checks passed (100...999W and °)")
+SWIFT
+"$swiftc_path" "${swift_flags[@]}" "$sandbox/font-check.swift" -o "$sandbox/font-check"
+mkdir -p "$sandbox/home" "$sandbox/cache"
+env HOME="$sandbox/home" XDG_CACHE_HOME="$sandbox/cache" "$sandbox/font-check"

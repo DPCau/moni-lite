@@ -280,6 +280,36 @@ class KitTests: XCTestCase {
             scaleFactor: 2
         ), 40)
     }
+    
+    func testSpeedWidgetLayout_compactTwoRows() {
+        for stable in [false, true] {
+            for auto in [false, true] {
+                for visible in [false, true] {
+                    for icon in ["dots", "arrows", "chars", "none"] {
+                        for side in ["left", "right"] {
+                            let compact = SpeedWidgetLayout.usesCompactTwoRow(
+                                stableWidth: stable, automaticUnit: auto, valueWithUnits: visible, icon: icon, iconAlignment: side
+                            )
+                            XCTAssertEqual(compact, stable && auto && visible && icon == "dots" && side == "left")
+                        }
+                    }
+                }
+            }
+        }
+        
+        let small = SpeedWidgetLayout.CompactColumns(numberWidth: 7)
+        XCTAssertEqual(small.numberX, 7.5)
+        XCTAssertEqual(small.prefixX, 27)
+        XCTAssertEqual(small.suffixX, 33)
+        XCTAssertEqual(small.width, 44)
+        XCTAssertEqual(SpeedWidgetLayout.CompactColumns(numberWidth: 17.9).width, small.width)
+        let large = SpeedWidgetLayout.CompactColumns(numberWidth: 19.7, prefixWidth: 6.3, suffixWidth: 12.1)
+        XCTAssertEqual(large.numberX, small.numberX)
+        XCTAssertEqual(large.prefixX, 29)
+        XCTAssertEqual(large.suffixX, 36)
+        XCTAssertEqual(large.width, 49)
+    }
+    
     func testAppCapabilitiesTeamIdentifier() throws {
         XCTAssertEqual(AppCapabilities.validTeamIdentifier("ABCDE12345"), "ABCDE12345")
         XCTAssertEqual(AppCapabilities.validTeamIdentifier("a1B2c3D4e5"), "a1B2c3D4e5")

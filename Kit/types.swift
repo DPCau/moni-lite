@@ -80,7 +80,13 @@ public let CombinedModulesSpacings: [KeyValue_t] = [
 
 public let CombinedModulesMinimumWidths: [KeyValue_t] = [
     KeyValue_t(key: CombinedMinimumWidthMode.automatic.rawValue, value: "Automatic"),
-    KeyValue_t(key: CombinedMinimumWidthMode.fit.rawValue, value: "Fit content"),
+    KeyValue_t(key: CombinedMinimumWidthMode.fit.rawValue, value: "Fit content")
+] + [8, 12, 16, 20, 24, 28, 32, 36, 40, 44].compactMap { width in
+    // Only offer values understood by the preference and layout implementation.
+    let key = String(width)
+    guard CombinedMinimumWidthMode(rawValue: key) != nil else { return nil }
+    return KeyValue_t(key: key, value: "\(width) pt")
+} + [
     KeyValue_t(key: CombinedMinimumWidthMode.compact.rawValue, value: "48 pt"),
     KeyValue_t(key: CombinedMinimumWidthMode.comfortable.rawValue, value: "64 pt"),
     KeyValue_t(key: CombinedMinimumWidthMode.spacious.rawValue, value: "80 pt"),

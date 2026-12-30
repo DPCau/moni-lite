@@ -708,6 +708,34 @@ final class AppUpdaterTests: XCTestCase {
         XCTAssertNil(fixture.updater.verifiedDigest)
     }
     
+    func testLocalInventoryDoesNotRequestUpdatesOrDiscardVerifiedDownload() async throws {
+        let fixture = try self.makeFixture()
+        defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
+        let updater = fixture.updater
+        let empty = try await updater.cachedUpdates()
+        XCTAssertTrue(empty.isEmpty && fixture.network.dataRequests.isEmpty)
+        XCTAssertTrue(updater.revealUpdateCache())
+        XCTAssertEqual(fixture.revealed.values, [fixture.cacheRoot])
+        let release = try await self.availableRelease(from: fixture)
+        await updater.downloadUpdateNow(release)
+        let before = updater.state
+        let requests = fixture.network.dataRequests.count
+        let folder = try XCTUnwrap(fixture.network.downloadRequests.first?.destination.deletingLastPathComponent())
+        let receipt = try JSONDecoder().decode(UpdateDownload.self, from: Data(contentsOf: folder.appendingPathComponent("update.json")))
+        let inventory = try await updater.cachedUpdates()
+        let item = try XCTUnwrap(inventory.first)
+        XCTAssertEqual(item.id, receipt.id)
+        XCTAssertEqual(receipt.proof.sha256, updater.verifiedDigest)
+        XCTAssertEqual(item.version, release.version)
+        XCTAssertEqual(item.status, .inUse)
+        XCTAssertTrue(inventory.count == 1 && item.hasApp && item.hasArchive && !item.canTrash)
+        XCTAssertNil(UpdateCacheLease.acquire(folder))
+        XCTAssertEqual(updater.state, before)
+        XCTAssertTrue(updater.canInstall)
+        XCTAssertEqual(fixture.network.dataRequests.count, requests)
+        XCTAssertEqual(fixture.network.downloadRequests.count, 1)
+    }
+    
     func testDuplicateClickAndCancellationKeepAReusableDownload() async throws {
         let fixture = try self.makeFixture()
         defer { try? FileManager.default.removeItem(at: fixture.cacheRoot) }
@@ -1166,8 +1194,12 @@ private final class StubPackageVerifier: UpdatePackageVerifying {
         self.verifyCallCount += 1
         switch self.mode {
         case .success(let signature):
-            let appURL = destinationDirectory.appendingPathComponent("MoniLite.app", isDirectory: true)
-            try FileManager.default.createDirectory(at: appURL, withIntermediateDirectories: true)
+            let appURL = destinationDirectory.appendingPathComponent("Extracted-" + UUID().uuidString, isDirectory: true)
+                .appendingPathComponent("MoniLite.app", isDirectory: true)
+            let contents = appURL.appendingPathComponent("Contents", isDirectory: true)
+            try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+            let info = ["CFBundleIdentifier": AppBundleVerifier.expectedBundleIdentifier, "CFBundleShortVersionString": expectedVersion.description]
+            try PropertyListEncoder().encode(info).write(to: contents.appendingPathComponent("Info.plist"))
             return VerifiedPackage(appURL: appURL, signature: signature, architectures: ["arm64"])
         case .failure(let error):
             throw error

@@ -254,6 +254,29 @@ public enum SpeedTextSlot {
 public enum SpeedWidgetLayout {
     public static let iconSpacing: CGFloat = 2
     
+    /// Pinned positions for both rows. Larger font metrics can increase a column
+    /// without pushing the number's leading edge or clipping the unit.
+    public struct CompactColumns {
+        public static let dotSize: CGFloat = 6
+        public let numberX: CGFloat = Self.dotSize + 1.5
+        public let numberWidth: CGFloat
+        public let prefixWidth: CGFloat
+        public let suffixWidth: CGFloat
+        public var prefixX: CGFloat { self.numberX + self.numberWidth + 1.5 }
+        public var suffixX: CGFloat { self.prefixX + self.prefixWidth }
+        public var width: CGFloat { self.suffixX + self.suffixWidth }
+        
+        public init(numberWidth: CGFloat, prefixWidth: CGFloat = 6, suffixWidth: CGFloat = 11) {
+            self.numberWidth = max(18, ceil(numberWidth))
+            self.prefixWidth = max(6, ceil(prefixWidth))
+            self.suffixWidth = max(11, ceil(suffixWidth))
+        }
+    }
+    
+    public static func usesCompactTwoRow(stableWidth: Bool, automaticUnit: Bool, valueWithUnits: Bool, icon: String, iconAlignment: String) -> Bool {
+        stableWidth && automaticUnit && valueWithUnits && icon == "dots" && iconAlignment == "left"
+    }
+    
     public static func arrowWidth(scaleFactor: CGFloat) -> CGFloat {
         let scaleFactor = max(1, scaleFactor)
         let arrowSize: CGFloat = 3 + (scaleFactor / 2)
