@@ -175,7 +175,7 @@ public struct Units {
             return (String(format: "%.1f", value/1_000_000_000_000), "T\(stringBase)/s")
         }
     }
-
+    
     /// Returns the same unit selected by `getReadableTuple`, but keeps the
     /// numeric value as a `Double` for layouts that need to apply their own
     /// precision policy. This avoids parsing a localized display string back
@@ -250,7 +250,7 @@ public enum SpeedTextSlot {
             self.unit = unit
         }
     }
-
+    
     public static let autoSampleValues: [Int64] = [
         0,
         999_499,
@@ -286,7 +286,7 @@ public enum SpeedTextSlot {
             )
         }
     }
-
+    
     /// Formats a numeric value as a compact three-significant-digit number
     /// without changing the unit-selection policy owned by `Units`.
     ///
@@ -319,7 +319,7 @@ public enum SpeedTextSlot {
         
         return CompactTuple(number: number, unit: unit)
     }
-
+    
     /// Uses the existing unit/turnover semantics and only changes the number
     /// slot for compact rendering.
     public static func compactTuple(
@@ -342,6 +342,33 @@ public enum SpeedTextSlot {
         let stable = stableTextWidth > 0 ? max(0, stableTextWidth) + inset : 0
         let measured = max(0, measuredTextWidth) + inset
         return max(max(0, reservedWidth), stable, measured)
+    }
+}
+
+/// Independent activity levels from the same bytes/sec samples as the text widget.
+/// Display units and recent peaks intentionally have no effect on the scale.
+public struct SpeedMeter {
+    private static let thresholds: [Int64] = [1, 10_000, 100_000, 1_000_000, 10_000_000]
+    public static let segmentCount = thresholds.count
+    public static let width: CGFloat = 16
+    public private(set) var download = 0
+    public private(set) var upload = 0
+    
+    public init() {}
+    
+    public mutating func update(download: Int64, upload: Int64) {
+        self.download = Self.level(download, previous: self.download)
+        self.upload = Self.level(upload, previous: self.upload)
+    }
+    
+    private static func level(_ rate: Int64, previous: Int) -> Int {
+        // A lit segment releases 10% below its threshold. The first still
+        // switches off at zero, with no timer or delayed redraw.
+        for (index, threshold) in self.thresholds.enumerated() {
+            let limit = previous > index ? threshold - threshold / 10 : threshold
+            if rate < limit { return index }
+        }
+        return self.segmentCount
     }
 }
 
@@ -390,7 +417,7 @@ public enum SpeedWidgetLayout {
     public static func usesCompactTwoRow(stableWidth: Bool, automaticUnit: Bool, valueWithUnits: Bool, icon _: String, iconAlignment: String) -> Bool {
         stableWidth && automaticUnit && valueWithUnits && (iconAlignment == "left" || iconAlignment == "right")
     }
-
+    
     public static func compactCharacter(
         icon: String,
         inputSymbol: String,
@@ -400,7 +427,7 @@ public enum SpeedWidgetLayout {
         guard icon == "chars" else { return nil }
         return isInput ? inputSymbol : outputSymbol
     }
-
+    
     /// Keeps the existing custom direction-symbol rules in one place for both
     /// regular and compact arrow drawing.
     public static func arrowEndpoints(

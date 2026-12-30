@@ -30,7 +30,7 @@ final class CombinedLayoutTests: XCTestCase {
         XCTAssertEqual(CombinedMinimumWidth.width(mode: .wide, customWidth: 0), 96)
         XCTAssertEqual(CombinedMinimumWidth.width(mode: .custom, customWidth: 104), 104)
     }
-
+    
     func testLegacyPresetRawValuesKeepTheirStoredWidths() {
         let legacyPresets: [(rawValue: String, width: CGFloat)] = [
             ("compact", 48),
@@ -44,7 +44,7 @@ final class CombinedLayoutTests: XCTestCase {
             XCTAssertEqual(CombinedMinimumWidth.width(mode: preset.rawValue, customWidth: 1), preset.width)
         }
     }
-
+    
     func testPresetWidthsOnlyRaiseModulesBelowTheirMinimum() {
         let narrowPreset = CombinedMinimumWidth.width(mode: "20", customWidth: 64)
         let mediumPreset = CombinedMinimumWidth.width(mode: "32", customWidth: 64)
@@ -60,7 +60,7 @@ final class CombinedLayoutTests: XCTestCase {
             moduleWidth: 0,
             merged: false
         )
-
+        
         XCTAssertEqual(narrowLayout.modules.map(\.columnFrame.width), [20, 27, 40])
         XCTAssertEqual(mediumLayout.modules.map(\.columnFrame.width), [32, 32, 40])
         XCTAssertEqual(narrowLayout.modules.map(\.contentFrame.width), [18.5, 27, 40])
@@ -147,6 +147,20 @@ final class CombinedLayoutTests: XCTestCase {
         XCTAssertEqual(layout.modules.map(\.columnFrame.width), [20, 44, 18])
         XCTAssertEqual(layout.modules.map(\.contentFrame.minX), [2, 30, 68])
         self.assertColumns(layout, naturalWidths: [20, 30, 18])
+    }
+    
+    func testSpeedMeterHonorsWidgetAndModuleMinimumsWithoutScaling() {
+        let fit = CombinedMinimumWidth.width(mode: .fit, customWidth: 64)
+        for merged in [false, true] {
+            for (widget, module, total) in [(fit, fit, 16), (8, 12, 16), (20, fit, 20), (fit, 48, 48)] {
+                let layout = MenuBarLayout.layout(
+                    naturalWidths: [SpeedMeter.width], widgetWidths: [widget], moduleWidth: module, merged: merged
+                )
+                XCTAssertEqual(layout.totalWidth, CGFloat(total))
+                XCTAssertEqual(layout.modules.first?.contentFrame.width, 16)
+                XCTAssertEqual(layout.moduleIndex(atX: layout.totalWidth - 1), 0)
+            }
+        }
     }
     
     func testMergedWidthShrinksEdgesBeforeGaps() {

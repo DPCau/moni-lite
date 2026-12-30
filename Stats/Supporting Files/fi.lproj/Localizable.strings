@@ -209,6 +209,7 @@
 "Display mode" = "Näyttötila";
 "One row" = "Yksi rivi";
 "Two rows" = "Kaksi riviä";
+"Bidirectional meter" = "Kaksisuuntainen mittari";
 "Mini widget" = "Pieni"; // translategemma:4b
 "Line chart widget" = "Viivakaavio";
 "Bar chart widget" = "Pylväskaavio";

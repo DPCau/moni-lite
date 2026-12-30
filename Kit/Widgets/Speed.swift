@@ -24,6 +24,10 @@ public class SpeedWidget: WidgetWrapper {
     private var iconAlignmentState: String = "left"
     private var displayValueState: String = "oi"
     private var stableTextSlotState: Bool = false
+    private let supportsMeter: Bool
+    private var meter: SpeedMeter?
+    private weak var pictogramSection: PreferencesSection?
+    private weak var numberSection: PreferencesSection?
     
     private var inputColorState: SColor = .secondBlue
     private var outputColorState: SColor = .secondRed
@@ -53,7 +57,7 @@ public class SpeedWidget: WidgetWrapper {
     private var inputColor: (String) -> NSColor {{ state in
         if state == "none" { return .textColor }
         var color = self.monochromeState ? MonochromeColor.blue : (self.inputColorState.additional as? NSColor ?? NSColor.systemBlue)
-        if self.inputValue < 1024 {
+        if state != "constant" && self.inputValue < 1024 {
             if state == "transparent" {
                 color = .clear
             } else if state == "default" {
@@ -65,7 +69,7 @@ public class SpeedWidget: WidgetWrapper {
     private var outputColor: (String) -> NSColor {{ state in
         if state == "none" { return .textColor }
         var color = self.monochromeState ? MonochromeColor.red : (self.outputColorState.additional as? NSColor ?? NSColor.red)
-        if self.outputValue < 1024 {
+        if state != "constant" && self.outputValue < 1024 {
             if state == "transparent" {
                 color = .clear
             } else if state == "default" {
@@ -97,6 +101,7 @@ public class SpeedWidget: WidgetWrapper {
     
     public init(title: String, config: NSDictionary?, preview: Bool = false) {
         let widgetTitle: String = title
+        self.supportsMeter = config?["Bidirectional meter"] as? Bool ?? false
         if config != nil {
             if let symbols = config!["Symbols"] as? NSDictionary {
                 if let i = symbols["Input"] as? String { self.symbols.input = i }
@@ -134,6 +139,9 @@ public class SpeedWidget: WidgetWrapper {
             self.iconColorState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_iconColor", defaultValue: self.iconColorState)
             self.displayValueState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_displayValue", defaultValue: self.displayValueState)
             self.stableTextSlotState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_stableTextSlot", defaultValue: self.stableTextSlotState)
+            if self.supportsMeter && self.displayValueState.count == 2 && Store.shared.bool(key: self.meterKey, defaultValue: false) {
+                self.meter = SpeedMeter()
+            }
         }
         
         if preview {
@@ -161,6 +169,12 @@ public class SpeedWidget: WidgetWrapper {
     
     public override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        
+        if self.supportsMeter, let meter = self.queue.sync(execute: { self.meter }) {
+            self.drawMeter(meter)
+            self.setWidth(SpeedMeter.width)
+            return
+        }
         
         var width: CGFloat = 0
         switch self.modeState {
@@ -562,10 +576,15 @@ public class SpeedWidget: WidgetWrapper {
         valueColor.isEnabled = self.valueState
         self.valueColorView = valueColor
         
+        let metering = self.queue.sync { self.meter != nil }
+        var modes = SensorsWidgetMode.filter { $0.key == "oneRow" || $0.key == "twoRows" }
+        if self.supportsMeter {
+            modes.append(KeyValue_t(key: "meter", value: "Bidirectional meter"))
+        }
         let displayMode = self.selectView(
             action: #selector(self.changeDisplayMode),
-            items: SensorsWidgetMode.filter({ $0.key == "oneRow" || $0.key == "twoRows"}),
-            selected: self.modeState
+            items: modes,
+            selected: metering ? "meter" : self.modeState
         )
         displayMode.isEnabled = self.displayValueState.count > 1
         self.displayModeView = displayMode
@@ -585,7 +604,7 @@ public class SpeedWidget: WidgetWrapper {
             PreferencesRow(localizedString("Display mode"), component: displayMode)
         ]))
         
-        view.addArrangedSubview(PreferencesSection([
+        let pictogramSection = PreferencesSection([
             PreferencesRow(localizedString("Pictogram"), component: self.selectView(
                 action: #selector(self.toggleIcon),
                 items: SpeedPictogram,
@@ -593,9 +612,12 @@ public class SpeedWidget: WidgetWrapper {
             )),
             PreferencesRow(localizedString("Colorize"), component: iconColor),
             PreferencesRow(localizedString("Alignment"), component: iconAlignment)
-        ]))
+        ])
+        view.addArrangedSubview(pictogramSection)
+        self.pictogramSection = pictogramSection
+        pictogramSection.isHidden = metering
         
-        view.addArrangedSubview(PreferencesSection([
+        let numberSection = PreferencesSection([
             PreferencesRow(localizedString("Value"), component: self.switchView(
                 action: #selector(self.toggleValue),
                 state: self.valueState
@@ -610,7 +632,10 @@ public class SpeedWidget: WidgetWrapper {
                 action: #selector(self.toggleStableTextSlot),
                 state: self.stableTextSlotState
             ))
-        ]))
+        ])
+        view.addArrangedSubview(numberSection)
+        self.numberSection = numberSection
+        numberSection.isHidden = metering
         
         view.addArrangedSubview(PreferencesSection([
             PreferencesRow(localizedString("Monochrome accent"), component: self.switchView(
@@ -632,11 +657,12 @@ public class SpeedWidget: WidgetWrapper {
         return view
     }
     
-    @objc private func changeDisplayValue(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+    @objc private func changeDisplayValue(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
         self.displayValueState = key
         
         if key.count == 1 {
+            self.setMeterEnabled(false)
             if self.modeState != "oneRow" {
                 self.modeState = "oneRow"
                 Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_mode", value: self.modeState)
@@ -649,10 +675,13 @@ public class SpeedWidget: WidgetWrapper {
         self.display()
     }
     
-    @objc private func changeDisplayMode(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
-        self.modeState = key
-        Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_mode", value: key)
+    @objc private func changeDisplayMode(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
+        self.setMeterEnabled(key == "meter")
+        if key != "meter" {
+            self.modeState = key
+            Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_mode", value: key)
+        }
         self.display()
     }
     
@@ -715,8 +744,8 @@ public class SpeedWidget: WidgetWrapper {
     }
     
     public func setValue(input: Int64, output: Int64) {
-        let input = abs(input)
-        let output = abs(output)
+        let input = Int64(clamping: input.magnitude)
+        let output = Int64(clamping: output.magnitude)
         let updated = self.queue.sync { () -> Bool in
             var updated = false
             if self._inputValue != input {
@@ -726,6 +755,9 @@ public class SpeedWidget: WidgetWrapper {
             if self._outputValue != output {
                 self._outputValue = output
                 updated = true
+            }
+            if updated {
+                self.meter?.update(download: input, upload: output)
             }
             return updated
         }
@@ -763,6 +795,55 @@ public class SpeedWidget: WidgetWrapper {
         }
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_iconColor", value: key)
         self.display()
+    }
+}
+
+// MARK: - Bidirectional meter
+
+private extension SpeedWidget {
+    // Keep the last text mode readable by older versions of the app.
+    var meterKey: String { "\(self.title)_\(self.type.rawValue)_meter" }
+    
+    func setMeterEnabled(_ enabled: Bool) {
+        guard self.supportsMeter else { return }
+        self.queue.sync {
+            self.meter = enabled ? SpeedMeter() : nil
+            self.meter?.update(download: self._inputValue, upload: self._outputValue)
+        }
+        Store.shared.set(key: self.meterKey, value: enabled)
+        self.pictogramSection?.isHidden = enabled
+        self.numberSection?.isHidden = enabled
+    }
+    
+    func drawMeter(_ meter: SpeedMeter) {
+        let inputFirst = self.displayValueState == "io"
+        let right = SpeedMeter.width - 7
+        self.drawMeterColumn(x: inputFirst ? 0 : right, level: meter.download, downward: true, color: self.inputColor("constant"))
+        self.drawMeterColumn(x: inputFirst ? right : 0, level: meter.upload, downward: false, color: self.outputColor("constant"))
+    }
+    
+    func drawMeterColumn(x: CGFloat, level: Int, downward: Bool, color: NSColor) {
+        let height = min(self.bounds.height, 18)
+        let bottom = floor((self.bounds.height - height) / 2)
+        let step = height / CGFloat(SpeedMeter.segmentCount + 1)
+        let barHeight = step * 2 / 3
+        let dim = NSColor.labelColor.withAlphaComponent(0.2)
+        for index in 0..<SpeedMeter.segmentCount {
+            let offset = CGFloat(index) * step
+            let y = downward ? bottom + height - offset - barHeight : bottom + offset
+            let bar = CGRect(x: x + 1, y: y, width: 5, height: barHeight)
+            (index < level ? color : dim).setFill()
+            NSBezierPath(roundedRect: bar, xRadius: 0.5, yRadius: 0.5).fill()
+        }
+        let tip = downward ? bottom : bottom + height
+        let base = downward ? tip + step : tip - step
+        let arrow = NSBezierPath()
+        arrow.move(to: CGPoint(x: x, y: base))
+        arrow.line(to: CGPoint(x: x + 3.5, y: tip))
+        arrow.line(to: CGPoint(x: x + 7, y: base))
+        arrow.close()
+        (level > 0 ? color : dim).setFill()
+        arrow.fill()
     }
 }
 
@@ -814,7 +895,7 @@ private extension SpeedWidget {
         self.drawCompactIcon(columns)
         return columns.width
     }
-
+    
     /// Draws the selected compact icon without changing its configured type.
     /// Text-slot stability and pictogram selection are deliberately separate.
     private func drawCompactIcon(_ columns: SpeedWidgetLayout.CompactColumns) {

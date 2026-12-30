@@ -209,6 +209,7 @@
 "Display mode" = "Режим отображения";
 "One row" = "Один ряд";
 "Two rows" = "Два ряда";
+"Bidirectional meter" = "Двунаправленный индикатор";
 "Mini widget" = "Мини";
 "Line chart widget" = "Линейный график";
 "Bar chart widget" = "Гистограмма";

@@ -164,7 +164,7 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 1_000_000_000_000).getReadableSpeed(), "1.0 TB/s")
         XCTAssertEqual(Units(bytes: 999_900_000_000_000).getReadableSpeed(), "999.9 TB/s")
     }
-
+    
     func testSpeedTextSlot_compactThreeSignificantDigits() throws {
         let cases: [(input: Double, expected: String)] = [
             (0, "0.00"),
@@ -188,22 +188,22 @@ class KitTests: XCTestCase {
             XCTAssertEqual(compact.unit, "KB/s")
         }
     }
-
+    
     func testSpeedTextSlot_compactPreservesUnitsAndBoundaries() throws {
         let one = SpeedTextSlot.compactTuple(bytes: 1_000_000)
         XCTAssertEqual(one.number, "1.00")
         XCTAssertEqual(one.unit, "MB/s")
         XCTAssertEqual(one.text, "1.00MB/s")
-
+        
         let three = SpeedTextSlot.compactTuple(bytes: 108_000)
         XCTAssertEqual(three.number, "108 ")
         XCTAssertEqual(three.unit, "KB/s")
         XCTAssertEqual(three.text, "108 KB/s")
-
+        
         let four = SpeedTextSlot.compactTuple(bytes: 999_500)
         XCTAssertEqual(four.number, "1000")
         XCTAssertEqual(four.unit, "KB/s")
-
+        
         let fixedNumeric = Units(bytes: 12_340_000).getReadableNumericTuple(unit: "MB")
         let fixed = SpeedTextSlot.compactTuple(value: fixedNumeric.0, unit: fixedNumeric.1)
         XCTAssertEqual(fixed.number, "12.3")
@@ -353,7 +353,7 @@ class KitTests: XCTestCase {
         XCTAssertEqual(large.prefixX, 29)
         XCTAssertEqual(large.suffixX, 36)
         XCTAssertEqual(large.width, 49)
-
+        
         let right = SpeedWidgetLayout.CompactColumns(
             numberWidth: 17.9,
             prefixWidth: 6.3,
@@ -377,7 +377,7 @@ class KitTests: XCTestCase {
             stableWidth: true, automaticUnit: true, valueWithUnits: true,
             icon: "chars", iconAlignment: "left"
         ), true)
-
+        
         let none = SpeedWidgetLayout.CompactColumns(
             numberWidth: 17.9, iconWidth: 0, iconAlignment: "left"
         )
@@ -387,14 +387,14 @@ class KitTests: XCTestCase {
         XCTAssertNil(SpeedWidgetLayout.compactCharacter(
             icon: "none", inputSymbol: "⇣", outputSymbol: "⇡", isInput: true
         ))
-
+        
         XCTAssertEqual(SpeedWidgetLayout.compactCharacter(
             icon: "chars", inputSymbol: "⇣", outputSymbol: "⇡", isInput: true
         ), "⇣")
         XCTAssertEqual(SpeedWidgetLayout.compactCharacter(
             icon: "chars", inputSymbol: "⇣", outputSymbol: "⇡", isInput: false
         ), "⇡")
-
+        
         let customDown = SpeedWidgetLayout.arrowEndpoints(
             x: 3, top: 1, bottom: 8, symbol: "D"
         )
@@ -405,6 +405,120 @@ class KitTests: XCTestCase {
         )
         XCTAssertEqual(customUp.start.y, 1)
         XCTAssertEqual(customUp.end.y, 8)
+    }
+    
+    func testSpeedMeterUsesIndependentByteRates() {
+        let thresholds: [Int64] = [1, 10_000, 100_000, 1_000_000, 10_000_000]
+        XCTAssertEqual(SpeedMeter.segmentCount, thresholds.count)
+        for (index, threshold) in thresholds.enumerated() {
+            var meter = SpeedMeter()
+            meter.update(download: threshold - 1, upload: threshold)
+            XCTAssertEqual(meter.download, index)
+            XCTAssertEqual(meter.upload, index + 1)
+            meter.update(download: threshold, upload: 0)
+            XCTAssertEqual(meter.download, index + 1)
+            XCTAssertEqual(meter.upload, 0)
+        }
+        var meter = SpeedMeter()
+        meter.update(download: .max, upload: -1)
+        XCTAssertEqual(meter.download, 5)
+        XCTAssertEqual(meter.upload, 0)
+        meter.update(download: 0, upload: .max)
+        XCTAssertEqual(meter.download, 0)
+        XCTAssertEqual(meter.upload, 5)
+    }
+    
+    func testSpeedMeterReleaseDoesNotFlickerOrDelayIdle() {
+        for (index, threshold) in [Int64(10_000), 100_000, 1_000_000, 10_000_000].enumerated() {
+            var meter = SpeedMeter()
+            meter.update(download: threshold, upload: 0)
+            let release = threshold - threshold / 10
+            meter.update(download: release, upload: release)
+            XCTAssertEqual(meter.download, index + 2)
+            XCTAssertEqual(meter.upload, index + 1)
+            meter.update(download: release - 1, upload: threshold)
+            XCTAssertEqual(meter.download, index + 1)
+            XCTAssertEqual(meter.upload, index + 2)
+            meter.update(download: 0, upload: 0)
+            XCTAssertEqual(meter.download, 0)
+            XCTAssertEqual(meter.upload, 0)
+        }
+    }
+    
+    @MainActor
+    func testSpeedMeterModeKeepsWidthAndRestoresTextSettings() throws {
+        let title = "MeterTest-\(UUID().uuidString)"
+        let prefix = "\(title)_speed_"
+        let store = Store.shared
+        defer {
+            for key in ["meter", "mode", "icon", "stableTextSlot", "displayValue"] {
+                store.remove(prefix + key)
+            }
+        }
+        store.set(key: prefix + "icon", value: "none")
+        store.set(key: prefix + "stableTextSlot", value: true)
+        let config: NSDictionary = ["Bidirectional meter": true]
+        let widget = SpeedWidget(title: title, config: config)
+        func popUp(_ view: NSView, option: String) -> NSPopUpButton? {
+            if let button = view as? NSPopUpButton, button.itemArray.contains(where: { $0.representedObject as? String == option }) {
+                return button
+            }
+            for child in view.subviews {
+                if let match = popUp(child, option: option) { return match }
+            }
+            return nil
+        }
+        func select(_ option: String, in button: NSPopUpButton) throws {
+            let index = try XCTUnwrap(button.itemArray.firstIndex { $0.representedObject as? String == option })
+            button.selectItem(at: index)
+            XCTAssertTrue(button.sendAction(button.action, to: button.target))
+        }
+        let controls = widget.settings()
+        let mode = try XCTUnwrap(popUp(controls, option: "meter"))
+        XCTAssertEqual(mode.selectedItem?.representedObject as? String, "twoRows")
+        XCTAssertNil(popUp(SpeedWidget(title: title, config: nil).settings(), option: "meter"))
+        let image = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 128, pixelsHigh: Int(widget.bounds.height),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        ))
+        let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: image))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        widget.draw(widget.bounds)
+        let textWidth = widget.shadowSize.width
+        XCTAssertGreaterThan(textWidth, 16)
+        try select("meter", in: mode)
+        for rate: Int64 in [0, 1, 10_000, 100_000, 1_000_000, 10_000_000, .max, .min] {
+            widget.setValue(input: rate, output: rate == 0 ? .max : 0)
+            widget.draw(widget.bounds)
+            XCTAssertEqual(widget.shadowSize.width, 16)
+        }
+        let direction = try XCTUnwrap(popUp(controls, option: "io"))
+        for (order, activeX, idleX) in [("oi", 12, 3), ("io", 3, 12)] {
+            try select(order, in: direction)
+            context.cgContext.clear(CGRect(origin: .zero, size: image.size))
+            widget.draw(widget.bounds)
+            let y = image.pixelsHigh / 2
+            XCTAssertGreaterThan(try XCTUnwrap(image.colorAt(x: activeX, y: y)).alphaComponent, 0.9)
+            XCTAssertLessThan(try XCTUnwrap(image.colorAt(x: idleX, y: y - 1)).alphaComponent, 0.3)
+            XCTAssertEqual(try XCTUnwrap(image.colorAt(x: 16, y: y)).alphaComponent, 0)
+        }
+        let reopened = SpeedWidget(title: title, config: config)
+        reopened.draw(reopened.bounds)
+        XCTAssertEqual(reopened.shadowSize.width, 16)
+        try select("twoRows", in: mode)
+        widget.setValue(input: 0, output: 0)
+        widget.draw(widget.bounds)
+        XCTAssertEqual(widget.shadowSize.width, textWidth)
+        XCTAssertEqual(store.string(key: prefix + "icon", defaultValue: ""), "none")
+        XCTAssertTrue(store.bool(key: prefix + "stableTextSlot", defaultValue: false))
+        try select("meter", in: mode)
+        try select("i", in: direction)
+        XCTAssertFalse(mode.isEnabled)
+        XCTAssertEqual(mode.selectedItem?.representedObject as? String, "oneRow")
+        XCTAssertFalse(store.bool(key: prefix + "meter", defaultValue: true))
     }
     
     func testAppCapabilitiesTeamIdentifier() throws {

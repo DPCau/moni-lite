@@ -209,6 +209,7 @@
 "Display mode" = "显示模式";
 "One row" = "单行";
 "Two rows" = "双行";
+"Bidirectional meter" = "双向电平";
 "Mini widget" = "迷你";
 "Line chart widget" = "折线图";
 "Bar chart widget" = "柱状图";

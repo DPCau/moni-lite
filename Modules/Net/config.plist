@@ -21,6 +21,8 @@
 		<dict>
 			<key>Default</key>
 			<true/>
+			<key>Bidirectional meter</key>
+			<true/>
 			<key>Symbols</key>
 			<dict>
 				<key>Output</key>
