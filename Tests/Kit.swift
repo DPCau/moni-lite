@@ -363,9 +363,12 @@ class KitTests: XCTestCase {
         )
         XCTAssertEqual(right.numberX, 0)
         XCTAssertEqual(right.prefixX, 19.5)
-        XCTAssertEqual(right.suffixX, 26)
-        XCTAssertEqual(right.iconX, 39)
-        XCTAssertEqual(right.width, 48)
+        XCTAssertEqual(right.suffixX, 26.5)
+        XCTAssertEqual(right.iconX, 41)
+        XCTAssertEqual(right.width, 50)
+        let left = SpeedWidgetLayout.CompactColumns(numberWidth: 17.9, prefixWidth: 6.3, suffixWidth: 12.1, iconWidth: 9)
+        XCTAssertEqual(right.width, left.width)
+        XCTAssertGreaterThanOrEqual(right.iconX, right.suffixX + right.suffixWidth)
         XCTAssertEqual(SpeedWidgetLayout.usesCompactTwoRow(
             stableWidth: true, automaticUnit: true, valueWithUnits: true,
             icon: "arrows", iconAlignment: "right"

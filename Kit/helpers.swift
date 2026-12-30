@@ -387,8 +387,7 @@ public enum SpeedWidgetLayout {
         }
     }
     
-    public static func usesCompactTwoRow(stableWidth: Bool, automaticUnit: Bool, valueWithUnits: Bool, icon: String, iconAlignment: String) -> Bool {
-        _ = icon
+    public static func usesCompactTwoRow(stableWidth: Bool, automaticUnit: Bool, valueWithUnits: Bool, icon _: String, iconAlignment: String) -> Bool {
         stableWidth && automaticUnit && valueWithUnits && (iconAlignment == "left" || iconAlignment == "right")
     }
 
