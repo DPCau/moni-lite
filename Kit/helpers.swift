@@ -175,6 +175,35 @@ public struct Units {
             return (String(format: "%.1f", value/1_000_000_000_000), "T\(stringBase)/s")
         }
     }
+
+    /// Returns the same unit selected by `getReadableTuple`, but keeps the
+    /// numeric value as a `Double` for layouts that need to apply their own
+    /// precision policy. This avoids parsing a localized display string back
+    /// into a number.
+    public func getReadableNumericTuple(base: DataSizeBase = .byte, unit: String = NetworkSpeedUnitAuto) -> (Double, String) {
+        let stringBase = base == .byte ? "B" : "b"
+        let multiplier: Double = base == .byte ? 1 : 8
+        
+        if let fixedUnit = networkSpeedSizeUnit(from: unit), let speedPrefix = networkSpeedPrefix(from: unit) {
+            return (self.toUnit(fixedUnit) * multiplier, "\(speedPrefix)\(stringBase)/s")
+        }
+        
+        let value = Double(self.bytes) * multiplier
+        switch value {
+        case ..<1_000:
+            return (0, "K\(stringBase)/s")
+        case 1_000..<1_000_000:
+            return (value / 1_000, "K\(stringBase)/s")
+        case 1_000_000..<100_000_000:
+            return (value / 1_000_000, "M\(stringBase)/s")
+        case 100_000_000..<1_000_000_000:
+            return (value / 1_000_000, "M\(stringBase)/s")
+        case 1_000_000_000..<1_000_000_000_000:
+            return (value / 1_000_000_000, "G\(stringBase)/s")
+        default:
+            return (value / 1_000_000_000_000, "T\(stringBase)/s")
+        }
+    }
     
     public func getReadableSpeed(base: DataSizeBase = .byte, unit: String = NetworkSpeedUnitAuto, omitUnits: Bool = false) -> String {
         let readable = self.getReadableTuple(base: base, unit: unit)
@@ -201,6 +230,27 @@ public struct Units {
 }
 
 public enum SpeedTextSlot {
+    /// The compact representation used by the stable two-row speed layout.
+    ///
+    /// `number` is the complete four-character number slot for normal speed
+    /// values. The trailing space in values such as `"108 "` is intentional:
+    /// it keeps the unit in the same column while making three-digit values
+    /// read naturally. `unit` remains the unit selected by `Units`, including
+    /// the existing base and `/s` suffix semantics.
+    public struct CompactTuple: Equatable {
+        public let number: String
+        public let unit: String
+        
+        public var text: String {
+            self.number + self.unit
+        }
+        
+        public init(number: String, unit: String) {
+            self.number = number
+            self.unit = unit
+        }
+    }
+
     public static let autoSampleValues: [Int64] = [
         0,
         999_499,
@@ -236,6 +286,50 @@ public enum SpeedTextSlot {
             )
         }
     }
+
+    /// Formats a numeric value as a compact three-significant-digit number
+    /// without changing the unit-selection policy owned by `Units`.
+    ///
+    /// The normal slot is exactly four characters:
+    /// `1.00`, `10.3`, `108 ` and `1010`. Values that genuinely exceed four
+    /// characters are returned without truncation so the caller can expand
+    /// rather than clip live data.
+    public static func compactTuple(value: Double, unit: String) -> CompactTuple {
+        let value = value.isFinite ? max(0, value) : 0
+        
+        // Round at the precision implied by the current magnitude first. The
+        // second branch handles carries such as 9.999 -> 10.0 and 99.95 -> 100.
+        let initialPrecision: Double
+        switch value {
+        case ..<10: initialPrecision = 100
+        case ..<100: initialPrecision = 10
+        default: initialPrecision = 1
+        }
+        let rounded = (value * initialPrecision).rounded() / initialPrecision
+        let number: String
+        switch rounded {
+        case ..<10:
+            number = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), rounded)
+        case ..<100:
+            number = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), rounded)
+        default:
+            let integer = String(format: "%.0f", locale: Locale(identifier: "en_US_POSIX"), rounded)
+            number = integer.count == 3 ? integer + " " : integer
+        }
+        
+        return CompactTuple(number: number, unit: unit)
+    }
+
+    /// Uses the existing unit/turnover semantics and only changes the number
+    /// slot for compact rendering.
+    public static func compactTuple(
+        bytes: Int64,
+        base: DataSizeBase = .byte,
+        unit: String = NetworkSpeedUnitAuto
+    ) -> CompactTuple {
+        let tuple = Units(bytes: bytes).getReadableNumericTuple(base: base, unit: unit)
+        return self.compactTuple(value: tuple.0, unit: tuple.1)
+    }
     
     /// Keeps the measured slot stable until the live text needs more room.
     public static func rowWidth(
@@ -258,23 +352,72 @@ public enum SpeedWidgetLayout {
     /// without pushing the number's leading edge or clipping the unit.
     public struct CompactColumns {
         public static let dotSize: CGFloat = 6
-        public let numberX: CGFloat = Self.dotSize + 1.5
+        public let iconWidth: CGFloat
         public let numberWidth: CGFloat
         public let prefixWidth: CGFloat
         public let suffixWidth: CGFloat
+        public let iconAlignment: String
+        public var numberX: CGFloat {
+            self.iconAlignment == "left" && self.iconWidth > 0 ? self.iconWidth + 1.5 : 0
+        }
         public var prefixX: CGFloat { self.numberX + self.numberWidth + 1.5 }
         public var suffixX: CGFloat { self.prefixX + self.prefixWidth }
-        public var width: CGFloat { self.suffixX + self.suffixWidth }
+        public var textWidth: CGFloat { self.suffixX + self.suffixWidth }
+        public var iconX: CGFloat {
+            self.iconAlignment == "right" && self.iconWidth > 0 ? self.textWidth + 1.5 : 0
+        }
+        public var width: CGFloat {
+            self.iconAlignment == "right" && self.iconWidth > 0
+                ? self.iconX + self.iconWidth
+                : self.textWidth
+        }
         
-        public init(numberWidth: CGFloat, prefixWidth: CGFloat = 6, suffixWidth: CGFloat = 11) {
+        public init(
+            numberWidth: CGFloat,
+            prefixWidth: CGFloat = 6,
+            suffixWidth: CGFloat = 11,
+            iconWidth: CGFloat = Self.dotSize,
+            iconAlignment: String = "left"
+        ) {
+            self.iconWidth = max(0, ceil(iconWidth))
             self.numberWidth = max(18, ceil(numberWidth))
             self.prefixWidth = max(6, ceil(prefixWidth))
             self.suffixWidth = max(11, ceil(suffixWidth))
+            self.iconAlignment = iconAlignment == "right" ? "right" : "left"
         }
     }
     
     public static func usesCompactTwoRow(stableWidth: Bool, automaticUnit: Bool, valueWithUnits: Bool, icon: String, iconAlignment: String) -> Bool {
-        stableWidth && automaticUnit && valueWithUnits && icon == "dots" && iconAlignment == "left"
+        _ = icon
+        stableWidth && automaticUnit && valueWithUnits && (iconAlignment == "left" || iconAlignment == "right")
+    }
+
+    public static func compactCharacter(
+        icon: String,
+        inputSymbol: String,
+        outputSymbol: String,
+        isInput: Bool
+    ) -> String? {
+        guard icon == "chars" else { return nil }
+        return isInput ? inputSymbol : outputSymbol
+    }
+
+    /// Keeps the existing custom direction-symbol rules in one place for both
+    /// regular and compact arrow drawing.
+    public static func arrowEndpoints(
+        x: CGFloat,
+        top: CGFloat,
+        bottom: CGFloat,
+        symbol: String
+    ) -> (start: CGPoint, end: CGPoint) {
+        let forward = (CGPoint(x: x, y: top), CGPoint(x: x, y: bottom))
+        if symbol == "D" || symbol == "R" {
+            return (forward.1, forward.0)
+        }
+        if symbol == "U" || symbol == "W" {
+            return forward
+        }
+        return forward
     }
     
     public static func arrowWidth(scaleFactor: CGFloat) -> CGFloat {

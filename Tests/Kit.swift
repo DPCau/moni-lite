@@ -164,6 +164,51 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 1_000_000_000_000).getReadableSpeed(), "1.0 TB/s")
         XCTAssertEqual(Units(bytes: 999_900_000_000_000).getReadableSpeed(), "999.9 TB/s")
     }
+
+    func testSpeedTextSlot_compactThreeSignificantDigits() throws {
+        let cases: [(input: Double, expected: String)] = [
+            (0, "0.00"),
+            (1, "1.00"),
+            (1.0, "1.00"),
+            (9.999, "10.0"),
+            (10.3, "10.3"),
+            (99.95, "100 "),
+            (108, "108 "),
+            (999, "999 "),
+            (999.5, "1000"),
+            (1000.0, "1000"),
+            (1010, "1010"),
+            (1023, "1023"),
+            (12.34, "12.3")
+        ]
+        for item in cases {
+            let compact = SpeedTextSlot.compactTuple(value: item.input, unit: "KB/s")
+            XCTAssertEqual(compact.number, item.expected, "\(item.input)")
+            XCTAssertEqual(compact.number.count, 4, "\(item.input)")
+            XCTAssertEqual(compact.unit, "KB/s")
+        }
+    }
+
+    func testSpeedTextSlot_compactPreservesUnitsAndBoundaries() throws {
+        let one = SpeedTextSlot.compactTuple(bytes: 1_000_000)
+        XCTAssertEqual(one.number, "1.00")
+        XCTAssertEqual(one.unit, "MB/s")
+        XCTAssertEqual(one.text, "1.00MB/s")
+
+        let three = SpeedTextSlot.compactTuple(bytes: 108_000)
+        XCTAssertEqual(three.number, "108 ")
+        XCTAssertEqual(three.unit, "KB/s")
+        XCTAssertEqual(three.text, "108 KB/s")
+
+        let four = SpeedTextSlot.compactTuple(bytes: 999_500)
+        XCTAssertEqual(four.number, "1000")
+        XCTAssertEqual(four.unit, "KB/s")
+
+        let fixedNumeric = Units(bytes: 12_340_000).getReadableNumericTuple(unit: "MB")
+        let fixed = SpeedTextSlot.compactTuple(value: fixedNumeric.0, unit: fixedNumeric.1)
+        XCTAssertEqual(fixed.number, "12.3")
+        XCTAssertEqual(fixed.unit, "MB/s")
+    }
     
     func testSpeedTextSlot_automaticSamplesByte() throws {
         let samples = Set(SpeedTextSlot.autoSamples(base: .byte))
@@ -290,7 +335,7 @@ class KitTests: XCTestCase {
                             let compact = SpeedWidgetLayout.usesCompactTwoRow(
                                 stableWidth: stable, automaticUnit: auto, valueWithUnits: visible, icon: icon, iconAlignment: side
                             )
-                            XCTAssertEqual(compact, stable && auto && visible && icon == "dots" && side == "left")
+                            XCTAssertEqual(compact, stable && auto && visible && (side == "left" || side == "right"))
                         }
                     }
                 }
@@ -308,6 +353,55 @@ class KitTests: XCTestCase {
         XCTAssertEqual(large.prefixX, 29)
         XCTAssertEqual(large.suffixX, 36)
         XCTAssertEqual(large.width, 49)
+
+        let right = SpeedWidgetLayout.CompactColumns(
+            numberWidth: 17.9,
+            prefixWidth: 6.3,
+            suffixWidth: 12.1,
+            iconWidth: 9,
+            iconAlignment: "right"
+        )
+        XCTAssertEqual(right.numberX, 0)
+        XCTAssertEqual(right.prefixX, 19.5)
+        XCTAssertEqual(right.suffixX, 26)
+        XCTAssertEqual(right.iconX, 39)
+        XCTAssertEqual(right.width, 48)
+        XCTAssertEqual(SpeedWidgetLayout.usesCompactTwoRow(
+            stableWidth: true, automaticUnit: true, valueWithUnits: true,
+            icon: "arrows", iconAlignment: "right"
+        ), true)
+        XCTAssertEqual(SpeedWidgetLayout.usesCompactTwoRow(
+            stableWidth: true, automaticUnit: true, valueWithUnits: true,
+            icon: "chars", iconAlignment: "left"
+        ), true)
+
+        let none = SpeedWidgetLayout.CompactColumns(
+            numberWidth: 17.9, iconWidth: 0, iconAlignment: "left"
+        )
+        XCTAssertEqual(none.numberX, 0)
+        XCTAssertEqual(none.iconX, 0)
+        XCTAssertEqual(none.width, none.textWidth)
+        XCTAssertNil(SpeedWidgetLayout.compactCharacter(
+            icon: "none", inputSymbol: "⇣", outputSymbol: "⇡", isInput: true
+        ))
+
+        XCTAssertEqual(SpeedWidgetLayout.compactCharacter(
+            icon: "chars", inputSymbol: "⇣", outputSymbol: "⇡", isInput: true
+        ), "⇣")
+        XCTAssertEqual(SpeedWidgetLayout.compactCharacter(
+            icon: "chars", inputSymbol: "⇣", outputSymbol: "⇡", isInput: false
+        ), "⇡")
+
+        let customDown = SpeedWidgetLayout.arrowEndpoints(
+            x: 3, top: 1, bottom: 8, symbol: "D"
+        )
+        XCTAssertEqual(customDown.start.y, 8)
+        XCTAssertEqual(customDown.end.y, 1)
+        let customUp = SpeedWidgetLayout.arrowEndpoints(
+            x: 3, top: 1, bottom: 8, symbol: "U"
+        )
+        XCTAssertEqual(customUp.start.y, 1)
+        XCTAssertEqual(customUp.end.y, 8)
     }
     
     func testAppCapabilitiesTeamIdentifier() throws {

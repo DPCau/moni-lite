@@ -316,20 +316,17 @@ public class SpeedWidget: WidgetWrapper {
         let x = arrowSize + (lineWidth / 2)
         let y = (height - size)/2
         
-        var start: CGPoint = CGPoint(x: offset.x + x, y: y)
-        var end: CGPoint = CGPoint(x: offset.x + x, y: size + y)
-        if symbol == "D" || symbol == "R" {
-            start = CGPoint(x: offset.x + x, y: size + y)
-            end = CGPoint(x: offset.x + x, y: y)
-        } else if symbol == "U" || symbol == "W" {
-            start = CGPoint(x: offset.x + x, y: y)
-            end = CGPoint(x: offset.x + x, y: size + y)
-        }
+        let endpoints = SpeedWidgetLayout.arrowEndpoints(
+            x: offset.x + x,
+            top: y,
+            bottom: size + y,
+            symbol: symbol
+        )
         
         let arrow = NSBezierPath()
         arrow.addArrow(
-            start: start,
-            end: end,
+            start: endpoints.start,
+            end: endpoints.end,
             pointerLineLength: arrowSize,
             arrowAngle: CGFloat(Double.pi / 5)
         )
@@ -788,23 +785,25 @@ private extension SpeedWidget {
         let inputFirst = self.displayValueState == "io"
         let alignment = self.valueAlignment
         let digits = self.queue.sync { (self._inputValue, self._outputValue) }
-        let input = Units(bytes: digits.0).getReadableTuple(base: base)
-        let output = Units(bytes: digits.1).getReadableTuple(base: base)
-        let rows = [
+        let input = SpeedTextSlot.compactTuple(bytes: digits.0, base: base)
+        let output = SpeedTextSlot.compactTuple(bytes: digits.1, base: base)
+        let rows: [(text: SpeedTextSlot.CompactTuple, color: NSColor, y: CGFloat)] = [
             (text: input, color: self.inputColor(self.valueColorState), y: inputFirst ? rowHeight + 1 : 1),
             (text: output, color: self.outputColor(self.valueColorState), y: inputFirst ? 1 : rowHeight + 1)
         ]
-        let values = rows.map { Self.compactNumberString($0.text.0, color: $0.color, alignment: alignment) }
+        let values = rows.map { Self.compactNumberString($0.text.number, color: $0.color, alignment: alignment) }
         let columns = SpeedWidgetLayout.CompactColumns(
             numberWidth: values.reduce(Self.compactNumberWidth) { max($0, $1.size().width) },
             prefixWidth: Self.compactPrefixWidth,
-            suffixWidth: Self.compactSuffixWidth
+            suffixWidth: Self.compactSuffixWidth,
+            iconWidth: self.twoRowIconWidth,
+            iconAlignment: self.iconAlignmentState
         )
         let unitStyle = NSMutableParagraphStyle()
         unitStyle.alignment = .left
         for (row, value) in zip(rows, values) {
             value.draw(with: CGRect(x: columns.numberX, y: row.y, width: columns.numberWidth, height: rowHeight))
-            let unit = row.text.1
+            let unit = row.text.unit
             NSAttributedString(string: String(unit.prefix(1)), attributes: [
                 .font: Self.compactUnitPrefixFont, .foregroundColor: row.color, .paragraphStyle: unitStyle
             ]).draw(with: CGRect(x: columns.prefixX, y: row.y, width: columns.prefixWidth, height: rowHeight))
@@ -812,13 +811,79 @@ private extension SpeedWidget {
                 .font: Self.compactUnitSuffixFont, .foregroundColor: row.color, .paragraphStyle: unitStyle
             ]).draw(with: CGRect(x: columns.suffixX, y: row.y, width: columns.suffixWidth, height: rowHeight))
         }
-        self.drawDots(columns.width, compact: true)
+        self.drawCompactIcon(columns)
         return columns.width
+    }
+
+    /// Draws the selected compact icon without changing its configured type.
+    /// Text-slot stability and pictogram selection are deliberately separate.
+    private func drawCompactIcon(_ columns: SpeedWidgetLayout.CompactColumns) {
+        guard self.icon != "none", columns.iconWidth > 0 else { return }
+        let rowHeight = self.frame.height / 2
+        let inputFirst = self.displayValueState == "io"
+        let rows: [(isInput: Bool, y: CGFloat)] = [
+            (isInput: true, y: inputFirst ? rowHeight + 1 : 1),
+            (isInput: false, y: inputFirst ? 1 : rowHeight + 1)
+        ]
+        
+        for row in rows {
+            let color = row.isInput
+                ? self.inputColor(self.iconColorState)
+                : self.outputColor(self.iconColorState)
+            switch self.icon {
+            case "dots":
+                let size = SpeedWidgetLayout.CompactColumns.dotSize
+                let y = row.y + max(0, (rowHeight - size) / 2)
+                let circle = NSBezierPath(ovalIn: CGRect(
+                    x: columns.iconX, y: y, width: size, height: size
+                ))
+                color.set()
+                circle.fill()
+            case "chars":
+                let attributes: [NSAttributedString.Key: Any] = [
+                    .font: NSFont.systemFont(ofSize: 9, weight: .regular),
+                    .foregroundColor: color,
+                    .paragraphStyle: NSMutableParagraphStyle()
+                ]
+                let symbol = SpeedWidgetLayout.compactCharacter(
+                    icon: self.icon,
+                    inputSymbol: self.symbols.input,
+                    outputSymbol: self.symbols.output,
+                    isInput: row.isInput
+                ) ?? ""
+                NSAttributedString(string: symbol, attributes: attributes).draw(with: CGRect(
+                    x: columns.iconX, y: row.y, width: columns.iconWidth, height: rowHeight
+                ))
+            case "arrows":
+                let scaleFactor = NSScreen.main?.backingScaleFactor ?? 1
+                let arrowSize = 3 + (scaleFactor / 2)
+                let x = columns.iconX + (columns.iconWidth / 2)
+                let top = row.y + 1
+                let bottom = row.y + rowHeight - 1
+                let symbol = row.isInput ? self.symbols.input : self.symbols.output
+                let endpoints = SpeedWidgetLayout.arrowEndpoints(
+                    x: x, top: top, bottom: bottom, symbol: symbol
+                )
+                let arrow = NSBezierPath()
+                arrow.addArrow(
+                    start: endpoints.start,
+                    end: endpoints.end,
+                    pointerLineLength: min(arrowSize, max(1, rowHeight / 2)),
+                    arrowAngle: CGFloat(Double.pi / 5)
+                )
+                color.set()
+                arrow.lineWidth = 1
+                arrow.stroke()
+                arrow.close()
+            default:
+                break
+            }
+        }
     }
     
     // Measure each format once. On macOS 12 a font descriptor can fall back
     // to wider glyphs; reserve that width for every sample, not just the live unit.
-    static let compactNumberWidth = ["888", "1000", "8.8", "88.8", "888.8", "1000.0"].reduce(CGFloat.zero) {
+    static let compactNumberWidth = ["1.00", "10.3", "108 ", "1010", "888", "1000", "8.8", "88.8", "888.8", "1000.0"].reduce(CGFloat.zero) {
         max($0, SpeedWidget.compactNumberString($1, color: .textColor, alignment: .left).size().width)
     }
     static let compactPrefixWidth = ["K", "M", "G", "T"].reduce(CGFloat.zero) {
@@ -870,8 +935,9 @@ private extension SpeedWidget {
     }
     
     static func compactNumberFont(for number: String) -> NSFont {
-        let parts = number.split(separator: ".", omittingEmptySubsequences: false)
-        let integerDigits = parts.first?.count ?? number.count
+        let normalized = number.trimmingCharacters(in: .whitespaces)
+        let parts = normalized.split(separator: ".", omittingEmptySubsequences: false)
+        let integerDigits = parts.first?.count ?? normalized.count
         let hasFraction = parts.count > 1
         if hasFraction {
             switch integerDigits {
