@@ -23,6 +23,8 @@
 			<true/>
 			<key>Bidirectional meter</key>
 			<true/>
+			<key>Three-digit display</key>
+			<true/>
 			<key>Symbols</key>
 			<dict>
 				<key>Output</key>

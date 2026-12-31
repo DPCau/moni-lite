@@ -324,6 +324,7 @@ internal class UsageReader: Reader<Network_Usage>, CWEventDelegate, CLLocationMa
         let usage = self.variablesQueue.sync {
             var delta = Bandwidth()
             if !sourceChanged, let previous = self.previousCounters, let current {
+                delta.isMeasured = true
                 delta.upload = max(0, current.upload - previous.upload)
                 delta.download = max(0, current.download - previous.download)
                 if delta.upload > maxDelta { delta.upload = 0 }

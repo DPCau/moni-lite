@@ -69,6 +69,13 @@ public struct Network_wifi: Codable {
 public struct Bandwidth: Codable {
     var upload: Int64 = 0
     var download: Int64 = 0
+    
+    // A missing counter pair is not a measured zero. Never replay a saved
+    // snapshot as a live speed sample when the reader restarts.
+    var isMeasured = false
+    private enum CodingKeys: String, CodingKey {
+        case upload, download
+    }
 }
 
 enum WiFiLocationAuthorization: String, Codable {
@@ -272,7 +279,8 @@ public class Network: Module {
         
         self.menuBar.widgets.filter{ $0.isActive }.forEach { (w: SWidget) in
             switch w.item {
-            case let widget as SpeedWidget: widget.setValue(input: download, output: upload)
+            case let widget as SpeedWidget:
+                widget.setValue(input: download, output: upload, available: value.bandwidth.isMeasured)
             case let widget as NetworkChart: widget.setValue(upload: Double(upload), download: Double(download))
             case let widget as TextWidget:
                 var text = self.textValue

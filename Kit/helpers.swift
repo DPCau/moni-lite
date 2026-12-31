@@ -230,13 +230,13 @@ public struct Units {
 }
 
 public enum SpeedTextSlot {
-    /// The compact representation used by the stable two-row speed layout.
+    /// A number slot and its unit, shared by the two compact layouts.
     ///
     /// `number` is the complete four-character number slot for normal speed
     /// values. The trailing space in values such as `"108 "` is intentional:
     /// it keeps the unit in the same column while making three-digit values
-    /// read naturally. `unit` remains the unit selected by `Units`, including
-    /// the existing base and `/s` suffix semantics.
+    /// read naturally. The regular layout keeps its complete unit (e.g.
+    /// `KB/s`); the independent three-digit layout uses a single letter.
     public struct CompactTuple: Equatable {
         public let number: String
         public let unit: String
@@ -249,6 +249,44 @@ public enum SpeedTextSlot {
             self.number = number
             self.unit = unit
         }
+    }
+    
+    /// Formats an absolute bytes-per-second sample into four numeric cells
+    /// and one unit cell, using independent binary unit scaling.
+    public static func threeDigit(bytes: Int64?, base: DataSizeBase = .byte) -> CompactTuple {
+        guard let bytes else {
+            return CompactTuple(number: "—   ", unit: " ")
+        }
+        
+        let units = [base == .bit ? "b" : "B", "K", "M", "G", "T", "P", "E"]
+        let multiplier: UInt64 = base == .bit ? 8 : 1
+        // Compare in integer bytes to avoid overflowing the bit count or
+        // promoting a value just below a power of 1024 due to Double rounding.
+        var divisor: UInt64 = 1
+        var index = 0
+        while index < units.count - 1 && bytes.magnitude >= divisor * (1_024 / multiplier) {
+            divisor *= 1_024
+            index += 1
+        }
+        
+        // Keep one guard digit for hundredths. Full-width multiplication
+        // prevents overflow even for Int64.min in bit mode. Round each
+        // precision from the original sample, not a previously rounded value.
+        let scaled = bytes.magnitude.multipliedFullWidth(by: multiplier * 1_000)
+        let thousandths = divisor.dividingFullWidth(scaled).quotient
+        let hundredths = (thousandths + 5) / 10
+        let tenths = (thousandths + 50) / 100
+        let number: String
+        if hundredths < 1_000 {
+            number = "\(hundredths / 100).\(hundredths / 10 % 10)\(hundredths % 10)"
+        } else if tenths < 1_000 {
+            number = "\(tenths / 10).\(tenths % 10)"
+        } else {
+            // Until the actual threshold, 1023.9 K must still read 1023K.
+            let whole = min((thousandths + 500) / 1_000, 1_023)
+            number = String(whole) + (whole < 1_000 ? " " : "")
+        }
+        return CompactTuple(number: number, unit: units[index])
     }
     
     public static let autoSampleValues: [Int64] = [

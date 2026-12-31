@@ -25,9 +25,13 @@ public class SpeedWidget: WidgetWrapper {
     private var displayValueState: String = "oi"
     private var stableTextSlotState: Bool = false
     private let supportsMeter: Bool
+    private let supportsThreeDigit: Bool
     private var meter: SpeedMeter?
+    private var threeDigit = false
+    private var hasSample = false
     private weak var pictogramSection: PreferencesSection?
     private weak var numberSection: PreferencesSection?
+    private var ordinaryNumberRows: [PreferencesRow] = []
     
     private var inputColorState: SColor = .secondBlue
     private var outputColorState: SColor = .secondRed
@@ -54,30 +58,23 @@ public class SpeedWidget: WidgetWrapper {
     private var iconColorView: NSPopUpButton? = nil
     private var displayModeView: NSPopUpButton? = nil
     
-    private var inputColor: (String) -> NSColor {{ state in
+    private func inputColor(_ state: String) -> NSColor {
+        self.speedColor(state, isInput: true, rate: self.inputValue)
+    }
+    private func outputColor(_ state: String) -> NSColor {
+        self.speedColor(state, isInput: false, rate: self.outputValue)
+    }
+    private func speedColor(_ state: String, isInput: Bool, rate: @autoclosure () -> Int64) -> NSColor {
         if state == "none" { return .textColor }
-        var color = self.monochromeState ? MonochromeColor.blue : (self.inputColorState.additional as? NSColor ?? NSColor.systemBlue)
-        if state != "constant" && self.inputValue < 1024 {
-            if state == "transparent" {
-                color = .clear
-            } else if state == "default" {
-                color = .textColor
-            }
+        if state != "constant" && rate() < 1024 {
+            if state == "transparent" { return .clear }
+            if state == "default" { return .textColor }
         }
-        return color
-    }}
-    private var outputColor: (String) -> NSColor {{ state in
-        if state == "none" { return .textColor }
-        var color = self.monochromeState ? MonochromeColor.red : (self.outputColorState.additional as? NSColor ?? NSColor.red)
-        if state != "constant" && self.outputValue < 1024 {
-            if state == "transparent" {
-                color = .clear
-            } else if state == "default" {
-                color = .textColor
-            }
+        if isInput {
+            return self.monochromeState ? MonochromeColor.blue : (self.inputColorState.additional as? NSColor ?? NSColor.systemBlue)
         }
-        return color
-    }}
+        return self.monochromeState ? MonochromeColor.red : (self.outputColorState.additional as? NSColor ?? NSColor.red)
+    }
     
     private var valueAlignment: NSTextAlignment {
         get {
@@ -89,7 +86,13 @@ public class SpeedWidget: WidgetWrapper {
     }
     
     internal override var preferredColumnAlignment: NSTextAlignment {
-        return self.valueAlignment
+        return self.queue.sync { self.threeDigit } ? .left : self.valueAlignment
+    }
+    
+    // Selecting a single direction in three-digit mode must not overwrite
+    // the normal two-row preference.
+    private var ordinaryMode: String {
+        self.supportsThreeDigit && self.displayValueState.count == 1 ? "oneRow" : self.modeState
     }
     
     private var base: DataSizeBase {
@@ -102,6 +105,7 @@ public class SpeedWidget: WidgetWrapper {
     public init(title: String, config: NSDictionary?, preview: Bool = false) {
         let widgetTitle: String = title
         self.supportsMeter = config?["Bidirectional meter"] as? Bool ?? false
+        self.supportsThreeDigit = config?["Three-digit display"] as? Bool ?? false
         if config != nil {
             if let symbols = config!["Symbols"] as? NSDictionary {
                 if let i = symbols["Input"] as? String { self.symbols.input = i }
@@ -139,7 +143,12 @@ public class SpeedWidget: WidgetWrapper {
             self.iconColorState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_iconColor", defaultValue: self.iconColorState)
             self.displayValueState = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_displayValue", defaultValue: self.displayValueState)
             self.stableTextSlotState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_stableTextSlot", defaultValue: self.stableTextSlotState)
-            if self.supportsMeter && self.displayValueState.count == 2 && Store.shared.bool(key: self.meterKey, defaultValue: false) {
+            self.threeDigit = self.supportsThreeDigit && Store.shared.bool(key: self.threeDigitKey, defaultValue: false)
+            if self.threeDigit {
+                // Lay out a restored widget at its final width before the first sample.
+                self.shadowSize.width = ThreeDigitSpeedRenderer.width(for: self.icon)
+                self.setFrameSize(self.shadowSize)
+            } else if self.supportsMeter && self.displayValueState.count == 2 && Store.shared.bool(key: self.meterKey, defaultValue: false) {
                 self.meter = SpeedMeter()
             }
         }
@@ -147,6 +156,7 @@ public class SpeedWidget: WidgetWrapper {
         if preview {
             self.inputValue = 8947141
             self.outputValue = 478678
+            self.hasSample = true
         }
     }
     
@@ -170,14 +180,21 @@ public class SpeedWidget: WidgetWrapper {
     public override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         
-        if self.supportsMeter, let meter = self.queue.sync(execute: { self.meter }) {
+        let (digits, meter) = self.queue.sync {
+            (self.threeDigit ? (self._inputValue, self._outputValue, self.hasSample) : nil, self.meter)
+        }
+        if let digits {
+            self.setWidth(self.drawThreeDigit(input: digits.0, output: digits.1, available: digits.2))
+            return
+        }
+        if let meter {
             self.drawMeter(meter)
             self.setWidth(SpeedMeter.width)
             return
         }
         
         var width: CGFloat = 0
-        switch self.modeState {
+        switch self.ordinaryMode {
         case "oneRow":
             width = self.drawOneRow()
         case "twoRows":
@@ -308,7 +325,7 @@ public class SpeedWidget: WidgetWrapper {
         var size: CGFloat = 8
         var height: CGFloat = self.frame.height
         
-        if self.modeState == "twoRows" {
+        if self.ordinaryMode == "twoRows" {
             size = 6
             height /= 2
         }
@@ -360,7 +377,7 @@ public class SpeedWidget: WidgetWrapper {
     private var twoRowIconWidth: CGFloat {
         SpeedWidgetLayout.iconWidth(
             icon: self.icon,
-            mode: self.modeState,
+            mode: self.ordinaryMode,
             scaleFactor: NSScreen.main?.backingScaleFactor ?? 1
         )
     }
@@ -573,21 +590,24 @@ public class SpeedWidget: WidgetWrapper {
             items: SpeedPictogramColor,
             selected: self.valueColorState
         )
-        valueColor.isEnabled = self.valueState
+        let (threeDigit, metering) = self.queue.sync { (self.threeDigit, self.meter != nil) }
+        valueColor.isEnabled = self.valueState || threeDigit
         self.valueColorView = valueColor
         
-        let metering = self.queue.sync { self.meter != nil }
         var modes = SensorsWidgetMode.filter { $0.key == "oneRow" || $0.key == "twoRows" }
+        if self.supportsThreeDigit {
+            modes.append(KeyValue_t(key: "threeDigit", value: "Three-digit display"))
+        }
         if self.supportsMeter {
             modes.append(KeyValue_t(key: "meter", value: "Bidirectional meter"))
         }
         let displayMode = self.selectView(
             action: #selector(self.changeDisplayMode),
             items: modes,
-            selected: metering ? "meter" : self.modeState
+            selected: threeDigit ? "threeDigit" : (metering ? "meter" : self.ordinaryMode)
         )
-        displayMode.isEnabled = self.displayValueState.count > 1
         self.displayModeView = displayMode
+        self.updateDisplayModeOptions()
         
         let sensorWidgetValue = SensorsWidgetValue.map { v in
             var value = v.value.replacingOccurrences(of: "input", with: localizedString(self.words.input), options: .literal, range: nil)
@@ -617,24 +637,26 @@ public class SpeedWidget: WidgetWrapper {
         self.pictogramSection = pictogramSection
         pictogramSection.isHidden = metering
         
+        let valueRow = PreferencesRow(localizedString("Value"), component: self.switchView(
+            action: #selector(self.toggleValue),
+            state: self.valueState
+        ))
+        let alignmentRow = PreferencesRow(localizedString("Alignment"), component: valueAlignment)
+        let unitsRow = PreferencesRow(localizedString("Units"), component: self.switchView(
+            action: #selector(self.toggleUnits),
+            state: self.unitsState
+        ))
+        let widthRow = PreferencesRow(localizedString("Static width"), component: self.switchView(
+            action: #selector(self.toggleStableTextSlot),
+            state: self.stableTextSlotState
+        ))
+        self.ordinaryNumberRows = [valueRow, alignmentRow, unitsRow, widthRow]
         let numberSection = PreferencesSection([
-            PreferencesRow(localizedString("Value"), component: self.switchView(
-                action: #selector(self.toggleValue),
-                state: self.valueState
-            )),
-            PreferencesRow(localizedString("Colorize value"), component: valueColor),
-            PreferencesRow(localizedString("Alignment"), component: valueAlignment),
-            PreferencesRow(localizedString("Units"), component: self.switchView(
-                action: #selector(self.toggleUnits),
-                state: self.unitsState
-            )),
-            PreferencesRow(localizedString("Static width"), component: self.switchView(
-                action: #selector(self.toggleStableTextSlot),
-                state: self.stableTextSlotState
-            ))
+            valueRow, PreferencesRow(localizedString("Colorize value"), component: valueColor), alignmentRow, unitsRow, widthRow
         ])
         view.addArrangedSubview(numberSection)
         self.numberSection = numberSection
+        self.updateNumberRows(threeDigit: threeDigit)
         numberSection.isHidden = metering
         
         view.addArrangedSubview(PreferencesSection([
@@ -661,15 +683,11 @@ public class SpeedWidget: WidgetWrapper {
         guard let key = sender.selectedItem?.representedObject as? String else { return }
         self.displayValueState = key
         
-        if key.count == 1 {
-            self.setMeterEnabled(false)
-            if self.modeState != "oneRow" {
-                self.modeState = "oneRow"
-                Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_mode", value: self.modeState)
-            }
+        if key.count == 1 && !self.queue.sync(execute: { self.threeDigit }) {
+            self.setDisplayMode("oneRow")
             self.displayModeView?.selectItem(at: 0)
         }
-        self.displayModeView?.isEnabled = key.count > 1
+        self.updateDisplayModeOptions()
         
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_displayValue", value: key)
         self.display()
@@ -677,11 +695,11 @@ public class SpeedWidget: WidgetWrapper {
     
     @objc private func changeDisplayMode(_ sender: NSPopUpButton) {
         guard let key = sender.selectedItem?.representedObject as? String else { return }
-        self.setMeterEnabled(key == "meter")
-        if key != "meter" {
-            self.modeState = key
-            Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_mode", value: key)
+        guard key == "oneRow" || key == "threeDigit" || self.displayValueState.count > 1 else {
+            self.updateDisplayModeOptions()
+            return
         }
+        self.setDisplayMode(key)
         self.display()
     }
     
@@ -706,8 +724,8 @@ public class SpeedWidget: WidgetWrapper {
         self.display()
     }
     
-    @objc private func toggleIcon(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+    @objc private func toggleIcon(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
         self.icon = key
         self.iconColorView?.isEnabled = self.icon != "none"
         self.iconAlignmentView?.isEnabled = self.icon != "none"
@@ -721,8 +739,8 @@ public class SpeedWidget: WidgetWrapper {
         self.display()
     }
     
-    @objc private func toggleValueColor(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+    @objc private func toggleValueColor(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
         if let newColor = SpeedPictogramColor.first(where: { $0.key == key }) {
             self.valueColorState = newColor.key
         }
@@ -744,10 +762,15 @@ public class SpeedWidget: WidgetWrapper {
     }
     
     public func setValue(input: Int64, output: Int64) {
+        self.setValue(input: input, output: output, available: true)
+    }
+    
+    public func setValue(input: Int64, output: Int64, available: Bool) {
         let input = Int64(clamping: input.magnitude)
         let output = Int64(clamping: output.magnitude)
         let updated = self.queue.sync { () -> Bool in
-            var updated = false
+            var updated = self.threeDigit && self.hasSample != available
+            self.hasSample = available
             if self._inputValue != input {
                 self._inputValue = input
                 updated = true
@@ -768,9 +791,13 @@ public class SpeedWidget: WidgetWrapper {
             })
         }
     }
-    
-    @objc private func toggleValueAlignment(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+}
+
+// MARK: - Display settings
+
+private extension SpeedWidget {
+    @objc func toggleValueAlignment(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
         if let newAlignment = Alignments.first(where: { $0.key == key }) {
             self.valueAlignmentState = newAlignment.key
         }
@@ -779,8 +806,8 @@ public class SpeedWidget: WidgetWrapper {
         self.widthHandler?()
     }
     
-    @objc private func toggleIconAlignment(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+    @objc func toggleIconAlignment(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
         if let newAlignment = Alignments.first(where: { $0.key == key }) {
             self.iconAlignmentState = newAlignment.key
         }
@@ -788,33 +815,86 @@ public class SpeedWidget: WidgetWrapper {
         self.display()
     }
     
-    @objc private func toggleIconColor(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+    @objc func toggleIconColor(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
         if let newColor = SpeedPictogramColor.first(where: { $0.key == key }) {
             self.iconColorState = newColor.key
         }
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_iconColor", value: key)
         self.display()
     }
+    
+    // Keep the last text mode readable by older versions of the app.
+    var meterKey: String { "\(self.title)_\(self.type.rawValue)_meter" }
+    var threeDigitKey: String { "\(self.title)_\(self.type.rawValue)_threeDigit" }
+    
+    func setDisplayMode(_ key: String) {
+        let threeDigit = self.supportsThreeDigit && key == "threeDigit"
+        let metering = self.supportsMeter && key == "meter"
+        let threeDigitChanged = self.queue.sync { () -> Bool in
+            let changed = self.threeDigit != threeDigit
+            self.threeDigit = threeDigit
+            self.meter = metering ? SpeedMeter() : nil
+            self.meter?.update(download: self._inputValue, upload: self._outputValue)
+            return changed
+        }
+        if self.supportsThreeDigit { Store.shared.set(key: self.threeDigitKey, value: threeDigit) }
+        if self.supportsMeter { Store.shared.set(key: self.meterKey, value: metering) }
+        if key == "oneRow" || key == "twoRows" {
+            self.modeState = key
+            Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_mode", value: key)
+        }
+        self.pictogramSection?.isHidden = metering
+        self.numberSection?.isHidden = metering
+        if threeDigitChanged {
+            self.updateNumberRows(threeDigit: threeDigit)
+            self.valueColorView?.isEnabled = threeDigit || self.valueState
+            self.widthHandler?()
+        }
+    }
+    
+    func updateNumberRows(threeDigit: Bool) {
+        for row in self.ordinaryNumberRows {
+            self.numberSection?.setRowVisibility(row, newState: !threeDigit)
+        }
+    }
+    
+    func updateDisplayModeOptions() {
+        guard let displayMode = self.displayModeView else { return }
+        let bidirectional = self.displayValueState.count > 1
+        displayMode.isEnabled = bidirectional || self.supportsThreeDigit
+        guard self.supportsThreeDigit else { return }
+        displayMode.menu?.autoenablesItems = false
+        for item in displayMode.itemArray {
+            let key = item.representedObject as? String
+            item.isEnabled = bidirectional || (key != "twoRows" && key != "meter")
+        }
+    }
+}
+
+// MARK: - Three-digit display
+
+private extension SpeedWidget {
+    func drawThreeDigit(input: Int64, output: Int64, available: Bool) -> CGFloat {
+        let base = self.base
+        let rows = self.displayValueState.map { direction -> ThreeDigitSpeedRenderer.Row in
+            let isInput = direction == "i"
+            let value = isInput ? input : output
+            return ThreeDigitSpeedRenderer.Row(
+                text: SpeedTextSlot.threeDigit(bytes: available ? value : nil, base: base).text,
+                isInput: isInput,
+                symbol: isInput ? self.symbols.input : self.symbols.output,
+                valueColor: available ? self.speedColor(self.valueColorState, isInput: isInput, rate: value) : .secondaryLabelColor,
+                iconColor: self.speedColor(self.iconColorState, isInput: isInput, rate: value)
+            )
+        }
+        return ThreeDigitSpeedRenderer.draw(rows: rows, icon: self.icon, iconAlignment: self.iconAlignmentState, height: self.frame.height)
+    }
 }
 
 // MARK: - Bidirectional meter
 
 private extension SpeedWidget {
-    // Keep the last text mode readable by older versions of the app.
-    var meterKey: String { "\(self.title)_\(self.type.rawValue)_meter" }
-    
-    func setMeterEnabled(_ enabled: Bool) {
-        guard self.supportsMeter else { return }
-        self.queue.sync {
-            self.meter = enabled ? SpeedMeter() : nil
-            self.meter?.update(download: self._inputValue, upload: self._outputValue)
-        }
-        Store.shared.set(key: self.meterKey, value: enabled)
-        self.pictogramSection?.isHidden = enabled
-        self.numberSection?.isHidden = enabled
-    }
-    
     func drawMeter(_ meter: SpeedMeter) {
         let inputFirst = self.displayValueState == "io"
         let right = SpeedMeter.width - 7

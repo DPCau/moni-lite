@@ -210,6 +210,7 @@
 "One row" = "Yksi rivi";
 "Two rows" = "Kaksi riviä";
 "Bidirectional meter" = "Kaksisuuntainen mittari";
+"Three-digit display" = "Kolminumeroinen näyttö";
 "Mini widget" = "Pieni"; // translategemma:4b
 "Line chart widget" = "Viivakaavio";
 "Bar chart widget" = "Pylväskaavio";

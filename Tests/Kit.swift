@@ -210,6 +210,63 @@ class KitTests: XCTestCase {
         XCTAssertEqual(fixed.unit, "MB/s")
     }
     
+    func testSpeedTextSlot_threeDigitCases() throws {
+        let cases: [(input: Int64?, base: DataSizeBase, expected: String)] = [
+            (0, .byte, "0.00B"),
+            (1, .byte, "1.00B"),
+            (10_800_333, .byte, "10.3M"),
+            (110_592, .byte, "108 K"),
+            (1_034_240, .byte, "1010K"),
+            (1_000, .byte, "1000B"),
+            (1_023, .byte, "1023B"),
+            (1_024, .byte, "1.00K"),
+            (10_234, .byte, "9.99K"),
+            (10_235, .byte, "10.0K"),
+            (10_239, .byte, "10.0K"),
+            (102_348, .byte, "99.9K"),
+            (102_349, .byte, "100 K"),
+            (102_359, .byte, "100 K"),
+            (1_023_487, .byte, "999 K"),
+            (1_023_488, .byte, "1000K"),
+            (1_023_590, .byte, "1000K"),
+            (1_048_474, .byte, "1023K"),
+            (1_048_575, .byte, "1023K"),
+            (1_048_576, .byte, "1.00M"),
+            ((1 << 60) - 1, .byte, "1023P"),
+            (1 << 60, .byte, "1.00E"),
+            (nil, .byte, "—    ")
+        ]
+        
+        for item in cases {
+            let result = SpeedTextSlot.threeDigit(bytes: item.input, base: item.base)
+            XCTAssertEqual(result.text, item.expected, "input=\(String(describing: item.input)), base=\(item.base)")
+            XCTAssertEqual(result.number.count, 4, "input=\(String(describing: item.input))")
+            XCTAssertEqual(result.unit.count, 1, "input=\(String(describing: item.input))")
+        }
+    }
+    
+    func testSpeedTextSlot_threeDigitBitAndExtremeInputs() throws {
+        let cases: [(input: Int64, base: DataSizeBase, expected: String)] = [
+            (0, .bit, "0.00b"),
+            (127, .bit, "1016b"),
+            (128, .bit, "1.00K"),
+            ((9 << 57) - 1, .byte, "1.12E"),
+            (9 << 57, .byte, "1.13E"),
+            ((9 << 54) - 1, .bit, "1.12E"),
+            (9 << 54, .bit, "1.13E"),
+            (-1, .byte, "1.00B"),
+            (Int64.min, .byte, "8.00E"),
+            (Int64.max, .byte, "8.00E"),
+            (Int64.max, .bit, "64.0E")
+        ]
+        
+        for item in cases {
+            let result = SpeedTextSlot.threeDigit(bytes: item.input, base: item.base)
+            XCTAssertEqual(result.text, item.expected, "input=\(item.input), base=\(item.base)")
+            XCTAssertEqual(result.text.count, 5, "input=\(item.input)")
+        }
+    }
+    
     func testSpeedTextSlot_automaticSamplesByte() throws {
         let samples = Set(SpeedTextSlot.autoSamples(base: .byte))
         let expected = Set([
@@ -444,6 +501,28 @@ class KitTests: XCTestCase {
             XCTAssertEqual(meter.upload, 0)
         }
     }
+}
+
+// MARK: - Speed widget controls and drawing
+
+extension KitTests {
+    @MainActor
+    private func popUp(_ view: NSView, option: String) -> NSPopUpButton? {
+        if let button = view as? NSPopUpButton, button.itemArray.contains(where: { $0.representedObject as? String == option }) {
+            return button
+        }
+        for child in view.subviews {
+            if let match = popUp(child, option: option) { return match }
+        }
+        return nil
+    }
+    
+    @MainActor
+    private func select(_ option: String, in button: NSPopUpButton) throws {
+        let index = try XCTUnwrap(button.itemArray.firstIndex { $0.representedObject as? String == option })
+        button.selectItem(at: index)
+        XCTAssertTrue(button.sendAction(button.action, to: button.target))
+    }
     
     @MainActor
     func testSpeedMeterModeKeepsWidthAndRestoresTextSettings() throws {
@@ -459,20 +538,6 @@ class KitTests: XCTestCase {
         store.set(key: prefix + "stableTextSlot", value: true)
         let config: NSDictionary = ["Bidirectional meter": true]
         let widget = SpeedWidget(title: title, config: config)
-        func popUp(_ view: NSView, option: String) -> NSPopUpButton? {
-            if let button = view as? NSPopUpButton, button.itemArray.contains(where: { $0.representedObject as? String == option }) {
-                return button
-            }
-            for child in view.subviews {
-                if let match = popUp(child, option: option) { return match }
-            }
-            return nil
-        }
-        func select(_ option: String, in button: NSPopUpButton) throws {
-            let index = try XCTUnwrap(button.itemArray.firstIndex { $0.representedObject as? String == option })
-            button.selectItem(at: index)
-            XCTAssertTrue(button.sendAction(button.action, to: button.target))
-        }
         let controls = widget.settings()
         let mode = try XCTUnwrap(popUp(controls, option: "meter"))
         XCTAssertEqual(mode.selectedItem?.representedObject as? String, "twoRows")
@@ -524,6 +589,156 @@ class KitTests: XCTestCase {
         XCTAssertFalse(store.bool(key: prefix + "meter", defaultValue: true))
     }
     
+    @MainActor
+    func testSpeedThreeDigitModeIsIndependentAndSupportsSingleDirections() throws {
+        let title = "SpeedModeTest-\(UUID().uuidString)"
+        let prefix = "\(title)_speed_"
+        let store = Store.shared
+        defer {
+            for key in ["meter", "threeDigit", "mode", "value", "units", "stableTextSlot", "valueAlignment", "displayValue"] {
+                store.remove(prefix + key)
+            }
+            store.remove(title + "_speedUnit")
+        }
+        store.set(key: title + "_speedUnit", value: "MB")
+        store.set(key: prefix + "mode", value: "twoRows")
+        store.set(key: prefix + "valueAlignment", value: "right")
+        for key in ["value", "units", "stableTextSlot"] {
+            store.set(key: prefix + key, value: false)
+        }
+        let config: NSDictionary = ["Bidirectional meter": true, "Three-digit display": true]
+        let widget = SpeedWidget(title: title, config: config)
+        let controls = widget.settings()
+        let mode = try XCTUnwrap(popUp(controls, option: "threeDigit"))
+        let direction = try XCTUnwrap(popUp(controls, option: "io"))
+        let alignment = try XCTUnwrap(popUp(controls, option: "center"))
+        XCTAssertEqual(mode.itemArray.compactMap { $0.representedObject as? String }, ["oneRow", "twoRows", "threeDigit", "meter"])
+        try select("threeDigit", in: mode)
+        XCTAssertTrue(alignment.isHiddenOrHasHiddenAncestor)
+        XCTAssertNil(popUp(SpeedWidget(title: title, config: nil).settings(), option: "threeDigit"))
+        for option in ["i", "o"] {
+            try select(option, in: direction)
+            XCTAssertTrue(mode.isEnabled)
+            XCTAssertEqual(mode.itemArray.filter(\.isEnabled).compactMap { $0.representedObject as? String }, ["oneRow", "threeDigit"])
+            let reopened = SpeedWidget(title: title, config: config)
+            XCTAssertEqual(reopened.frame.width, 32)
+            let selection = popUp(reopened.settings(), option: "threeDigit")?.selectedItem?.representedObject as? String
+            XCTAssertEqual(selection, "threeDigit")
+            XCTAssertEqual(store.string(key: prefix + "mode", defaultValue: ""), "twoRows")
+        }
+        try select("io", in: direction)
+        XCTAssertTrue(mode.itemArray.allSatisfy(\.isEnabled))
+        try select("meter", in: mode)
+        XCTAssertFalse(store.bool(key: prefix + "threeDigit", defaultValue: true))
+        try select("threeDigit", in: mode)
+        XCTAssertFalse(store.bool(key: prefix + "meter", defaultValue: true))
+        try select("twoRows", in: mode)
+        XCTAssertFalse(alignment.isHiddenOrHasHiddenAncestor)
+        XCTAssertEqual(alignment.selectedItem?.representedObject as? String, "right")
+        XCTAssertEqual(store.string(key: title + "_speedUnit", defaultValue: ""), "MB")
+        for key in ["value", "units", "stableTextSlot", "threeDigit", "meter"] {
+            XCTAssertFalse(store.bool(key: prefix + key, defaultValue: true), key)
+        }
+    }
+    
+    @MainActor
+    func testSpeedThreeDigitRowsKeepTheirTextAndSymbolColumns() throws {
+        let title = "SpeedRowsTest-\(UUID().uuidString)"
+        let prefix = "\(title)_speed_"
+        let store = Store.shared
+        defer {
+            for key in ["threeDigit", "icon", "iconColor", "iconAlignment", "displayValue", "value", "units"] {
+                store.remove(prefix + key)
+            }
+            store.remove(title + "_speedUnit")
+        }
+        store.set(key: title + "_speedUnit", value: "MB")
+        store.set(key: prefix + "value", value: false)
+        store.set(key: prefix + "units", value: false)
+        store.set(key: prefix + "threeDigit", value: true)
+        store.set(key: prefix + "iconColor", value: "constant")
+        let config: NSDictionary = ["Three-digit display": true, "Symbols": ["Input": "D", "Output": "U"]]
+        let widget = SpeedWidget(title: title, config: config)
+        let controls = widget.settings()
+        let direction = try XCTUnwrap(popUp(controls, option: "oi"))
+        let symbol = try XCTUnwrap(popUp(controls, option: "dots"))
+        let alignment = try XCTUnwrap(popUp(controls, option: "left"))
+        let image = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 68, pixelsHigh: Int(widget.bounds.height * 2),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32
+        ))
+        let pixels = try XCTUnwrap(image.bitmapData)
+        let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: image))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        context.cgContext.scaleBy(x: 2, y: 2)
+        func draw() {
+            context.cgContext.clear(CGRect(x: 0, y: 0, width: 34, height: widget.bounds.height))
+            widget.draw(widget.bounds)
+        }
+        // Compare the two 25 pt text regions with symbol-free reference rows
+        // from this same system font, not OS-specific golden screenshots.
+        func text(_ x: Int, row: Int) -> Data {
+            var data = Data()
+            let height = image.pixelsHigh / 2
+            for y in 0..<height {
+                data.append(pixels + (y + row * height) * image.bytesPerRow + x * 8, count: 25 * 8)
+            }
+            return data
+        }
+        try select("none", in: symbol)
+        XCTAssertEqual(SpeedWidget(title: title, config: config).frame.width, 25)
+        draw()
+        let missing = text(0, row: 0)
+        let values: [Int64] = [0, 1, 10_800_333, 110_592, 1_034_240]
+        var reference = [Int64: [Data]]()
+        for value in values {
+            widget.setValue(input: value, output: value)
+            draw()
+            reference[value] = [text(0, row: 0), text(0, row: 1)]
+        }
+        XCTAssertEqual(Set(reference.values.map { $0[0] }).count, values.count)
+        XCTAssertNotEqual(missing, reference[0]?[0])
+        widget.setValue(input: 0, output: 0, available: false)
+        draw()
+        XCTAssertEqual(text(0, row: 0), missing)
+        for order in ["oi", "io"] {
+            try select(order, in: direction)
+            for icon in ["none", "dots", "arrows", "chars"] {
+                try select(icon, in: symbol)
+                for side in (icon == "none" ? ["none"] : ["left", "right"]) {
+                    if side != "none" { try select(side, in: alignment) }
+                    let x = side == "left" ? 7 : 0
+                    for upload in values {
+                        for download in values {
+                            widget.setValue(input: download, output: upload)
+                            draw()
+                            let label = "\(order) \(icon) \(side) ↑\(upload) ↓\(download)"
+                            XCTAssertEqual(widget.shadowSize.width, icon == "none" ? 25 : 32, label)
+                            XCTAssertEqual(text(x, row: 0), reference[order == "oi" ? upload : download]?[0], label)
+                            XCTAssertEqual(text(x, row: 1), reference[order == "oi" ? download : upload]?[1], label)
+                        }
+                    }
+                    if icon == "dots" {
+                        let center = side == "left" ? 6 : 58
+                        let top = try XCTUnwrap(image.colorAt(x: center, y: image.pixelsHigh / 4))
+                        let bottom = try XCTUnwrap(image.colorAt(x: center, y: image.pixelsHigh * 3 / 4))
+                        XCTAssertGreaterThan(top.alphaComponent, 0.9)
+                        XCTAssertGreaterThan(bottom.alphaComponent, 0.9)
+                        XCTAssertEqual(top.redComponent > top.blueComponent, order == "oi")
+                        XCTAssertEqual(bottom.redComponent > bottom.blueComponent, order == "io")
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - App capabilities
+
+extension KitTests {
     func testAppCapabilitiesTeamIdentifier() throws {
         XCTAssertEqual(AppCapabilities.validTeamIdentifier("ABCDE12345"), "ABCDE12345")
         XCTAssertEqual(AppCapabilities.validTeamIdentifier("a1B2c3D4e5"), "a1B2c3D4e5")

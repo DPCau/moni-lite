@@ -17,7 +17,7 @@
 >
 > [In-app updates](#in-app-updates) are supported from v0.2.0 onward. Preview builds are ad-hoc signed and not notarized by Apple.
 >
-> The v0.2.4 preview (build 6) adds fine-grained 8–44 pt width presets, compact left-aligned layouts, and local update-cache management, alongside v0.2.3's stable speed text slot and updater recovery.
+> The v0.2.5 preview (build 7) adds fine-grained 8–44 pt width presets, compact left-aligned layouts, and local update-cache management, alongside v0.2.3's stable speed text slot and updater recovery.
 
 ## Interface preview
 
@@ -57,7 +57,7 @@ Keep `MoniLite.app` directly in a writable `/Applications` or `~/Applications` f
 
 The independent signature authenticates the release key, not Apple notarization. macOS may still show a security prompt. The updater preserves quarantine and does not use administrator privileges or a privileged helper.
 
-**Local package management (v0.2.4):** In Settings, the row below **Check for Updates** shows the package count and size. Choose **Manage…** to filter by version or status. Confirm an individual move to the Trash, or clean up only old and duplicate packages in the filtered list. The last cached copy of the current version requires individual confirmation. In-use, pending, and unidentified packages are protected. Viewing and cleaning up packages works offline without checking for updates.
+**Local package management (v0.2.5):** In Settings, the row below **Check for Updates** shows the package count and size. Choose **Manage…** to filter by version or status. Confirm an individual move to the Trash, or clean up only old and duplicate packages in the filtered list. The last cached copy of the current version requires individual confirmation. In-use, pending, and unidentified packages are protected. Viewing and cleaning up packages works offline without checking for updates.
 
 **Show Cache in Finder** locates `~/Library/Caches/com.dpcau.monilite/Updates/`. Only ZIPs and extracted copies downloaded by the app are managed here, not browser downloads, installed apps, or rollback backups. Files in the Trash can still occupy disk space. Unlike opening the manager, checking for updates again discards the previous verified download from the same session and automatically removes old and duplicate packages older than 24 hours.
 
@@ -105,7 +105,11 @@ Disable modules you do not need. Sensors and Bluetooth generally cost more than 
 
 When the speed widget uses the **Automatic** unit, enable **Static width** in its settings to reserve a stable text slot for common automatic-unit strings and reduce jumps between values such as `999 KB/s` and `1.0 MB/s`. If a live value exceeds the reserved slot, the widget expands instead of clipping it; fixed units are unaffected.
 
-**Compact left alignment (v0.2.4):**
+Choose **Network → Speed → Display mode → Three-digit display** for a separate, left-aligned readout. Each row has four places for the number and one for the unit: `1.00B`, `10.3M`, `108 K`, `1010K`. Upload and download scale independently at multiples of 1024 using the network's byte or bit base. The regular fixed unit, **Units**, and **Static width** settings do not affect this mode. An idle connection reads `0.00B` in byte mode; a missing sample reads `—`.
+
+Show both directions or just one. With dots, arrows, or letters, the content is **32 pt** wide, with one symbol per row on the left or right. Choosing **None** reduces the width to **25 pt**. To keep the dots colored even at low speeds, set **Colorize** under **Pictogram** to **Constant**. To remove extra padding, set both the widget and module widths to **Fit content**.
+
+**Compact left alignment (v0.2.5):**
 
 - Speed: choose **Two rows**, left-side **Dots**, automatic units, and left-aligned values. Enable **Value**, **Units**, and **Static width**. Numbers and units occupy separate columns, typically **44 pt** in total. If you still see extra space, check the widget and module minimum widths or choose **Fit content**.
 - Sensors: for a power and temperature pair, try **Two rows**, **Monospaced font**, left alignment, and a **Custom** widget width of **30 pt**. Leave the sensor's **Static width** off if shown. Longer readings expand the column rather than getting clipped.
