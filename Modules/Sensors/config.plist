@@ -41,6 +41,8 @@
 		<dict>
 			<key>Default</key>
 			<true/>
+			<key>Balanced display</key>
+			<true/>
 			<key>Preview</key>
 			<dict>
 				<key>Values</key>

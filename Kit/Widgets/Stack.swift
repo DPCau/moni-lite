@@ -36,6 +36,10 @@ public class StackWidget: WidgetWrapper {
     
     private var values: [Stack_t] = []
     private let fitToContent: Bool
+    private let supportsBalanced: Bool
+    private var widthBeforeBalanced: CGFloat?
+    private weak var displaySection: PreferencesSection?
+    private var ordinaryRows: [PreferencesRow] = []
     private var stickyWidths: [String: CGFloat] = [:]
     private let textCache = WidgetTextCache(limit: 256)
     
@@ -52,11 +56,12 @@ public class StackWidget: WidgetWrapper {
     }
     
     internal override var preferredColumnAlignment: NSTextAlignment {
-        self.queue.sync { self.alignment }
+        self.queue.sync { self.modeState == .balanced ? .left : self.alignment }
     }
     
     public init(title: String, config: NSDictionary?, preview: Bool = false) {
         self.fitToContent = config?["Fit to content"] as? Bool ?? false
+        self.supportsBalanced = config?["Balanced display"] as? Bool ?? false
         if let config, preview {
             if let previewConfig = config["Preview"] as? NSDictionary {
                 if let value = previewConfig["Values"] as? String {
@@ -75,7 +80,15 @@ public class StackWidget: WidgetWrapper {
         ))
         
         if !preview {
-            self.modeState = StackMode(rawValue: Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_mode", defaultValue: self.modeState.rawValue)) ?? .auto
+            let saved = Store.shared.string(key: "\(self.title)_\(self.type.rawValue)_mode", defaultValue: self.modeState.rawValue)
+            if let mode = StackMode(rawValue: saved), mode != .balanced || self.supportsBalanced {
+                self.modeState = mode
+            }
+            if self.modeState == .balanced {
+                self.widthBeforeBalanced = self.shadowSize.width
+                self.shadowSize.width = BalancedSensorRenderer.columnWidth
+                self.setFrameSize(self.shadowSize)
+            }
             if !self.fitToContent {
                 self.fixedSizeState = Store.shared.bool(key: "\(self.title)_\(self.type.rawValue)_size", defaultValue: self.fixedSizeState)
             }
@@ -107,10 +120,20 @@ public class StackWidget: WidgetWrapper {
         var values: [Stack_t] = []
         var mode: StackMode = .auto
         var fixedSizeState: Bool = false
+        var restoredWidth: CGFloat?
         self.queue.sync {
             values = self.values
             mode = self.modeState
             fixedSizeState = self.fixedSizeState
+            if mode != .balanced, let width = self.widthBeforeBalanced {
+                restoredWidth = width
+                self.widthBeforeBalanced = nil
+            }
+        }
+        
+        if mode == .balanced {
+            self.drawBalanced(values)
+            return
         }
         
         guard !values.isEmpty else {
@@ -137,9 +160,27 @@ public class StackWidget: WidgetWrapper {
         }
         
         let totalWidth = x + spacing
-        // Never delay growth: leaving tight mode can restore just 1–2 points.
-        guard self.fitToContent || compactContent || totalWidth > self.frame.width || self.frame.width - totalWidth > 2 else { return }
-        self.setWidth(totalWidth)
+        // Apply the ordinary 2 pt shrink tolerance to its own width, not the balanced column.
+        let previousWidth = restoredWidth ?? self.frame.width
+        if self.fitToContent || compactContent || totalWidth > previousWidth || previousWidth - totalWidth > 2 {
+            self.setWidth(totalWidth)
+        } else if let restoredWidth {
+            self.setWidth(restoredWidth)
+        }
+    }
+    
+    private func drawBalanced(_ values: [Stack_t]) {
+        guard !values.isEmpty else {
+            self.setWidth(max(BalancedSensorRenderer.columnWidth, self.emptyView()))
+            return
+        }
+        
+        var x: CGFloat = 0
+        for i in stride(from: 0, to: values.count, by: 2) {
+            let bottom = values.indices.contains(i + 1) ? values[i + 1].value : nil
+            x += BalancedSensorRenderer.draw(top: values[i].value, bottom: bottom, x: x, height: self.bounds.height)
+        }
+        self.setWidth(x)
     }
     
     private func drawOneRow(_ x: CGFloat, _ element: Stack_t, compact: Bool) -> CGFloat {
@@ -279,11 +320,15 @@ public class StackWidget: WidgetWrapper {
     
     public override func settings() -> NSView {
         let view = SettingsContainerView()
+        var modes = SensorsWidgetMode
+        if self.supportsBalanced {
+            modes.append(KeyValue_t(key: StackMode.balanced.rawValue, value: "Balanced display"))
+        }
         
         var rows = [
             PreferencesRow(localizedString("Display mode"), component: self.selectView(
                 action: #selector(self.changeDisplayMode),
-                items: SensorsWidgetMode,
+                items: modes,
                 selected: self.modeState.rawValue
             )),
             PreferencesRow(localizedString("Monospaced font"), component: self.switchView(
@@ -302,20 +347,41 @@ public class StackWidget: WidgetWrapper {
                 state: self.fixedSizeState
             )))
         }
-        view.addArrangedSubview(PreferencesSection(rows))
+        let section = PreferencesSection(rows)
+        view.addArrangedSubview(section)
+        if self.supportsBalanced {
+            self.displaySection = section
+            self.ordinaryRows = Array(rows.dropFirst())
+            self.updateOrdinaryRows()
+        }
         
         view.addArrangedSubview(self.orderTableView)
         
         return view
     }
     
-    @objc private func changeDisplayMode(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+    private func updateOrdinaryRows() {
+        for row in self.ordinaryRows {
+            self.displaySection?.setRowVisibility(row, newState: self.modeState != .balanced)
+        }
+    }
+    
+    @objc private func changeDisplayMode(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String, let mode = StackMode(rawValue: key),
+              mode != .balanced || self.supportsBalanced else { return }
+        let previousAlignment = self.preferredColumnAlignment
         self.queue.sync {
-            self.modeState = StackMode(rawValue: key) ?? .auto
+            if mode == .balanced && self.widthBeforeBalanced == nil {
+                self.widthBeforeBalanced = self.shadowSize.width
+            }
+            self.modeState = mode
         }
         Store.shared.set(key: "\(self.title)_\(self.type.rawValue)_mode", value: key)
+        self.updateOrdinaryRows()
         self.display()
+        if previousAlignment != self.preferredColumnAlignment && self.shadowSize.width == self.frame.width {
+            self.widthHandler?()
+        }
     }
     
     @objc private func toggleSize(_ sender: NSControl) {
@@ -336,8 +402,8 @@ public class StackWidget: WidgetWrapper {
         self.display()
     }
     
-    @objc private func toggleAlignment(_ sender: NSMenuItem) {
-        guard let key = sender.representedObject as? String else { return }
+    @objc private func toggleAlignment(_ sender: NSPopUpButton) {
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
         if let newAlignment = Alignments.first(where: { $0.key == key }) {
             self.queue.sync {
                 self.alignmentState = newAlignment.key

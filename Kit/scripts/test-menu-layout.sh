@@ -132,8 +132,8 @@ SWIFT
 "$swiftc_path" "${swift_flags[@]}" "$kit_dir/CombinedLayout.swift" "$sandbox/main.swift" -o "$sandbox/test-menu-layout"
 "$sandbox/test-menu-layout"
 
-# Exercise the same AppKit descriptor and drawing-width budget used by Stack.
-cat > "$sandbox/font-check.swift" <<'SWIFT'
+# Exercise the ordinary Stack width budget and the actual balanced renderer.
+cat > "$sandbox/main.swift" <<'SWIFT'
 import AppKit
 import Darwin
 let base = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .light)
@@ -154,7 +154,44 @@ for value in 100...999 {
 let temperatureWidth = ceil(width("100°C", font)) + 4
 print("100°C requires \(temperatureWidth) pt including insets")
 print("stack font width checks passed (100...999W and °)")
+
+for scale in [1, 2] {
+    let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: 32 * scale, pixelsHigh: 18 * scale,
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32
+    )!
+    let context = NSGraphicsContext(bitmapImageRep: bitmap)!
+    NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = context
+    context.cgContext.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+    func columns(_ range: Range<Int>) -> Data {
+        var result = Data()
+        for y in 0..<bitmap.pixelsHigh {
+            result.append(bitmap.bitmapData! + bitmap.bytesPerRow * y + range.lowerBound * scale * 4, count: range.count * scale * 4)
+        }
+        return result
+    }
+    func render(_ value: String) -> Data {
+        context.cgContext.clear(CGRect(x: 0, y: 0, width: 32, height: 18))
+        let w = BalancedSensorRenderer.draw(top: value, bottom: "35°", x: 2, height: 18)
+        precondition(w == 26 && !columns(28..<32).contains { $0 != 0 }, "overflow: \(value)")
+        return columns(18..<28)
+    }
+    let units = render("18W")
+    precondition(units.contains { $0 != 0 })
+    let decimals = (0..<100).map { "\($0 / 10).\($0 % 10)W" }
+    let readings = decimals + (10...999).map { "\($0)W" }
+    var numbers = Set<Data>()
+    for value in readings {
+        precondition(render(value) == units, "\(scale)x: unit drift at \(value)")
+        precondition(numbers.insert(columns(2..<18)).inserted, "\(scale)x: indistinguishable digits at \(value)")
+    }
+    precondition(BalancedSensorRenderer.draw(top: "100Wh", bottom: "35°", x: 0, height: 18) > 26)
+    print("balanced sensor checks passed (\(scale)x, \(numbers.count) distinct readings)")
+}
 SWIFT
-"$swiftc_path" "${swift_flags[@]}" "$sandbox/font-check.swift" -o "$sandbox/font-check"
+"$swiftc_path" "${swift_flags[@]}" "$kit_dir/Widgets/BalancedSensors.swift" "$sandbox/main.swift" -o "$sandbox/font-check"
 mkdir -p "$sandbox/home" "$sandbox/cache"
 env HOME="$sandbox/home" XDG_CACHE_HOME="$sandbox/cache" "$sandbox/font-check"

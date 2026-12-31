@@ -138,6 +138,7 @@ internal enum StackMode: String {
     case auto = "automatic"
     case oneRow = "oneRow"
     case twoRows = "twoRows"
+    case balanced
 }
 
 internal let SensorsWidgetValue: [KeyValue_t] = [

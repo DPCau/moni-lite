@@ -503,25 +503,166 @@ class KitTests: XCTestCase {
     }
 }
 
-// MARK: - Speed widget controls and drawing
+// MARK: - Widget controls and drawing
+
+@MainActor
+private func popUp(_ view: NSView, option: String) -> NSPopUpButton? {
+    if let button = view as? NSPopUpButton, button.itemArray.contains(where: { $0.representedObject as? String == option }) {
+        return button
+    }
+    for child in view.subviews {
+        if let match = popUp(child, option: option) { return match }
+    }
+    return nil
+}
+
+@MainActor
+private func select(_ option: String, in button: NSPopUpButton) throws {
+    let index = try XCTUnwrap(button.itemArray.firstIndex { $0.representedObject as? String == option })
+    button.selectItem(at: index)
+    XCTAssertTrue(button.sendAction(button.action, to: button.target))
+}
+
+@MainActor
+private func drawStack(_ widget: StackWidget, values: [Stack_t], in context: NSGraphicsContext) async {
+    widget.setValues(values)
+    // Wait for the ordered snapshot and any previous frame resize on the main queue.
+    await withCheckedContinuation { continuation in
+        DispatchQueue.main.async { continuation.resume() }
+    }
+    NSGraphicsContext.saveGraphicsState()
+    defer { NSGraphicsContext.restoreGraphicsState() }
+    NSGraphicsContext.current = context
+    context.cgContext.clear(context.cgContext.boundingBoxOfClipPath)
+    widget.draw(widget.bounds)
+}
 
 extension KitTests {
     @MainActor
-    private func popUp(_ view: NSView, option: String) -> NSPopUpButton? {
-        if let button = view as? NSPopUpButton, button.itemArray.contains(where: { $0.representedObject as? String == option }) {
-            return button
+    func testBalancedSensorModeIsOptInAndRestoresOrdinarySettings() throws {
+        let title = "SensorModeTest-\(UUID().uuidString)"
+        let prefix = "\(title)_sensors_"
+        let store = Store.shared
+        defer {
+            for key in ["mode", "alignment", "size", "monospacedFont"] {
+                store.remove(prefix + key)
+            }
         }
-        for child in view.subviews {
-            if let match = popUp(child, option: option) { return match }
-        }
-        return nil
+        store.set(key: prefix + "size", value: true)
+        store.set(key: prefix + "monospacedFont", value: false)
+        let config: NSDictionary = ["Balanced display": true]
+        let widget = StackWidget(title: title, config: config)
+        let controls = widget.settings()
+        let mode = try XCTUnwrap(popUp(controls, option: "balanced"))
+        let alignment = try XCTUnwrap(popUp(controls, option: "right"))
+        XCTAssertEqual(mode.itemArray.compactMap { $0.representedObject as? String }, ["automatic", "oneRow", "twoRows", "balanced"])
+        XCTAssertEqual(mode.selectedItem?.representedObject as? String, "automatic")
+        try select("right", in: alignment)
+        try select("balanced", in: mode)
+        XCTAssertTrue(alignment.isHiddenOrHasHiddenAncestor)
+        
+        let reopened = StackWidget(title: title, config: config)
+        XCTAssertEqual(reopened.frame.width, 26)
+        XCTAssertEqual(popUp(reopened.settings(), option: "balanced")?.selectedItem?.representedObject as? String, "balanced")
+        // Clock and Bluetooth use the same stack class but must not load or offer this mode.
+        let ordinary = StackWidget(title: title, config: nil).settings()
+        XCTAssertNil(popUp(ordinary, option: "balanced"))
+        XCTAssertEqual(popUp(ordinary, option: "automatic")?.selectedItem?.representedObject as? String, "automatic")
+        
+        try select("twoRows", in: mode)
+        XCTAssertFalse(alignment.isHiddenOrHasHiddenAncestor)
+        XCTAssertEqual(alignment.selectedItem?.representedObject as? String, "right")
+        XCTAssertEqual(store.string(key: prefix + "mode", defaultValue: ""), "twoRows")
+        XCTAssertEqual(store.string(key: prefix + "alignment", defaultValue: ""), "right")
+        XCTAssertTrue(store.bool(key: prefix + "size", defaultValue: false))
+        XCTAssertFalse(store.bool(key: prefix + "monospacedFont", defaultValue: true))
     }
     
     @MainActor
-    private func select(_ option: String, in button: NSPopUpButton) throws {
-        let index = try XCTUnwrap(button.itemArray.firstIndex { $0.representedObject as? String == option })
-        button.selectItem(at: index)
-        XCTAssertTrue(button.sendAction(button.action, to: button.target))
+    func testBalancedSensorRoundTripKeepsOrdinaryShrinkToleranceSeparate() async throws {
+        let title = "SensorWidthTest-\(UUID().uuidString)"
+        defer { Store.shared.remove("\(title)_sensors_mode") }
+        let widget = StackWidget(title: title, config: ["Balanced display": true])
+        let controls = widget.settings()
+        let mode = try XCTUnwrap(popUp(controls, option: "balanced"))
+        let image = try XCTUnwrap(NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: Int(widget.bounds.height),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32
+        ))
+        let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: image))
+        let values = [Stack_t(key: title, value: "11°")]
+        await drawStack(widget, values: values, in: context)
+        let original = widget.shadowSize.width
+        try select("balanced", in: mode)
+        await drawStack(widget, values: values, in: context)
+        XCTAssertEqual(widget.shadowSize.width, 26)
+        try select("automatic", in: mode)
+        await drawStack(widget, values: values, in: context)
+        XCTAssertEqual(widget.shadowSize.width, original)
+    }
+    
+    @MainActor
+    func testBalancedSensorPairsKeepTheirUnitsAndNeighborStill() async throws {
+        let title = "SensorPairsTest-\(UUID().uuidString)"
+        let prefix = "\(title)_sensors_"
+        let store = Store.shared
+        let keys = (0..<4).map { "\(title)-\($0)" }
+        for (i, key) in keys.enumerated() { store.set(key: "stack_\(key)_index", value: i) }
+        store.set(key: prefix + "mode", value: "balanced")
+        store.set(key: prefix + "size", value: true)
+        store.set(key: prefix + "alignment", value: "right")
+        defer {
+            for key in keys { store.remove("stack_\(key)_index") }
+            for key in ["mode", "size", "alignment"] { store.remove(prefix + key) }
+        }
+        let widget = StackWidget(title: title, config: ["Balanced display": true])
+        let height = Int(widget.bounds.height)
+        for scale in [1, 2] {
+            let image = try XCTUnwrap(NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 96 * scale, pixelsHigh: height * scale,
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32
+            ))
+            let pixels = try XCTUnwrap(image.bitmapData)
+            let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: image))
+            context.cgContext.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+            func render(_ values: [String]) async {
+                let readings = zip(keys, values).map { Stack_t(key: $0, value: $1) }
+                await drawStack(widget, values: readings, in: context)
+            }
+            func columns(_ range: Range<Int>) -> Data {
+                var data = Data()
+                for y in 0..<image.pixelsHigh {
+                    data.append(pixels + y * image.bytesPerRow + range.lowerBound * scale * 4, count: range.count * scale * 4)
+                }
+                return data
+            }
+            
+            await render([])
+            XCTAssertEqual(widget.shadowSize.width, 26)
+            await render(["18W", "58°", "12W", "42°"])
+            let units = columns(16..<26)
+            let neighbor = columns(26..<52)
+            XCTAssertTrue(units.contains { $0 != 0 })
+            XCTAssertTrue(neighbor.contains { $0 != 0 })
+            for (power, temperature) in [("0.0W", "9°"), ("9.9W", "35°"), ("10W", "99°"), ("99W", "100°"), ("100W", "108°"), ("999W", "248°")] {
+                await render([power, temperature, "12W", "42°"])
+                XCTAssertEqual(widget.shadowSize.width, 52)
+                XCTAssertEqual(columns(16..<26), units, power)
+                XCTAssertEqual(columns(26..<52), neighbor, power)
+                XCTAssertFalse(columns(52..<96).contains { $0 != 0 })
+            }
+            await render(["100Wh", "1000W", "12W", "42°"])
+            let width = Int(widget.shadowSize.width)
+            XCTAssertGreaterThan(width, 52)
+            XCTAssertEqual(columns((width - 26)..<width), neighbor)
+            await render(["18W", "58°", "12W"])
+            XCTAssertEqual(widget.shadowSize.width, 52)
+            XCTAssertTrue(columns(26..<52).contains { $0 != 0 })
+            await render(["18W"])
+            XCTAssertEqual(widget.shadowSize.width, 26)
+        }
     }
     
     @MainActor

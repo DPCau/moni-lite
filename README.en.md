@@ -17,9 +17,13 @@
 >
 > [In-app updates](#in-app-updates) are supported from v0.2.0 onward. Preview builds are ad-hoc signed and not notarized by Apple.
 >
-> The v0.2.5 preview (build 7) adds fine-grained 8–44 pt width presets, compact left-aligned layouts, and local update-cache management, alongside v0.2.3's stable speed text slot and updater recovery.
+> **v0.2.6 (build 8)** adds a 26 pt Balanced mode for Sensors and switches the Three-digit network display to the 10 pt light system font. See Releases for available downloads.
 
 ## Interface preview
+
+![Balanced sensors alongside the Three-digit network display, from 9.9 W to 100 W in light and dark appearances](docs/screenshots/monilite-balanced-speed.png)
+
+The actual menu bar widgets are rendered offscreen with sample readings. The units and network speeds stay in place as power crosses from 9.9 W to 10 W and from 99 W to 100 W.
 
 ![Moni Lite v0.1.0 local preview package showing the English Setup welcome screen in dark mode](docs/screenshots/monilite-setup-dark-en.png)
 
@@ -108,6 +112,10 @@ When the speed widget uses the **Automatic** unit, enable **Static width** in it
 Choose **Network → Speed → Display mode → Three-digit display** for a separate, left-aligned readout. Each row has four places for the number and one for the unit: `1.00B`, `10.3M`, `108 K`, `1010K`. Upload and download scale independently at multiples of 1024 using the network's byte or bit base. The regular fixed unit, **Units**, and **Static width** settings do not affect this mode. An idle connection reads `0.00B` in byte mode; a missing sample reads `—`.
 
 The readout uses the **10 pt light system font**. Units stay in a fixed column, and four-digit values (1000–1023) use a fixed position for each digit. Content stays **39 pt** wide with dots, arrows, or letters, or **32 pt** with **None**. Show one or both directions, with one symbol per row on the left or right. To keep the dots colored even at low speeds, set **Colorize** under **Pictogram** to **Constant**. To remove extra padding, set both the widget and module widths to **Fit content**.
+
+**Sensors → Stack → View mode → Balanced** (v0.2.6) stacks readings in their existing order, two per column, and vertically centers a final unpaired reading. Typical power and temperature readings use **26 pt** columns and the 10 pt light system font. Two-digit integers keep their natural width. Values like `9.9` and `100` use narrower digits without losing precision. The left edge, units and adjacent columns stay fixed across `9.9W → 10W` and `99° → 100°`. Other units, negative values and longer readings can widen their own column to avoid clipping.
+
+Switching back restores the regular monospaced font, alignment and static width settings. If you previously set a 30 pt minimum, choose **Fit content** for both the widget and the module to remove the extra space.
 
 **Compact left alignment (v0.2.5):**
 

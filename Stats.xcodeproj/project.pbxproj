@@ -147,6 +147,7 @@
 		F7A7D049A4F547A6A490D001 /* ThreeDigitSpeed.swift in Sources */ = {isa = PBXBuildFile; fileRef = F7A7D049A4F547A6A490D002 /* ThreeDigitSpeed.swift */; };
 		9A2847672666AA2700EC1F6D /* BarChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A28475D2666AA2700EC1F6D /* BarChart.swift */; };
 		9A2847682666AA2700EC1F6D /* Stack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A28475E2666AA2700EC1F6D /* Stack.swift */; };
+		6B61A97DC7504CB59540EE01 /* BalancedSensors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B61A97DC7504CB59540EE02 /* BalancedSensors.swift */; };
 		9A2847792666AA5000EC1F6D /* module.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2847742666AA5000EC1F6D /* module.swift */; };
 		9A28477A2666AA5000EC1F6D /* window.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2847752666AA5000EC1F6D /* window.swift */; };
 		9A28477B2666AA5000EC1F6D /* popup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A2847762666AA5000EC1F6D /* popup.swift */; };
@@ -707,6 +708,7 @@
 		F7A7D049A4F547A6A490D002 /* ThreeDigitSpeed.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ThreeDigitSpeed.swift; sourceTree = "<group>"; };
 		9A28475D2666AA2700EC1F6D /* BarChart.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BarChart.swift; sourceTree = "<group>"; };
 		9A28475E2666AA2700EC1F6D /* Stack.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Stack.swift; sourceTree = "<group>"; };
+		6B61A97DC7504CB59540EE02 /* BalancedSensors.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = BalancedSensors.swift; sourceTree = "<group>"; };
 		9A2847742666AA5000EC1F6D /* module.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = module.swift; sourceTree = "<group>"; };
 		9A2847752666AA5000EC1F6D /* window.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = window.swift; sourceTree = "<group>"; };
 		9A2847762666AA5000EC1F6D /* popup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = popup.swift; sourceTree = "<group>"; };
@@ -1148,6 +1150,7 @@
 				9A28475A2666AA2700EC1F6D /* Battery.swift */,
 				9A28475B2666AA2700EC1F6D /* Memory.swift */,
 				9A28475E2666AA2700EC1F6D /* Stack.swift */,
+				6B61A97DC7504CB59540EE02 /* BalancedSensors.swift */,
 				9A28475C2666AA2700EC1F6D /* Speed.swift */,
 				F7A7D049A4F547A6A490D002 /* ThreeDigitSpeed.swift */,
 				9A9B8C9C27149A3700218374 /* Tachometer.swift */,
@@ -2319,6 +2322,7 @@
 				9A2847662666AA2700EC1F6D /* Speed.swift in Sources */,
 				F7A7D049A4F547A6A490D001 /* ThreeDigitSpeed.swift in Sources */,
 				9A2847682666AA2700EC1F6D /* Stack.swift in Sources */,
+				6B61A97DC7504CB59540EE01 /* BalancedSensors.swift in Sources */,
 				9AEBBE4D28D773430082A6A1 /* Dot.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -3088,7 +3092,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 0.2.5;
+				MARKETING_VERSION = 0.2.6;
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.dpcau.monilite;
 				PRODUCT_NAME = MoniLite;
@@ -3125,7 +3129,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
-				MARKETING_VERSION = 0.2.5;
+				MARKETING_VERSION = 0.2.6;
 				OTHER_LDFLAGS = "";
 				PRODUCT_BUNDLE_IDENTIFIER = com.dpcau.monilite;
 				PRODUCT_NAME = MoniLite;

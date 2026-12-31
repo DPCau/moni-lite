@@ -209,6 +209,7 @@
 "Display mode" = "காட்சி முறை";
 "One row" = "ஒரு வரிசை";
 "Two rows" = "இரண்டு வரிசைகள்";
+"Balanced display" = "சமநிலை";
 "Bidirectional meter" = "இருவழி அளவீட்டுக் கருவி";
 "Three-digit display" = "மூன்று இலக்கக் காட்சி";
 "Mini widget" = "மினி"; // qwen3.8:27b

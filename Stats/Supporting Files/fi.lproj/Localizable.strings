@@ -209,6 +209,7 @@
 "Display mode" = "Näyttötila";
 "One row" = "Yksi rivi";
 "Two rows" = "Kaksi riviä";
+"Balanced display" = "Tasapainoinen";
 "Bidirectional meter" = "Kaksisuuntainen mittari";
 "Three-digit display" = "Kolminumeroinen näyttö";
 "Mini widget" = "Pieni"; // translategemma:4b
