@@ -621,7 +621,7 @@ extension KitTests {
             XCTAssertTrue(mode.isEnabled)
             XCTAssertEqual(mode.itemArray.filter(\.isEnabled).compactMap { $0.representedObject as? String }, ["oneRow", "threeDigit"])
             let reopened = SpeedWidget(title: title, config: config)
-            XCTAssertEqual(reopened.frame.width, 32)
+            XCTAssertEqual(reopened.frame.width, 39)
             let selection = popUp(reopened.settings(), option: "threeDigit")?.selectedItem?.representedObject as? String
             XCTAssertEqual(selection, "threeDigit")
             XCTAssertEqual(store.string(key: prefix + "mode", defaultValue: ""), "twoRows")
@@ -663,8 +663,11 @@ extension KitTests {
         let direction = try XCTUnwrap(popUp(controls, option: "oi"))
         let symbol = try XCTUnwrap(popUp(controls, option: "dots"))
         let alignment = try XCTUnwrap(popUp(controls, option: "left"))
+        let textWidth = 32
+        let symbolWidth = 7
+        let canvasWidth = textWidth + symbolWidth + 2
         let image = try XCTUnwrap(NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: 68, pixelsHigh: Int(widget.bounds.height * 2),
+            bitmapDataPlanes: nil, pixelsWide: canvasWidth * 2, pixelsHigh: Int(widget.bounds.height * 2),
             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32
         ))
@@ -675,21 +678,21 @@ extension KitTests {
         defer { NSGraphicsContext.restoreGraphicsState() }
         context.cgContext.scaleBy(x: 2, y: 2)
         func draw() {
-            context.cgContext.clear(CGRect(x: 0, y: 0, width: 34, height: widget.bounds.height))
+            context.cgContext.clear(CGRect(x: 0, y: 0, width: CGFloat(canvasWidth), height: widget.bounds.height))
             widget.draw(widget.bounds)
         }
-        // Compare the two 25 pt text regions with symbol-free reference rows
+        // Compare the two text regions with symbol-free reference rows
         // from this same system font, not OS-specific golden screenshots.
         func text(_ x: Int, row: Int) -> Data {
             var data = Data()
             let height = image.pixelsHigh / 2
             for y in 0..<height {
-                data.append(pixels + (y + row * height) * image.bytesPerRow + x * 8, count: 25 * 8)
+                data.append(pixels + (y + row * height) * image.bytesPerRow + x * 8, count: textWidth * 8)
             }
             return data
         }
         try select("none", in: symbol)
-        XCTAssertEqual(SpeedWidget(title: title, config: config).frame.width, 25)
+        XCTAssertEqual(SpeedWidget(title: title, config: config).frame.width, CGFloat(textWidth))
         draw()
         let missing = text(0, row: 0)
         let values: [Int64] = [0, 1, 10_800_333, 110_592, 1_034_240]
@@ -710,19 +713,21 @@ extension KitTests {
                 try select(icon, in: symbol)
                 for side in (icon == "none" ? ["none"] : ["left", "right"]) {
                     if side != "none" { try select(side, in: alignment) }
-                    let x = side == "left" ? 7 : 0
+                    let x = side == "left" ? symbolWidth : 0
+                    let expectedWidth = CGFloat(icon == "none" ? textWidth : textWidth + symbolWidth)
                     for upload in values {
                         for download in values {
                             widget.setValue(input: download, output: upload)
                             draw()
                             let label = "\(order) \(icon) \(side) ↑\(upload) ↓\(download)"
-                            XCTAssertEqual(widget.shadowSize.width, icon == "none" ? 25 : 32, label)
+                            XCTAssertEqual(widget.shadowSize.width, expectedWidth, label)
                             XCTAssertEqual(text(x, row: 0), reference[order == "oi" ? upload : download]?[0], label)
                             XCTAssertEqual(text(x, row: 1), reference[order == "oi" ? download : upload]?[1], label)
                         }
                     }
                     if icon == "dots" {
-                        let center = side == "left" ? 6 : 58
+                        let iconX = side == "left" ? 0 : textWidth + 1
+                        let center = (iconX + 3) * 2
                         let top = try XCTUnwrap(image.colorAt(x: center, y: image.pixelsHigh / 4))
                         let bottom = try XCTUnwrap(image.colorAt(x: center, y: image.pixelsHigh * 3 / 4))
                         XCTAssertGreaterThan(top.alphaComponent, 0.9)
@@ -732,6 +737,71 @@ extension KitTests {
                     }
                 }
             }
+        }
+    }
+    
+    @MainActor
+    func testSpeedThreeDigitKeepsUnitAndUnchangedLastDigitStill() throws {
+        let title = "SpeedColumnsTest-\(UUID().uuidString)"
+        let key = title + "_speed_threeDigit"
+        Store.shared.set(key: key, value: true)
+        defer { Store.shared.remove(key) }
+        let widget = SpeedWidget(title: title, config: ["Three-digit display": true, "Icon": "none"])
+        XCTAssertEqual(widget.frame.width, 32)
+        
+        for scale in [1, 2] {
+            let image = try XCTUnwrap(NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 34 * scale, pixelsHigh: Int(widget.bounds.height) * scale,
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 32
+            ))
+            let pixels = try XCTUnwrap(image.bitmapData)
+            let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: image))
+            NSGraphicsContext.saveGraphicsState()
+            defer { NSGraphicsContext.restoreGraphicsState() }
+            NSGraphicsContext.current = context
+            context.cgContext.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+            func render(_ bytes: Int64) {
+                widget.setValue(input: bytes, output: bytes)
+                context.cgContext.clear(CGRect(x: 0, y: 0, width: 34, height: widget.bounds.height))
+                widget.draw(widget.bounds)
+                XCTAssertEqual(widget.shadowSize.width, 32)
+            }
+            func columns(_ range: Range<Int>) -> Data {
+                var data = Data()
+                for y in 0..<image.pixelsHigh {
+                    data.append(pixels + y * image.bytesPerRow + range.lowerBound * 4, count: range.count * 4)
+                }
+                return data
+            }
+            
+            // Only compare whole pixels on either side of the unit boundary.
+            let unitStart = 22.5 * CGFloat(scale)
+            let unit = Int(ceil(unitStart))..<(32 * scale)
+            let lastDigit = (17 * scale)..<Int(floor(unitStart))
+            render(1_024)
+            let kilo = columns(unit)
+            XCTAssertTrue(kilo.contains { $0 != 0 })
+            for rate: Int64 in [10_234, 10_235, 102_348, 102_349, 1_023_487, 1_023_488, 1_048_575] {
+                render(rate)
+                XCTAssertEqual(columns(unit), kilo, "\(scale)x: \(rate) B/s")
+            }
+            var digits = [Int: Data]()
+            for value in 1_000...1_023 {
+                render(Int64(value) * 1_024)
+                let digit = value % 10
+                let glyph = columns(lastDigit)
+                if let reference = digits[digit] {
+                    XCTAssertEqual(glyph, reference, "\(scale)x: last digit of \(value)K")
+                } else {
+                    digits[digit] = glyph
+                }
+                XCTAssertEqual(columns(unit), kilo)
+            }
+            XCTAssertEqual(Set(digits.values).count, 10)
+            render(1_048_576)
+            XCTAssertNotEqual(columns(unit), kilo)
+            XCTAssertFalse(columns((32 * scale)..<(34 * scale)).contains { $0 != 0 })
         }
     }
 }

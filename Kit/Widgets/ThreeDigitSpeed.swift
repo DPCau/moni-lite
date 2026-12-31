@@ -8,17 +8,32 @@ import CoreText
 
 internal enum ThreeDigitSpeedRenderer {
     struct Row {
-        let text: String
+        let value: SpeedTextSlot.CompactTuple
         let isInput: Bool
         let symbol: String
         let valueColor: NSColor
         let iconColor: NSColor
     }
     
-    private static let textWidth: CGFloat = 25
+    private static let textWidth: CGFloat = 32
+    private static let unitOffset: CGFloat = 22.5
+    private static let integerStep: CGFloat = 5.6
     private static let iconWidth: CGFloat = 6
     private static let gap: CGFloat = 1
-    private static let textFont = NSFont.monospacedSystemFont(ofSize: 8, weight: .regular)
+    private static let numberFont = NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .light)
+    private static let unitFont = NSFont.systemFont(ofSize: 10, weight: .light)
+    private static let fourDigitFont: NSFont = {
+        let descriptor = numberFont.fontDescriptor
+        var traits = descriptor.object(forKey: .traits) as? [NSFontDescriptor.TraitKey: Any] ?? [:]
+        traits[.width] = -0.1
+        let narrow = descriptor.addingAttributes([.traits: traits])
+        return NSFont(descriptor: narrow, size: numberFont.pointSize) ?? numberFont
+    }()
+    private static let leftAligned: NSParagraphStyle = {
+        let style = NSMutableParagraphStyle()
+        style.alignment = .left
+        return style
+    }()
     private static let iconFont = NSFont.systemFont(ofSize: 7, weight: .regular)
     
     static func width(for icon: String) -> CGFloat {
@@ -40,17 +55,38 @@ internal enum ThreeDigitSpeedRenderer {
         let textX: CGFloat = hasIcon && iconOnLeft ? self.iconWidth + self.gap : 0
         let iconX: CGFloat = iconOnLeft ? 0 : self.textWidth + self.gap
         let rowHeight = height / CGFloat(rows.count)
-        // The five 8 pt monospaced glyphs occupy 24.73 pt. Keep the same
-        // leading edge for every row, including the padded three-digit form.
+        // Match the two-row sensor baseline, centering a single direction.
+        let lineHeight = height / 2
         for (index, row) in rows.enumerated() {
             let centerY = height - (CGFloat(index) + 0.5) * rowHeight
-            let start = CGPoint(x: textX + 0.25, y: centerY)
-            self.drawText(row.text, font: self.textFont, color: row.valueColor, leadingCenter: start, context: context)
+            let rect = CGRect(x: textX, y: centerY - lineHeight / 2 + 1, width: self.textWidth, height: lineHeight)
+            self.drawValue(row, in: rect)
             if hasIcon {
                 self.drawIcon(icon, row: row, x: iconX, centerY: centerY, context: context)
             }
         }
         return width
+    }
+    
+    private static func drawValue(_ row: Row, in rect: CGRect) {
+        func draw(_ text: String, font: NSFont, offset: CGFloat = 0) {
+            let label = NSAttributedString(string: text, attributes: [
+                .font: font, .foregroundColor: row.valueColor, .paragraphStyle: Self.leftAligned
+            ])
+            label.draw(with: CGRect(x: rect.minX + offset, y: rect.minY, width: rect.width - offset, height: rect.height))
+        }
+        
+        let number = row.value.number
+        if number.count == 4 && number.allSatisfy(\.isNumber) {
+            // Even with tabular digits, the narrowed font has slightly unequal
+            // advances. Pin all four origins so 1000 → 1010 keeps the last 0 still.
+            for (index, digit) in number.enumerated() {
+                draw(String(digit), font: self.fourDigitFont, offset: CGFloat(index) * self.integerStep)
+            }
+        } else {
+            draw(number, font: self.numberFont)
+        }
+        draw(row.value.unit, font: self.unitFont, offset: self.unitOffset)
     }
     
     private static func drawText(_ text: String, font: NSFont, color: NSColor, leadingCenter: CGPoint, context: CGContext) {

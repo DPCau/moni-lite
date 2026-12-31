@@ -107,7 +107,7 @@ When the speed widget uses the **Automatic** unit, enable **Static width** in it
 
 Choose **Network → Speed → Display mode → Three-digit display** for a separate, left-aligned readout. Each row has four places for the number and one for the unit: `1.00B`, `10.3M`, `108 K`, `1010K`. Upload and download scale independently at multiples of 1024 using the network's byte or bit base. The regular fixed unit, **Units**, and **Static width** settings do not affect this mode. An idle connection reads `0.00B` in byte mode; a missing sample reads `—`.
 
-Show both directions or just one. With dots, arrows, or letters, the content is **32 pt** wide, with one symbol per row on the left or right. Choosing **None** reduces the width to **25 pt**. To keep the dots colored even at low speeds, set **Colorize** under **Pictogram** to **Constant**. To remove extra padding, set both the widget and module widths to **Fit content**.
+The readout uses the **10 pt light system font**. Units stay in a fixed column, and four-digit values (1000–1023) use a fixed position for each digit. Content stays **39 pt** wide with dots, arrows, or letters, or **32 pt** with **None**. Show one or both directions, with one symbol per row on the left or right. To keep the dots colored even at low speeds, set **Colorize** under **Pictogram** to **Constant**. To remove extra padding, set both the widget and module widths to **Fit content**.
 
 **Compact left alignment (v0.2.5):**
 

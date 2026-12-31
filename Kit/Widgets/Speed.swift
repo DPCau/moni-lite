@@ -881,7 +881,7 @@ private extension SpeedWidget {
             let isInput = direction == "i"
             let value = isInput ? input : output
             return ThreeDigitSpeedRenderer.Row(
-                text: SpeedTextSlot.threeDigit(bytes: available ? value : nil, base: base).text,
+                value: SpeedTextSlot.threeDigit(bytes: available ? value : nil, base: base),
                 isInput: isInput,
                 symbol: isInput ? self.symbols.input : self.symbols.output,
                 valueColor: available ? self.speedColor(self.valueColorState, isInput: isInput, rate: value) : .secondaryLabelColor,
